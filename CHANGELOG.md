@@ -2,6 +2,15 @@
 
 Alle noemenswaardige wijzigingen in dit project.
 
+## [0.4.0] - 2026-10-19
+
+### Toegevoegd
+
+- Tabblad Lesboek: hoofdstuk 0 (de keten in één oogopslag), 1 t/m 7 (één per schakel) en 8 (storingzoeken langs de keten).
+- Vaste opbouw per hoofdstuk: Wat het doet, De wet (formule + stap voor stap), Rekenvoorbeeld met TT-201, In de praktijk, Probeer het.
+- “Probeer het” opent de simulator met de gekozen storing en het toonscenario; hoofdstuk 8 start een verborgen storing.
+- Vaste paragraaf-id’s (bijv. `h3-wet`), inhoudsopgave met links, en `lesboekLijst()` die het lesboek teruggeeft als lijst `{id, hoofdstuk, kop, tekst}`.
+
 ## [0.3.1] - 2026-10-19
 
 ### Toegevoegd

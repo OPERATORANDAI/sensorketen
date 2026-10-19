@@ -53,3 +53,9 @@ De faceplate is een eigen, generiek ontwerp; het bootst geen bestaand bediensche
 Sommige storingen geven alleen onder bepaalde procesomstandigheden een symptoom: een te grote lusweerstand pas bij hoge stroom, een te zwaar filter alleen bij een verandering, een te kleine hysterese alleen rond een grens. Daarom heeft elke storing in `SIM_STORINGEN` een `scenario` (`SCENARIOS`): een profiel en temperatuur, eventueel met een gebeurtenis (bijv. lusbreuk na 1 minuut). De oefenstand start het scenario automatisch, maar toont de omschrijving niet, want die zou de storing verraden.
 
 De juiste operatoractie herstelt een bedieningsstoring: simulatie uitzetten of onderdrukking opheffen op de faceplate zet de storing uit.
+
+## 12. Lesboek: één beschrijving voor weergave en zoeken
+
+Elk hoofdstuk wordt opgebouwd door `lesboekParagrafen(h)`: een lijst paragrafen met een vast id (`h<nr>-doet`, `-wet`, `-voorbeeld`, `-praktijk`, `-probeer`, plus extra paragrafen zoals `h8-ohm`) en blokken (tekst, formule, stappen, rekenvoorbeeld, storingen, tabel, probeer-knoppen). Dezelfde beschrijving voedt de weergave én `lesboekLijst()`, die het lesboek als platte lijst `{id, hoofdstuk, kop, tekst}` teruggeeft voor de Vraagbaak. Zo kunnen weergave en zoekindex niet uit elkaar lopen.
+
+Hoofdstuk 1 t/m 7 bouwen voort op de inhoud in `CHAIN`: de formule en de storingen komen daar vandaan, zodat schema, simulator en lesboek dezelfde wet en dezelfde storingen gebruiken.

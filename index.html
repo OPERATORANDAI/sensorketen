@@ -348,8 +348,56 @@ sub, sup { line-height: 0; }
 .oefen-oordeel.bijna { color: var(--aanname); }
 .oefen-oordeel.fout { color: var(--storing); }
 
+/* Lesboek */
+.lesboek { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: calc(var(--ruimte) * 1.5); align-items: start; }
+.lb-inhoud {
+  position: sticky;
+  top: var(--ruimte);
+  max-height: calc(100vh - 2 * var(--ruimte));
+  overflow-y: auto;
+  border: var(--rand) solid var(--vlak-rand);
+  border-radius: var(--radius);
+  padding: var(--ruimte);
+  font-size: 0.9rem;
+}
+.lb-inhoud h3 { margin: 0 0 calc(var(--ruimte) / 2); font-size: 1rem; }
+.lb-inhoud ol { margin: 0; padding-left: 0; list-style: none; }
+.lb-inhoud > ol > li { margin-bottom: calc(var(--ruimte) / 2); }
+.lb-inhoud > ol > li > a { font-weight: 600; }
+.lb-inhoud ol ol { padding-left: var(--ruimte); margin-top: 2px; }
+.lb-inhoud a { color: var(--accent); text-decoration: none; }
+.lb-inhoud a:hover { text-decoration: underline; }
+.lb-inhoud a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.lb-tekst { min-width: 0; }
+.lb-tekst p { max-width: 75ch; }
+.lb-hoofdstuk { padding-bottom: var(--ruimte); margin-bottom: var(--ruimte); border-bottom: var(--rand) solid var(--vlak-rand); scroll-margin-top: var(--ruimte); }
+.lb-hoofdstuk > h3 { font-size: 1.2rem; color: var(--accent); margin: var(--ruimte) 0 0; }
+.lb-paragraaf { scroll-margin-top: var(--ruimte); }
+.lb-paragraaf h4 { margin: calc(var(--ruimte) * 1.25) 0 calc(var(--ruimte) / 2); font-size: 1.05rem; }
+.lb-paragraaf h5 { margin: var(--ruimte) 0 calc(var(--ruimte) / 2); font-size: 0.95rem; color: var(--tekst-zacht); }
+.lb-stappen { margin: 0; padding-left: 1.6em; max-width: 75ch; display: grid; gap: 4px; }
+.lb-reken {
+  background: var(--vlak-diep);
+  border-left: var(--rand-dik) solid var(--meet);
+  border-radius: var(--radius);
+  padding: calc(var(--ruimte) / 2) var(--ruimte);
+  white-space: pre-wrap;
+  font-variant-numeric: tabular-nums;
+}
+.lb-tabel { overflow-x: auto; }
+.lb-tabel table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.lb-tabel th, .lb-tabel td { text-align: left; vertical-align: top; padding: 6px 8px; border-bottom: var(--rand) solid var(--vlak-rand); }
+.lb-tabel th { color: var(--tekst-zacht); }
+.lb-tabel td:first-child { width: 45%; }
+
 @media (max-width: 1100px) {
   .sim-keten { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width: 900px) {
+  .lesboek { grid-template-columns: minmax(0, 1fr); }
+  .lb-inhoud { position: static; max-height: none; }
+  .lb-inhoud ol ol { display: none; }
+  .lb-inhoud > ol > li { margin-bottom: 4px; }
 }
 @media (max-width: 900px) {
   .sim-bediening, .sim-midden { grid-template-columns: minmax(0, 1fr); }
@@ -786,6 +834,104 @@ const TEKST = {
     'oefen.wet': 'De wet erachter',
     'oefen.nieuw': 'Nieuwe verborgen storing',
     'oefen.stop': 'Oefening stoppen',
+
+    /* Lesboek: algemeen */
+    'lb.intro': 'Het lesboek volgt één meting door de hele keten: TT-201, een Pt100 met een bereik van 0 tot 150 °C. Elk hoofdstuk heeft dezelfde opbouw. Met de knoppen bij “Probeer het” open je de simulator met de storing al ingesteld.',
+    'lb.inhoud': 'Inhoud',
+    'lb.hoofdstuk': 'Hoofdstuk',
+    'lb.kop.doet': 'Wat het doet',
+    'lb.kop.wet': 'De wet',
+    'lb.kop.stappen': 'Stap voor stap',
+    'lb.kop.voorbeeld': 'Rekenvoorbeeld met TT-201',
+    'lb.kop.praktijk': 'In de praktijk',
+    'lb.kop.storingen': 'Storingen bij deze schakel',
+    'lb.kop.probeer': 'Probeer het',
+    'lb.probeer.storing': 'Kies een storing. De simulator opent met die storing aan en met een procesverloop dat het symptoom laat zien.',
+    'lb.probeer.simulator': 'Open de simulator met een gezonde keten. Verander de procestemperatuur en volg de waarden van schakel tot schakel.',
+    'lb.probeer.simulatorKnop': 'Open de simulator',
+    'lb.probeer.oefen': 'Oefen het storingzoeken met een verborgen storing. Je ziet niet welke het is; meet langs de keten en kies dan je antwoord.',
+    'lb.probeer.oefenKnop': 'Start een verborgen storing',
+    'lb.tabel.symptoom': 'Wat je meet',
+    'lb.tabel.plek': 'Waar het zit',
+
+    /* Lesboek: hoofdstuk 0 */
+    'lb.h0.titel': 'De keten in één oogopslag',
+    'lb.h0.doet': 'Een temperatuurmeting is geen los instrument. Het is een keten van zeven schakels. Elke schakel zet het signaal om in iets anders. De sensor maakt van temperatuur een weerstand. De transmitter maakt van die weerstand een stroom. De AI-kaart maakt van de stroom een getal. De bouwsteen maakt van dat getal weer een temperatuur, en de faceplate laat die aan jou zien.\n\nAls operator zie je alleen het eind van de keten: het getal op je scherm. Dat getal is pas te vertrouwen als alle schakels goed werken. Wie de keten kent, kan bij een vreemde meting gericht zoeken in plaats van gokken.\n\nIn dit lesboek volg je één meting: TT-201. Hoofdstuk 1 tot en met 7 behandelen elk één schakel. Hoofdstuk 8 laat zien hoe je langs de keten een storing zoekt.',
+    'lb.h0.formule': 'T [°C]  →  R [Ω]  →  R_{gemeten} [Ω]  →  T_{berekend} [°C]  →  I [mA]  →  ruw  →  PV [°C]\nSensor:  R = R_{0} · (1 + A·T + B·T^{2})   (Callendar-Van Dusen)\nBedrading:  U = I · R   (wet van Ohm)\nTransmitter:  I = 4 + 16 · (T − T_{min}) / (T_{max} − T_{min})\nLus:  U_{voeding} = U_{tx} + I · R_{lus}   (Kirchhoff)\nAI-kaart:  ruw = (I − 4) / 16 · 27648\nAI-bouwsteen:  PV = PV_{min} + ruw / 27648 · (PV_{max} − PV_{min})\nFaceplate:  % = (PV − PV_{min}) / (PV_{max} − PV_{min}) · 100',
+    'lb.h0.stappen': 'De procestemperatuur verwarmt de sensor in de beschermhuls.\nDe weerstand van de Pt100 verandert mee met de temperatuur.\nDe transmitter meet die weerstand via de bedrading en rekent de temperatuur uit.\nDe transmitter stuurt een stroom van 4 tot 20 mA door de lus.\nDe AI-kaart meet die stroom en maakt er een ruwe waarde van.\nDe bouwsteen in het DCS rekent de ruwe waarde terug naar °C en bewaakt de grenzen.\nDe faceplate toont de PV, de status en de alarmen.',
+    'lb.h0.voorbeeld': 'Procestemperatuur: 75 °C\nSensor:  R = 100 · (1 + 0,0039083 · 75 − 0,0000005775 · 75^{2}) ≈ 128,99 Ω\nBedrading, 3-draads met gelijke aders:  R_{gemeten} = 128,99 Ω\nTransmitter:  T = 75 °C  →  I = 4 + 16 · 75/150 = 12 mA\nLus:  12 mA, overal in de kring even groot\nAI-kaart:  ruw = (12 − 4) / 16 · 27648 = 13824\nAI-bouwsteen:  PV = 0 + 13824 / 27648 · 150 = 75 °C\nFaceplate:  75,0 °C, balk op 50 %, status goed',
+    'lb.h0.praktijk': 'Elke schakel heeft zijn eigen grootheid: graden, ohm, milliampère, een ruwe waarde en weer graden. Bij storingzoeken meet je die grootheden en vergelijk je ze met wat de wet voorspelt. Daarvoor moet je weten waar elke schakel zit en hoe de meting heet.',
+    'lb.h0.zones.kop': 'Veld, kast en DCS',
+    'lb.h0.zones.tekst': 'De keten loopt door drie plekken. In het veld zitten de sensor, de bedrading en meestal de transmitter. Daar werk je volgens de regels voor werk in de installatie, vaak met een werkvergunning. In de kast zitten de klemmen, de voeding van de lus en de AI-kaart. Het DCS is software: de bouwsteen draait in het automatiseringssysteem (AS), de faceplate op het operatorstation (OS). Een storing kan op elk van die plekken zitten. Welk gereedschap je nodig hebt, hangt af van de plek.',
+    'lb.h0.tags.kop': 'Tagnamen lezen',
+    'lb.h0.tags.tekst': 'Elke meting heeft een tag volgens ISA. De letters vertellen wat er gemeten wordt en wat het instrument doet. In TT-201 staat de eerste T voor temperatuur en de tweede T voor transmitter. 201 is het lusnummer. LT-101 is een niveautransmitter: L staat voor level. Op een tekening staat de tag in een rondje, de ISA-ballon: de letters boven, het nummer onder. Alle tags in dit lesboek zijn voorbeelden en horen niet bij een echte installatie.',
+
+    /* Lesboek: hoofdstuk 1 */
+    'lb.h1.titel': 'De sensor: Pt100',
+    'lb.h1.doet': 'Een Pt100 is een meetweerstand van platina. Platina heeft een handige eigenschap: de weerstand neemt netjes toe als het warmer wordt, en dat gedrag is steeds hetzelfde. Bij 0 °C is de weerstand precies 100 Ω. Daar komt de naam vandaan: Pt voor platina, 100 voor 100 ohm.\n\nHet meetelement is klein. Het zit in een metalen buisje, en dat buisje steekt in een beschermhuls (thermowell) in de leiding of het vat. De huls beschermt de sensor tegen druk, stroming en vuil. Je kunt de sensor daardoor wisselen zonder het proces open te maken.\n\nEen Pt100 geeft zelf geen signaal af. Het is alleen een weerstand. Er moet altijd een stroom door lopen om hem te meten. Dat doet de transmitter. Er bestaan ook Pt1000-sensoren met 1000 Ω bij 0 °C. Die werken hetzelfde, maar alle weerstanden zijn tien keer zo groot.',
+    'lb.h1.stappen': 'Begin bij R_{0} = 100 Ω: de weerstand bij 0 °C.\nVermenigvuldig A met de temperatuur. Dat is het grootste deel van de stijging: ongeveer 0,39 % per graad.\nTel B·T^{2} erbij op. B is negatief en klein: de kromme buigt een beetje af.\nOnder 0 °C komt er nog een term met C bij. Boven 0 °C doet C niet mee.\nVermenigvuldig het geheel met R_{0}. Dan heb je de weerstand in ohm.\nVuistregel: ongeveer 0,385 Ω per graad tussen 0 en 100 °C.\nDe meetstroom warmt de sensor op: P = I^{2} · R. Een kleine meetstroom houdt die fout klein.\nDe inbouw telt mee. Sensor en huls reageren traag (tijdconstante τ), en langs een te korte huls lekt warmte weg (wet van Fourier).',
+    'lb.h1.voorbeeld': 'TT-201 meet 75 °C.\nA · T = 0,0039083 · 75 = 0,29312\nB · T^{2} = −0,0000005775 · 5625 = −0,00325\nR = 100 · (1 + 0,29312 − 0,00325) = 128,99 Ω\nControle met de vuistregel: 100 + 0,385 · 75 ≈ 128,9 Ω\nBij 100 °C: R = 138,51 Ω.  Bij 150 °C: R = 157,33 Ω.',
+    'lb.h1.praktijk': 'Een sensorfout merk je aan het gedrag van de meting. Een gebroken element of draad geeft een harde storing: de transmitter stuurt een storingsstroom en de status wordt slecht. Lastiger zijn sluipende fouten. Een sensor die niet goed in de huls zit, reageert traag en meet te laag bij een heet proces. Vocht in het element maakt de meting lager en onrustig. Vergelijk bij twijfel met een tweede meting in hetzelfde proces, of met wat je van het proces verwacht.',
+
+    /* Lesboek: hoofdstuk 2 */
+    'lb.h2.titel': 'De bedrading: 2-, 3- en 4-draads',
+    'lb.h2.doet': 'De bedrading verbindt de Pt100 met de transmitter. Dat lijkt simpel: een paar koperdraden. Maar die draden hebben zelf ook weerstand. Een Pt100 verandert maar 0,385 Ω per graad. Dan maakt een halve ohm draadweerstand al een merkbaar verschil.\n\nDaarom zijn er drie manieren om aan te sluiten. Bij 2-draads gaan meetstroom en meting over dezelfde twee draden. De draadweerstand telt dan volledig mee. Bij 3-draads komt er een derde draad bij. Daarmee meet de transmitter de draadweerstand en trekt die af. Bij 4-draads lopen stroom en meting over aparte draadparen. De draadweerstand doet dan niet meer mee.\n\nZit de transmitter in de aansluitkop van de sensor, dan zijn de draden maar een paar centimeter lang. Staat de transmitter verderop, dan kunnen het tientallen meters zijn. Hoe langer de draden, hoe belangrijker de aansluitwijze.',
+    'lb.h2.stappen': 'De transmitter stuurt een kleine stroom I door draden en sensor.\nHij meet de spanning U en rekent R = U / I uit (wet van Ohm).\nBij 2-draads zitten de heen- en de terugdraad in die R: R_{gemeten} = R_{Pt100} + 2 · R_{draad}.\nDeel de extra weerstand door 0,385 Ω/°C. Dan weet je de fout in graden.\nBij 3-draads meet de transmitter één ader apart en trekt die af. Dat klopt alleen als de aders even veel weerstand hebben.\nBij 4-draads loopt er door de meetdraden bijna geen stroom. Zonder stroom valt er geen spanning over die draden, dus ze tellen niet mee.\nVocht in de aansluitkop werkt als een weerstand parallel aan de sensor: 1/R = 1/R_{Pt100} + 1/R_{lek}. De gemeten weerstand wordt kleiner.',
+    'lb.h2.voorbeeld': 'TT-201, 2-draads aangesloten, elke ader 0,5 Ω.\nExtra weerstand: 2 · 0,5 = 1 Ω\nFout: 1 / 0,385 ≈ 2,6 °C te hoog\nBij 75 °C meet de transmitter 128,99 + 1 = 129,99 Ω. Dat is 77,6 °C.\nDezelfde kabel 3-draads aangesloten: fout ongeveer 0 °C, als de aders gelijk zijn.\n3-draads met een slechte klem van 2 Ω op de meetader: 2 / 0,385 ≈ 5,2 °C te hoog.',
+    'lb.h2.praktijk': 'Bedradingsfouten zitten meestal in klemmen en aansluitkoppen. Daar komen trillingen, vocht en corrosie samen. Ze geven vaak geen harde storing, maar een afwijking van een paar graden. Die valt pas op als je vergelijkt met een andere meting of met het proces. Een klemfout bij 3-draads kan de meting te hoog of te laag maken, afhankelijk van de ader. Vocht in de kop maakt de meting te laag en laat haar meebewegen met het weer. Een afwijking die ’s ochtends anders is dan ’s middags, is dus een aanwijzing.',
+
+    /* Lesboek: hoofdstuk 3 */
+    'lb.h3.titel': 'De transmitter: van ohm naar milliampère',
+    'lb.h3.doet': 'De transmitter is het rekenwerk in het veld. Hij stuurt een kleine meetstroom door de Pt100, meet de spanning en weet zo de weerstand. Met de formule van de sensor rekent hij die weerstand terug naar een temperatuur. Daarna zet hij de temperatuur om in een stroom van 4 tot 20 mA.\n\nWelke temperatuur bij 4 mA hoort en welke bij 20 mA, stel je in. Dat heet het bereik. Voor TT-201 is dat 0 tot 150 °C. Ook het sensortype (Pt100 of Pt1000) en de aansluitwijze (2-, 3- of 4-draads) stel je in de transmitter in. Klopt een van die instellingen niet, dan rekent de transmitter verkeerd, ook al is de hardware in orde.\n\nDe transmitter bewaakt ook de sensor. Ziet hij een weerstand die bij geen enkele temperatuur past, bijvoorbeeld door een draadbreuk, dan stuurt hij bewust een storingsstroom: onder 3,6 mA (downscale) of boven 21 mA (upscale).',
+    'lb.h3.stappen': 'Meet de weerstand: R = U / I.\nReken met de omgekeerde formule van Callendar-Van Dusen de temperatuur uit. Dat heet lineariseren.\nBepaal hoe ver de temperatuur in het bereik ligt: (T − T_{min}) / (T_{max} − T_{min}). Dat is een getal tussen 0 en 1.\nVermenigvuldig dat getal met 16 mA en tel er 4 mA bij op.\nBuiten het bereik begrenst de transmitter de stroom op 3,8 en 20,5 mA (NAMUR NE 43).\nBij een sensorfout stuurt hij de ingestelde storingsstroom.\nWaarom 4 mA en niet 0 mA? Dat heet live zero. Zo is “begin van het bereik” (4 mA) te onderscheiden van “geen signaal” (0 mA).',
+    'lb.h3.voorbeeld': 'TT-201, bereik 0–150 °C.\nT = 0 °C  →  I = 4 + 16 · 0/150 = 4 mA\nT = 75 °C  →  I = 4 + 16 · 75/150 = 12 mA\nT = 120 °C  →  I = 4 + 16 · 120/150 = 16,8 mA\nT = 150 °C  →  I = 20 mA\nBereikfout: transmitter op 0–200 °C, DCS op 0–150 °C. Bij 100 °C stuurt de transmitter 4 + 16 · 100/200 = 12 mA. Het DCS leest daar 75 °C.',
+    'lb.h3.praktijk': 'Een transmitter gaat zelden echt kapot. De meeste fouten zijn instellingen: een verkeerd bereik, een verkeerd sensortype of een verkeerde aansluitwijze. Let daar vooral op na vervanging of onderhoud. Na een lustest kan de uitgang nog op een vaste stroom staan. De meting beweegt dan niet meer mee met het proces. Drift sluipt er langzaam in en zie je pas bij kalibratie of in vergelijking met een andere meting.',
+
+    /* Lesboek: hoofdstuk 4 */
+    'lb.h4.titel': 'De lus: 4–20 mA en 24 V',
+    'lb.h4.doet': 'De lus is de stroomkring tussen de transmitter in het veld en de kast. Bij een 2-draads transmitter lopen voeding en signaal over dezelfde twee draden. De kast levert 24 V. De transmitter bepaalt hoeveel stroom er gaat lopen: tussen 4 en 20 mA.\n\nHet signaal is een stroom en geen spanning. Dat heeft een groot voordeel. In een gesloten kring is de stroom overal even groot. Een lange kabel verandert de stroom dus niet, zolang de transmitter genoeg spanning overhoudt.\n\nDe voeding van de lus is meestal zwevend: hij is niet met aarde verbonden. Daardoor heeft één aardfout nog geen effect op de meting. De aardfoutbewaking ziet hem wel. Pas een tweede aardpunt maakt een sluipweg voor de stroom.',
+    'lb.h4.stappen': 'De voeding levert 24 V.\nEen deel daarvan heeft de transmitter zelf nodig om te werken: U_{tx,min}, bijvoorbeeld 12 V.\nDe rest valt over de weerstanden in de lus: kabel, meetweerstand (shunt) in de AI-kaart en eventueel een barrière.\nDat is de spanningswet van Kirchhoff: U_{voeding} = U_{tx} + I · R_{lus}.\nReken met de grootste stroom die kan voorkomen: 22 mA.\nIs R_{lus} te groot, dan blijft er te weinig spanning over voor de transmitter. De stroom kan dan niet verder stijgen.\nEen tweede aardpunt maakt een parallel pad. Volgens de stroomwet van Kirchhoff verdeelt de stroom zich: I_{tx} = I_{kaart} + I_{aarde}. De kaart meet dan niet meer de hele stroom.',
+    'lb.h4.voorbeeld': 'Voeding 24 V, U_{tx,min} = 12 V, shunt 250 Ω.\nR_{lus,max} = (24 − 12) / 0,022 ≈ 545 Ω\nVoor kabel en barrière blijft over: 545 − 250 = 295 Ω\nMet 700 Ω kabel: R_{lus} = 950 Ω  →  I_{max} = 12 / 950 ≈ 12,63 mA\nDat hoort bij (12,63 − 4) / 16 · 150 ≈ 80,9 °C. Daarboven blijft TT-201 hangen.',
+    'lb.h4.praktijk': 'Een lusstoring zie je meestal aan de stroom zelf. 0 mA betekent: de kring is open, bijvoorbeeld door een draadbreuk in de lus of een kanaal zonder voeding. Een storingsstroom van ongeveer 3,6 of 22 mA betekent juist dat de transmitter nog werkt en zelf een fout meldt: de breuk zit dan vóór de transmitter. Een meting die bovenin blijft hangen terwijl het proces verder oploopt, wijst op te veel lusweerstand. Volg een aardfoutmelding direct op, ook als de meting nog goed lijkt.',
+
+    /* Lesboek: hoofdstuk 5 */
+    'lb.h5.titel': 'De AI-kaart: van stroom naar getal',
+    'lb.h5.doet': 'De AI-kaart (analoge ingangskaart) zit in de kast. Hij meet de stroom uit de lus en maakt er een getal van. De stroom gaat door een nauwkeurige meetweerstand, de shunt. Over de shunt ontstaat een spanning. Een ADC (analoog-digitaalomzetter) zet die spanning om in een geheel getal: de ruwe waarde.\n\nIn een PCS 7-installatie zit de kaart meestal in een decentraal I/O-station (ET 200). Dat stuurt de ruwe waarde via PROFIBUS of PROFINET naar het automatiseringssysteem. Vaak levert de kaart ook de 24 V voor de lus.\n\nDe kaart bewaakt de stroom. Volgens NAMUR NE 43 is 3,8 tot 20,5 mA een geldige meting. Bij 3,6 mA of minder, of bij 21 mA of meer, is er een storing. Dan zet de kaart de signaalstatus op slecht, zodat het DCS weet dat het getal niet te vertrouwen is.',
+    'lb.h5.stappen': 'De lusstroom loopt door de shunt: U = I · R_{shunt}.\nDe ADC meet die spanning en maakt er een getal van.\nBij S7 en 4–20 mA hoort 4 mA bij 0 en 20 mA bij 27648.\nBoven 20 mA loopt de ruwe waarde door tot 32511 (oversturing).\nOnder 4 mA loopt hij door tot ongeveer −4864 (ondersturing).\nZo kan de kaart ook storingsstromen doorgeven en herkennen.\nStaat de draadbreukdiagnose aan, dan geeft de kaart bij 0 mA de status slecht.',
+    'lb.h5.voorbeeld': 'TT-201 op 75 °C: I = 12 mA.\nSpanning over een shunt van 250 Ω: U = 0,012 · 250 = 3 V\nRuwe waarde: (12 − 4) / 16 · 27648 = 13824\n4 mA → 0;  20 mA → 27648;  3,6 mA → −691;  22 mA → 31104\nDiagnose: 3,6 mA ligt op de storingsgrens, dus status slecht.',
+    'lb.h5.praktijk': 'Fouten in de AI-kaart zijn vaak instellingsfouten. Staat een kanaal op 0–20 mA in plaats van 4–20 mA, dan is de waarde te hoog en werkt de draadbreukherkenning niet goed. Staat de draadbreukdiagnose uit, dan krijg je bij een breuk geen melding, alleen een waarde onder het bereik. Is de kaart zelf of zijn voeding defect, dan worden meestal meerdere metingen tegelijk slecht, met een diagnosemelding van de kaart. Dan zit het probleem niet in het veld.',
+
+    /* Lesboek: hoofdstuk 6 */
+    'lb.h6.titel': 'De AI-bouwsteen: van getal naar procesmeting',
+    'lb.h6.doet': 'In het automatiseringssysteem (AS) maakt een bouwsteen van de ruwe waarde weer een temperatuur. In PCS 7 met de bibliotheek APL gebeurt dat met twee bouwstenen. Een kanaaldriver (bijvoorbeeld Pcs7AnIn) leest het kanaal en de signaalstatus. Een bewakingsbouwsteen (bijvoorbeeld MonAnL) bewaakt de grenzen en geeft de alarmen.\n\nDe bouwsteen doet vier dingen. Hij schaalt de ruwe waarde naar de procesgrootheid, de PV. Hij geeft de signaalstatus door. Hij filtert de meting als dat is ingesteld. En hij vergelijkt de PV met de grenzen HH, H, L en LL.\n\nBij een slechte status moet de bouwsteen iets met de PV doen. Afhankelijk van de instelling houdt hij de laatste goede waarde vast of geeft hij een vervangwaarde. De status vertelt dan dat het getal geen echte meting meer is.',
+    'lb.h6.stappen': 'Schalen: PV = PV_{min} + ruw / 27648 · (PV_{max} − PV_{min}).\nPV_{min} en PV_{max} moeten precies gelijk zijn aan het bereik van de transmitter.\nFilteren: een eerste-orde filter dempt ruis. Na τ seconden is 63 % van een sprong zichtbaar, na 3τ 95 %.\nGrenzen: H en HH liggen boven de normale waarde, L en LL eronder. In APL zijn HH en LL de alarmgrenzen (AH en AL), H en L de waarschuwingsgrenzen (WH en WL). Daarnaast zijn er tolerantiegrenzen (TH en TL).\nHysterese: een hoog alarm komt bij PV ≥ H en gaat pas weg bij PV < H − hysterese. Zo geeft een onrustige meting rond de grens niet steeds opnieuw alarm.\nStatus: goed, onzeker, slecht of simulatie. Vervolglogica, zoals een regelaar of beveiliging, moet de status gebruiken.',
+    'lb.h6.voorbeeld': 'Ruwe waarde 13824, bereik 0–150 °C:  PV = 0 + 13824 / 27648 · 150 = 75 °C\nGrens H = 120 °C, hysterese 2 °C: het alarm komt bij 120,0 °C en gaat weg onder 118,0 °C.\nFilter τ = 30 s, sprong van 75 naar 95 °C: na 30 s is de PV 75 + 0,63 · 20 ≈ 87,6 °C; na 90 s ≈ 94,0 °C.\nBereik in het DCS 0–200 °C bij een transmitter van 0–150 °C: bij 75 °C toont de PV 13824 / 27648 · 200 = 100 °C.',
+    'lb.h6.praktijk': 'Fouten in de bouwsteen zijn bijna altijd instellingsfouten: de meting zelf is goed, maar de verwerking niet. Een verkeerd bereik geeft een PV die meer afwijkt naarmate de waarde hoger is. Een te kleine hysterese laat de alarmlijst vollopen. Een te zwaar filter maakt de PV traag, en alarmen komen te laat. Grenzen in de verkeerde volgorde geven alarmen die niet kloppen. Gebruikt een regelaar of beveiliging de status niet, dan rekent hij door met een getal dat geen meting meer is.',
+
+    /* Lesboek: hoofdstuk 7 */
+    'lb.h7.titel': 'De faceplate: wat de operator ziet',
+    'lb.h7.doet': 'De faceplate is het venster op de meting. Je ziet de tag (TT-201) met omschrijving, de PV met eenheid, een balk met de grenzen, de signaalstatus en de alarmen. Met de juiste rechten kun je vanuit de faceplate grenzen aanpassen, de meting simuleren of alarmen tijdelijk onderdrukken.\n\nDe faceplate rekent zelf bijna niets. Hij laat zien wat de bouwsteen doorgeeft. Alle fouten uit de keten komen hier dus samen, maar de faceplate vertelt niet waar ze vandaan komen. Daarvoor lees je de status en meet je zo nodig langs de keten.\n\nDaarnaast ontstaan op de faceplate eigen fouten, door bediening: een simulatie die blijft aanstaan, of een onderdrukking die niemand meer opheft.',
+    'lb.h7.stappen': 'Lees eerst de status. Bij “slecht” of “simulatie” is het getal geen echte meting.\nLees dan de PV en vergelijk met wat je van het proces verwacht.\nDe balk toont de PV als deel van het bereik: % = (PV − PV_{min}) / (PV_{max} − PV_{min}) · 100.\nKijk naar de grenzen in de balk: hoe ver zit de PV van H en HH?\nKijk in de trend. Een kaarsrechte lijn in een levend proces is verdacht.\nControleer of er een simulatie of onderdrukking actief is.\nZet een simulatie of onderdrukking na gebruik altijd weer uit.',
+    'lb.h7.voorbeeld': 'TT-201, PV 75,0 °C, bereik 0–150 °C:  balk = (75 − 0) / 150 · 100 = 50 %\nPV 120 °C:  balk 80 %, waarschuwing H komt\nPV 130 °C:  balk 86,7 %, alarm HH komt\nSimulatie aan met 70 °C:  de faceplate toont 70,0 °C en status simulatie, wat het proces ook doet.',
+    'lb.h7.praktijk': 'Op de faceplate komen alle fouten samen. Een getal dat er normaal uitziet, hoeft niet te kloppen: kijk altijd naar de status en naar de trend. Simulatie en onderdrukking zijn handig bij onderhoud, maar gevaarlijk als ze blijven staan. Spreek af wie ze aanzet en wie ze weer uitzet. In de simulator herstel je zo’n storing door de simulatie uit te zetten of de onderdrukking op te heffen.',
+
+    /* Lesboek: hoofdstuk 8 */
+    'lb.h8.titel': 'Storingzoeken langs de keten',
+    'lb.h8.doet': 'Klopt een meting niet, dan wil je weten waar in de keten het misgaat. Raden kost tijd, en onderdelen vervangen op goed geluk ook. Beter is meten. Elke schakel heeft een eigen grootheid die je kunt meten: ohm bij de sensor, milliampère in de lus, de ruwe waarde en de PV in het DCS. Omdat je voor elke schakel de wet kent, weet je ook wat je daar zou moeten meten.\n\nHet principe is steeds hetzelfde. Je rekent uit wat de waarde op een meetpunt hoort te zijn, en je vergelijkt die met wat je echt meet. Klopt het, dan zit de fout verderop in de keten. Klopt het niet, dan zit de fout ervóór. Zo sluit je stap voor stap schakels uit, tot je de schakel vindt waar het verschil ontstaat.\n\nWerk altijd volgens de regels van je installatie. Meten in het veld en in de kast doe je met de juiste vergunning en afspraken, zeker als de meting in een regeling of beveiliging zit.',
+    'lb.h8.formule': 'Bij de sensor:  R = R_{0} · (1 + A·T + B·T^{2})  ≈  100 + 0,385 · T   [Ω]\nIn de lus:  I = 4 + 16 · (T − T_{min}) / (T_{max} − T_{min})   [mA]\nTerug van stroom naar temperatuur:  T = T_{min} + (I − 4) / 16 · (T_{max} − T_{min})\nIn de AI-kaart:  ruw = (I − 4) / 16 · 27648\nTerug van ruwe waarde naar stroom:  I = 4 + ruw / 27648 · 16\nIn het DCS:  PV = PV_{min} + ruw / 27648 · (PV_{max} − PV_{min})',
+    'lb.h8.stappen': 'Schrijf op wat je ziet: PV, status, alarmen en trend. Is er een simulatie of onderdrukking actief?\nBepaal wat de procestemperatuur ongeveer is, bijvoorbeeld uit een andere meting of uit het proces.\nReken voor elk meetpunt uit wat je zou moeten zien: ohm, milliampère, ruwe waarde en PV.\nKies een meetpunt in het midden van de keten, meestal de lusstroom. Dat verdeelt de keten in twee helften.\nKlopt de stroom, dan zit de fout in de AI-kaart, de bouwsteen of de faceplate. Klopt de stroom niet, dan zit de fout in de sensor, de bedrading, de transmitter of de lus.\nMeet in de helft met de fout verder, tot je de schakel vindt waar het verschil ontstaat.\nLeg vast wat je hebt gemeten en wat je hebt veranderd.',
+    'lb.h8.voorbeeld': 'Melding: TT-201 toont 80,2 °C. Een tweede meting in hetzelfde vat geeft 75 °C.\nVerwacht bij 75 °C:  R ≈ 128,99 Ω,  I = 12,00 mA,  ruw = 13824,  PV = 75,0 °C\nGemeten in de lus:  I = 12,56 mA  →  T = (12,56 − 4) / 16 · 150 ≈ 80,2 °C. De stroom is al te hoog: de fout zit vóór de kaart.\nIn het DCS:  ruw = 14789  →  I = 4 + 14789 / 27648 · 16 ≈ 12,56 mA. Dat past bij de lusstroom: kaart en bouwsteen rekenen goed.\nBij de sensor, losgenomen van de bedrading:  R = 128,99 Ω. Dat past bij 75 °C: de sensor is goed.\nAan de transmitterklemmen (3-draads):  de meetader heeft 2 Ω meer weerstand dan de compensatieader.\nConclusie: een slechte klem op de meetader. 2 / 0,385 ≈ 5,2 °C te hoog.',
+    'lb.h8.praktijk': 'Elk meetpunt vraagt zijn eigen gereedschap en zijn eigen manier van kijken. Hieronder staat per meetpunt wat je meet en hoe je het leest, en in welke richting je het best kunt zoeken.',
+    'lb.h8.ohm.kop': 'Meten in ohm bij de sensor',
+    'lb.h8.ohm.tekst': 'Bij de sensor meet je weerstand. Neem de sensor los van de transmitter, anders stoort de meetstroom van de transmitter je meting. Meet met een goede multimeter of een kalibrator. Vergelijk met de verwachte waarde: ongeveer 100 + 0,385 · T ohm, of precies met de formule.\n\nMeet je oneindig (open), dan is het element of een draad gebroken. Meet je bijna 0 Ω, dan is er kortsluiting. Meet je te weinig, dan kan er vocht in het element zitten. Meet bij 3- en 4-draads ook de aders onderling: ze horen ongeveer even veel weerstand te hebben. Een verschil wijst op een slechte klem of een ongelijke ader.\n\nLet op: de meting valt weg zolang de sensor los is. Stem dat vooraf af met de operator en volg de afspraken van je installatie.',
+    'lb.h8.ma.kop': 'Meten in milliampère in de lus',
+    'lb.h8.ma.tekst': 'In de lus meet je stroom. Dat kan in serie met een multimeter, via een testaansluiting als die er is, of met een stroomtang voor milliampères. In serie meten onderbreekt de lus even. De stroom is overal in de lus even groot, dus het maakt niet uit waar je meet.\n\nReken de stroom om naar temperatuur: T = T_{min} + (I − 4) / 16 · (T_{max} − T_{min}). Lees de stroom met NAMUR NE 43. Tussen 3,8 en 20,5 mA is het een meting. Rond 3,6 of 22 mA meldt de transmitter zelf een fout. 0 mA betekent dat de kring open is of geen voeding heeft. 25 mA of meer wijst op kortsluiting.\n\nBlijft de stroom bij een hoge temperatuur onder de verwachte waarde hangen, meet dan ook de spanning op de transmitterklemmen. Is die lager dan U_{tx,min}, dan is de lusweerstand te groot.',
+    'lb.h8.dcs.kop': 'Ruwe waarde en PV in het DCS',
+    'lb.h8.dcs.tekst': 'In het DCS kijk je naar drie dingen: de ruwe waarde, de PV en de status. Reken de ruwe waarde om naar stroom: I = 4 + ruw / 27648 · 16. Past die bij de stroom die je in de lus meet, dan doet de AI-kaart het goed.\n\nReken dan de PV uit: PV = PV_{min} + ruw / 27648 · (PV_{max} − PV_{min}). Wijkt de PV af terwijl de ruwe waarde klopt, dan zit de fout in de bouwsteen: het bereik, het filter of de grenzen.\n\nKijk ook naar de status (goed, slecht of simulatie) en naar een eventuele onderdrukking. Dit deel kun je allemaal bekijken zonder iets los te maken.',
+    'lb.h8.richting.kop': 'Van veld naar DCS, of andersom',
+    'lb.h8.richting.tekst': 'Je kunt aan twee kanten beginnen. Begin in het DCS als je daar al zit: ruwe waarde, PV en status kun je bekijken zonder iets los te maken. Wijst dat naar het veld, ga dan naar de kast en meet de lusstroom. Pas daarna ga je naar de sensor.\n\nBegin in het veld als er al iemand bij het instrument is, of als er duidelijke tekenen zijn van een veldprobleem, zoals een open aansluitkop of waterschade.\n\nMeestal is de snelste weg: eerst de lusstroom meten. Die verdeelt de keten in twee helften. Een storingsstroom of 0 mA vertelt je dan meteen veel.',
+    'lb.h8.tabel.kop': 'Wat je ziet en waar het zit',
+    'lb.h8.tabel.tekst': 'R bij de sensor oneindig of bijna 0 Ω | Sensor: element of draad gebroken, of kortsluiting\nR bij de sensor te laag en onrustig | Sensor: vocht in het element\nR bij de sensor klopt, R aan de transmitterklemmen niet | Bedrading: klem, ongelijke ader of vocht in de aansluitkop\nR aan de klemmen klopt, stroom niet | Transmitter: bereik, sensortype, aansluitwijze, drift of vaste stroom\nStroom rond 3,6 of 22 mA | De transmitter meldt zelf een fout; de oorzaak zit vóór de transmitter\nStroom 0 mA | Lus open of geen voeding: draadbreuk in de lus of kanaal zonder voeding\nStroom 25 mA of meer | Kortsluiting in de lus\nStroom blijft bij hoge temperatuur te laag hangen | Lusweerstand te groot\nStroom klopt, ruwe waarde niet | AI-kaart: kanaalinstelling of defect\nRuwe waarde klopt, PV niet | AI-bouwsteen: bereik, filter of grenzen\nPV klopt, maar status simulatie of geen alarm boven de grens | Faceplate: simulatie of onderdrukking actief',
 
     /* Sensor: Pt100 */
     'sensor.pt100': 'Pt100',
@@ -1941,10 +2087,247 @@ function toonAlarmlijst(vak) {
   vak.replaceChildren(tabel);
 }
 
+/* ---------- Lesboek ---------- */
+
+// Hoofdstukken. Hoofdstuk 1 t/m 7 volgen een schakel uit CHAIN; 0 en 8 hebben een eigen formule
+// en extra paragrafen in "In de praktijk".
+const LESBOEK = [
+  { nr: 0, formule: 'lb.h0.formule', extra: ['zones', 'tags'], probeer: 'simulator' },
+  { nr: 1, schakel: 'sensor' },
+  { nr: 2, schakel: 'bedrading' },
+  { nr: 3, schakel: 'transmitter' },
+  { nr: 4, schakel: 'lus' },
+  { nr: 5, schakel: 'ai_kaart' },
+  { nr: 6, schakel: 'ai_bouwsteen' },
+  { nr: 7, schakel: 'faceplate' },
+  { nr: 8, formule: 'lb.h8.formule', extra: ['ohm', 'ma', 'dcs', 'richting', 'tabel'], probeer: 'oefen' }
+];
+
+function regels(tekst) {
+  return tekst.split('\n').filter((r) => r.trim() !== '');
+}
+
+// Paragrafen van één hoofdstuk, met vaste id's (bijv. h3-wet). Elke paragraaf bestaat uit blokken;
+// dezelfde beschrijving dient voor de weergave en voor lesboekLijst().
+function lesboekParagrafen(h) {
+  const p = 'lb.h' + h.nr + '.';
+  const id = (deel) => 'h' + h.nr + '-' + deel;
+  const schakel = h.schakel ? CHAIN.find((s) => s.id === h.schakel) : null;
+  const inh = schakel ? schakelInhoud(schakel) : null;
+
+  const praktijk = { id: id('praktijk'), kop: t('lb.kop.praktijk'), blokken: [{ type: 'tekst', tekst: t(p + 'praktijk') }] };
+  const paragrafen = [
+    { id: id('doet'), kop: t('lb.kop.doet'), blokken: [{ type: 'tekst', tekst: t(p + 'doet') }] },
+    {
+      id: id('wet'),
+      kop: t('lb.kop.wet'),
+      blokken: [
+        { type: 'formule', tekst: t(h.formule || inh.wet.formule) },
+        { type: 'stappen', kop: t('lb.kop.stappen'), regels: regels(t(p + 'stappen')) }
+      ]
+    },
+    { id: id('voorbeeld'), kop: t('lb.kop.voorbeeld'), blokken: [{ type: 'reken', regels: regels(t(p + 'voorbeeld')) }] },
+    praktijk
+  ];
+
+  if (inh) {
+    praktijk.blokken.push(
+      { type: 'tekst', tekst: t(inh.watGaatMis) },
+      { type: 'storingen', kop: t('lb.kop.storingen'), items: inh.storingen.map((s) => ({ titel: t(s.titel), tekst: t(s.tekst) })) }
+    );
+  }
+  for (const deel of h.extra || []) {
+    const tekst = t(p + deel + '.tekst');
+    const blok = deel === 'tabel'
+      ? { type: 'tabel', kop: [t('lb.tabel.symptoom'), t('lb.tabel.plek')], rijen: regels(tekst).map((r) => r.split(' | ')) }
+      : { type: 'tekst', tekst };
+    paragrafen.push({ id: id(deel), kop: t(p + deel + '.kop'), blokken: [blok] });
+  }
+
+  let probeer;
+  if (inh) {
+    probeer = {
+      type: 'probeer',
+      uitleg: t('lb.probeer.storing'),
+      knoppen: inh.storingen.map((s) => ({ label: t(s.titel), actie: () => probeerInSimulator(s.titel.replace(/\.titel$/, '')) }))
+    };
+  } else if (h.probeer === 'oefen') {
+    probeer = { type: 'probeer', uitleg: t('lb.probeer.oefen'), knoppen: [{ label: t('lb.probeer.oefenKnop'), actie: probeerOefening }] };
+  } else {
+    probeer = { type: 'probeer', uitleg: t('lb.probeer.simulator'), knoppen: [{ label: t('lb.probeer.simulatorKnop'), actie: () => probeerInSimulator(null) }] };
+  }
+  paragrafen.push({ id: id('probeer'), kop: t('lb.kop.probeer'), blokken: [probeer] });
+  return paragrafen;
+}
+
+function hoofdstukTitel(h) {
+  return t('lb.hoofdstuk') + ' ' + h.nr + ': ' + t('lb.h' + h.nr + '.titel');
+}
+
+// Platte tekst zonder opmaaktekens, voor zoeken.
+function platteTekst(tekst) {
+  return tekst.replace(/[_^]\{([^}]*)\}/g, '$1');
+}
+
+function blokTekst(blok) {
+  switch (blok.type) {
+    case 'tekst':
+    case 'formule':
+      return blok.tekst;
+    case 'stappen':
+    case 'reken':
+      return blok.regels.join('\n');
+    case 'storingen':
+      return blok.items.map((i) => i.titel + ': ' + i.tekst).join('\n');
+    case 'tabel':
+      return blok.rijen.map((r) => r.join(': ')).join('\n');
+    case 'probeer':
+      return [blok.uitleg, ...blok.knoppen.map((k) => k.label)].join('\n');
+    default:
+      return '';
+  }
+}
+
+// Het lesboek als lijst {id, hoofdstuk, kop, tekst}: één item per paragraaf (voor de Vraagbaak).
+function lesboekLijst() {
+  return LESBOEK.flatMap((h) => lesboekParagrafen(h).map((par) => ({
+    id: par.id,
+    hoofdstuk: h.nr,
+    kop: par.kop,
+    tekst: platteTekst(par.blokken.map(blokTekst).join('\n'))
+  })));
+}
+
+function probeerInSimulator(sleutel) {
+  SIM.oefening = null;
+  for (const staat of Object.values(SIM.storingen)) staat.aan = false;
+  SIM.knoppen.simulatie = false;
+  SIM.knoppen.onderdrukt = false;
+  if (sleutel) {
+    storingStaat(sleutel).aan = true;
+    toonSymptoom(sleutel);
+  } else {
+    eindeScenario();
+    SIM.profiel = 'vast';
+    SIM.T_instel = 75;
+    simOpnieuw();
+  }
+  SIM.pauze = false;
+  bouwStoringenlijst();
+  toonOefening();
+  kiesTab('simulator');
+  window.scrollTo(0, 0);
+}
+
+function probeerOefening() {
+  SIM.pauze = false;
+  startOefening();
+  kiesTab('simulator');
+  window.scrollTo(0, 0);
+}
+
+function tekstNaarAlineas(tekst) {
+  return tekst.split('\n\n').map((alinea) => metIndices(element('p'), alinea));
+}
+
+function bouwBlok(blok) {
+  switch (blok.type) {
+    case 'tekst':
+      return tekstNaarAlineas(blok.tekst);
+    case 'formule': {
+      const wetblok = element('div', undefined, 'wetblok');
+      wetblok.append(formuleNaarDom(blok.tekst));
+      return [wetblok];
+    }
+    case 'stappen': {
+      const lijst = element('ol', undefined, 'lb-stappen');
+      for (const r of blok.regels) lijst.append(metIndices(element('li'), r));
+      return [element('h5', blok.kop), lijst];
+    }
+    case 'reken': {
+      const vak = element('div', undefined, 'lb-reken');
+      for (const r of blok.regels) vak.append(metIndices(element('span', undefined, 'formuleregel'), r));
+      return [vak];
+    }
+    case 'storingen': {
+      const lijst = element('ul', undefined, 'storingen');
+      for (const item of blok.items) {
+        const li = element('li');
+        li.append(element('strong', item.titel), metIndices(element('span'), item.tekst));
+        lijst.append(li);
+      }
+      return [element('h5', blok.kop), lijst];
+    }
+    case 'tabel': {
+      const vak = element('div', undefined, 'lb-tabel');
+      const tabel = document.createElement('table');
+      const kop = document.createElement('tr');
+      for (const k of blok.kop) kop.append(element('th', k));
+      tabel.append(kop);
+      for (const rij of blok.rijen) {
+        const tr = document.createElement('tr');
+        for (const cel of rij) tr.append(metIndices(element('td'), cel));
+        tabel.append(tr);
+      }
+      vak.append(tabel);
+      return [vak];
+    }
+    case 'probeer': {
+      const rij = element('div', undefined, 'knoppenrij');
+      for (const k of blok.knoppen) rij.append(knop(k.label, k.actie));
+      return [element('p', blok.uitleg), rij];
+    }
+    default:
+      return [];
+  }
+}
+
+function bouwLesboek(paneel) {
+  const indeling = element('div', undefined, 'lesboek');
+  const nav = element('nav', undefined, 'lb-inhoud');
+  nav.setAttribute('aria-label', t('lb.inhoud'));
+  nav.append(element('h3', t('lb.inhoud')));
+  const inhoudLijst = element('ol');
+  const tekst = element('div', undefined, 'lb-tekst');
+  tekst.append(element('p', t('lb.intro'), 'sim-intro'));
+
+  for (const h of LESBOEK) {
+    const paragrafen = lesboekParagrafen(h);
+    const li = element('li');
+    const link = element('a', h.nr + '. ' + t('lb.h' + h.nr + '.titel'));
+    link.href = '#h' + h.nr;
+    const sub = element('ol');
+    for (const par of paragrafen) {
+      const a = element('a', par.kop);
+      a.href = '#' + par.id;
+      const subLi = element('li');
+      subLi.append(a);
+      sub.append(subLi);
+    }
+    li.append(link, sub);
+    inhoudLijst.append(li);
+
+    const hoofdstuk = element('section', undefined, 'lb-hoofdstuk');
+    hoofdstuk.id = 'h' + h.nr;
+    hoofdstuk.append(element('h3', hoofdstukTitel(h)));
+    for (const par of paragrafen) {
+      const sectie = element('section', undefined, 'lb-paragraaf');
+      sectie.id = par.id;
+      sectie.append(element('h4', par.kop));
+      for (const blok of par.blokken) sectie.append(...bouwBlok(blok));
+      hoofdstuk.append(sectie);
+    }
+    tekst.append(hoofdstuk);
+  }
+  nav.append(inhoudLijst);
+  indeling.append(nav, tekst);
+  paneel.append(indeling);
+}
+
 /* ---------- Tabbladen ---------- */
 
 const TABS = ['schema', 'simulator', 'lesboek', 'oefenen'];
-const TABINHOUD = { schema: bouwSchema, simulator: bouwSimulator };
+const TABINHOUD = { schema: bouwSchema, simulator: bouwSimulator, lesboek: bouwLesboek };
 
 function kiesTab(id) {
   for (const knop of document.querySelectorAll('.tab')) {
