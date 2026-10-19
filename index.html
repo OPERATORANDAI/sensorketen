@@ -102,7 +102,27 @@ body {
   color: var(--tekst-omgekeerd);
   padding: calc(var(--ruimte) * 0.75) var(--ruimte);
 }
+.kop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--ruimte) / 2) var(--ruimte);
+}
 .kop h1 { margin: 0; font-size: 1.25rem; }
+.keuze { display: flex; flex-wrap: wrap; gap: calc(var(--ruimte) / 2) var(--ruimte); }
+.kop .veld-label { color: inherit; }
+.kop select {
+  font: inherit;
+  font-size: 0.9375rem;
+  color: var(--tekst);
+  background: var(--vlak);
+  border: var(--rand) solid var(--accent-rand);
+  border-radius: var(--radius);
+  padding: 2px 6px;
+  max-width: 100%;
+}
+.kop select:focus-visible { outline: 2px solid var(--tekst-omgekeerd); outline-offset: 2px; }
 
 .tabs {
   display: flex;
@@ -160,6 +180,13 @@ main { padding: var(--ruimte); }
 }
 .schema .schakel text { fill: var(--tekst); font-size: 14px; font-weight: 600; pointer-events: none; }
 .schema .schakel text.sub { fill: var(--tekst-zacht); font-size: 12px; font-weight: 400; }
+.schema .vat-wand { fill: var(--schema-vlak); stroke: var(--schema-rand); stroke-width: var(--rand); }
+.schema .schakel rect.vat-vloeistof { fill: var(--accent-zacht); stroke: none; }
+.schema .schakel[aria-pressed='true'] rect.vat-vloeistof { fill: var(--accent); opacity: 0.35; }
+.schema .poot-droog { stroke: var(--schema-lijn); stroke-width: 2; stroke-dasharray: 5 4; fill: none; }
+.schema .poot-nat { stroke: var(--meet); stroke-width: 5; fill: none; }
+.schema .aftakkingen text.klein { fill: var(--tekst-zacht); font-size: 11px; font-weight: 600; }
+.schema .aftakkingen text.poot { fill: var(--meet); }
 
 /* Detailpaneel */
 .detail {
@@ -242,7 +269,7 @@ sub, sup { line-height: 0; }
 .sim-hint { margin: calc(var(--ruimte) / 2) 0 0; color: var(--tekst-zacht); font-size: 0.875rem; }
 .sim-tijd { color: var(--tekst-zacht); font-variant-numeric: tabular-nums; }
 
-.sim-keten { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: calc(var(--ruimte) / 2); }
+.sim-keten { display: grid; grid-template-columns: repeat(var(--kolommen, 7), minmax(0, 1fr)); gap: calc(var(--ruimte) / 2); }
 .meetkaart {
   font: inherit;
   color: inherit;
@@ -390,6 +417,23 @@ sub, sup { line-height: 0; }
 .lb-tabel th, .lb-tabel td { text-align: left; vertical-align: top; padding: 6px 8px; border-bottom: var(--rand) solid var(--vlak-rand); }
 .lb-tabel th { color: var(--tekst-zacht); }
 .lb-tabel td:first-child { width: 45%; }
+.lb-deel {
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: var(--tekst);
+  margin: calc(var(--ruimte) * 1.5) 0 0;
+  padding-bottom: calc(var(--ruimte) / 4);
+  border-bottom: var(--rand-dik) solid var(--accent);
+  scroll-margin-top: var(--ruimte);
+}
+.lb-tekst > .lb-deel:first-of-type { margin-top: var(--ruimte); }
+.lb-inhoud .lb-deel-kop { font-weight: 700; color: var(--tekst-zacht); font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.03em; margin-top: calc(var(--ruimte) / 2); }
+.lb-waarschuwing {
+  background: var(--storing-zacht);
+  border-left: var(--rand-dik) solid var(--storing);
+  border-radius: var(--radius);
+  padding: calc(var(--ruimte) / 2) var(--ruimte);
+}
 
 /* Oefenen */
 .oef-kop { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--ruimte) calc(var(--ruimte) * 2); }
@@ -481,7 +525,7 @@ sub, sup { line-height: 0; }
 </style>
 </head>
 <body>
-<header class="kop"><h1 id="app-titel"></h1></header>
+<header class="kop"><h1 id="app-titel"></h1><div class="keuze" id="keuze"></div></header>
 <nav class="tabs" id="tabs" role="tablist"></nav>
 <main id="panelen"></main>
 
@@ -620,6 +664,8 @@ const MODEL = (() => {
      De HP-aftakking zit onderin op de hoogte van de meetcel; h is het niveau boven die aftakking.
      vorige levert de toestand voor verstopping (bevroren druk) en lek (opgebouwd verlies). */
   function impulsleidingen(proces, vat, il, vb, vorige, dt) {
+    // Wat het vat aan de aftakkingen aanbiedt, vóór de impulsleidingen.
+    const dP_vat = kolom(proces.rho, proces.h) - referentiekolom(vat);
     // Gasbel in het verticale deel van de HP-leiding: daar ontbreekt een vloeistofkolom.
     let p_HP = proces.p_damp + kolom(proces.rho, proces.h) - kolom(proces.rho, il.gasbel);
     let p_LP = proces.p_damp + (vat.poot === 'nat'
@@ -638,14 +684,15 @@ const MODEL = (() => {
     if (il.lpVerstopt) p_LP = p_LP_vast;
     // Egalisatieklep open: HP en LP verbonden, de meetcel ziet geen verschil.
     const dP = vb.egalisatie ? 0 : p_HP - p_LP;
-    return { p_HP, p_LP, dP, p_HP_vast, p_LP_vast, lekVerlies };
+    return { dP_vat, p_HP, p_LP, dP, p_HP_vast, p_LP_vast, lekVerlies };
   }
 
   /* N3. Meetcel, capacitief: C = ε · A / d. Het membraan buigt x = dP / dP_max · x_max door
-     (begrensd: bij overlast ligt het tegen de steun). (C_LP − C_HP) / (C_LP + C_HP) = x / d. */
+     (begrensd: bij overlast ligt het tegen de steun). (C_LP − C_HP) / (C_LP + C_HP) = x / d.
+     nulpunt: verschoven nulpunt van de cel in mbar (veroudering, temperatuur). */
   function meetcel(dP, m) {
     if (m.defect) return { x: NaN, C_HP: NaN, C_LP: NaN, dP_m: NaN, defect: true };
-    const x = begrens(dP / m.dP_max, -1, 1) * m.x_max;
+    const x = begrens((dP + (m.nulpunt || 0)) / m.dP_max, -1, 1) * m.x_max;
     const C = (spleet) => EPS0 * m.eps_r * m.A / spleet * 1e12;
     const C_HP = C(m.d + x);
     const C_LP = C(m.d - x);
@@ -834,7 +881,7 @@ const MODEL = (() => {
         condensaat: 0, rho_cond: 1000, vulling: 1, gasbel: 0
       },
       ventielblok: { egalisatie: false },
-      meetcel: { eps_r: 2.7, A: 2e-4, d: 0.2e-3, x_max: 0.05e-3, dP_max: 1000, defect: false },
+      meetcel: { eps_r: 2.7, A: 2e-4, d: 0.2e-3, x_max: 0.05e-3, dP_max: 1000, nulpunt: 0, defect: false },
       transmitter: { ...dpBereik(vat, instelling), burnout: 'downscale', vasteStroom: null, drift: 0 },
       lus: basis.lus,
       kaart: basis.kaart,
@@ -889,7 +936,7 @@ const OPGAVEN = (() => {
 
   const TYPES = {
     T_mA: {
-      niveau: 'A', les: 'h3-wet', eenheid: 'eenheid.mA',
+      meting: 'pt100', niveau: 'A', les: 'h3-wet', eenheid: 'eenheid.mA',
       maak(rnd) {
         const [Tmin, Tmax] = kies(rnd, BEREIKEN);
         const T = raster(rnd, Tmin, Tmax, 5);
@@ -904,7 +951,7 @@ const OPGAVEN = (() => {
       }
     },
     mA_PV: {
-      niveau: 'A', les: 'h8-wet', eenheid: 'eenheid.C',
+      meting: 'pt100', niveau: 'A', les: 'h8-wet', eenheid: 'eenheid.C',
       maak(rnd) {
         const [PVmin, PVmax] = kies(rnd, BEREIKEN);
         const I = raster(rnd, 4, 20, 0.1);
@@ -920,7 +967,7 @@ const OPGAVEN = (() => {
       }
     },
     ruw_PV: {
-      niveau: 'A', les: 'h6-wet', eenheid: 'eenheid.C',
+      meting: 'pt100', niveau: 'A', les: 'h6-wet', eenheid: 'eenheid.C',
       maak(rnd) {
         const [PVmin, PVmax] = kies(rnd, BEREIKEN);
         const ruw = raster(rnd, 0, MODEL.RUW_NOMINAAL, 1);
@@ -935,7 +982,7 @@ const OPGAVEN = (() => {
       }
     },
     namur: {
-      niveau: 'A', les: 'h5-doet', keuzes: ['geldig', 'verzadiging', 'storing'],
+      meting: 'beide', niveau: 'A', les: 'h5-doet', keuzes: ['geldig', 'verzadiging', 'storing'],
       maak(rnd) {
         const I = kies(rnd, [0, 2.4, 3.5, 3.6, 3.8, 3.9, 4, 7.2, 12, 16.8, 20, 20.3, 20.5, 21, 22, 25]);
         const slecht = MODEL.aiKaart(I, MODEL.standaardConfig().kaart).status === 'slecht';
@@ -947,7 +994,7 @@ const OPGAVEN = (() => {
       }
     },
     bereikfout: {
-      niveau: 'B', les: 'h3-voorbeeld', eenheid: 'eenheid.C',
+      meting: 'pt100', niveau: 'B', les: 'h3-voorbeeld', eenheid: 'eenheid.C',
       maak(rnd) {
         const Ttx = kies(rnd, [100, 150, 200, 250]);
         const Tdcs = kies(rnd, [100, 150, 200, 250].filter((x) => x !== Ttx));
@@ -964,7 +1011,7 @@ const OPGAVEN = (() => {
       }
     },
     draad2: {
-      niveau: 'B', les: 'h2-wet', eenheid: 'eenheid.C',
+      meting: 'pt100', niveau: 'B', les: 'h2-wet', eenheid: 'eenheid.C',
       maak(rnd) {
         const R = raster(rnd, 0.25, 2, 0.25);
         const T = raster(rnd, 20, 150, 5);
@@ -984,7 +1031,7 @@ const OPGAVEN = (() => {
       }
     },
     Rlus: {
-      niveau: 'B', les: 'h4-wet', eenheid: 'eenheid.ohm',
+      meting: 'pt100', niveau: 'B', les: 'h4-wet', eenheid: 'eenheid.ohm',
       maak(rnd) {
         const U = 24;
         const Umin = kies(rnd, [10, 10.5, 11, 12, 12.5, 13]);
@@ -1001,7 +1048,7 @@ const OPGAVEN = (() => {
       }
     },
     cvd: {
-      niveau: 'B', les: 'h1-wet', eenheid: 'eenheid.ohm',
+      meting: 'pt100', niveau: 'B', les: 'h1-wet', eenheid: 'eenheid.ohm',
       maak(rnd) {
         const T = raster(rnd, 0, 300, 5);
         return {
@@ -1014,7 +1061,7 @@ const OPGAVEN = (() => {
       }
     },
     lek: {
-      niveau: 'B', les: 'h2-wet', eenheid: 'eenheid.ohm',
+      meting: 'pt100', niveau: 'B', les: 'h2-wet', eenheid: 'eenheid.ohm',
       maak(rnd) {
         const T = raster(rnd, 20, 150, 5);
         const Rlek = kies(rnd, [5, 10, 20, 50, 100]);
@@ -1030,7 +1077,7 @@ const OPGAVEN = (() => {
       }
     },
     filter: {
-      niveau: 'B', les: 'h6-wet', eenheid: 'eenheid.C',
+      meting: 'pt100', niveau: 'B', les: 'h6-wet', eenheid: 'eenheid.C',
       maak(rnd) {
         const begin = raster(rnd, 40, 100, 5);
         const sprong = kies(rnd, [-30, -20, -10, 10, 20, 30]);
@@ -1045,11 +1092,130 @@ const OPGAVEN = (() => {
           decimalen: 1
         };
       }
+    },
+
+    /* Niveau met dP (LT-101) */
+    dp_mbar: {
+      meting: 'dp', niveau: 'A', les: 'h9-voorbeeld', eenheid: 'eenheid.mbar',
+      maak(rnd) {
+        const rho = kies(rnd, [800, 900, 1000, 1100, 1200]);
+        const h = raster(rnd, 0.5, 5, 0.1);
+        return {
+          waarden: { rho, h, Pa: rond(rho * 9.81 * h, 1) },
+          uitkomst: rho * 9.81 * h / 100,
+          antwoord: MODEL.kolom(rho, h),
+          tolerantie: 0.5,
+          decimalen: 1
+        };
+      }
+    },
+    dp_mA: {
+      meting: 'dp', niveau: 'A', les: 'h12-wet', eenheid: 'eenheid.mA',
+      maak(rnd) {
+        const hmax = kies(rnd, [2, 3, 4, 5]);
+        const h = raster(rnd, 0, hmax, 0.1);
+        const URV = MODEL.kolom(1000, hmax);
+        const dP = MODEL.kolom(1000, h);
+        return {
+          waarden: { hmax, h, URV: rond(URV, 1), dP: rond(dP, 1), fractie: rond(dP / URV, 4) },
+          uitkomst: 4 + 16 * dP / URV,
+          antwoord: MODEL.transmitterDp({ dP_m: dP, defect: false }, dpTransmitterCfg(0, URV)).I,
+          tolerantie: 0.02,
+          decimalen: 2
+        };
+      }
+    },
+    mA_h: {
+      meting: 'dp', niveau: 'A', les: 'h12-voorbeeld', eenheid: 'eenheid.m',
+      maak(rnd) {
+        const hmax = kies(rnd, [2, 3, 4, 5]);
+        const I = raster(rnd, 4, 20, 0.1);
+        const fractie = (I - 4) / 16;
+        const ruw = MODEL.aiKaart(I, MODEL.standaardConfig().kaart).ruw;
+        return {
+          waarden: { hmax, I, fractie: rond(fractie, 4) },
+          uitkomst: fractie * hmax,
+          antwoord: MODEL.schaal(ruw, bouwsteenCfg(0, hmax)),
+          tolerantie: 0.01,
+          decimalen: 2
+        };
+      }
+    },
+    natte_LRV: {
+      meting: 'dp', niveau: 'B', les: 'h12-wet', eenheid: 'eenheid.mbar',
+      maak(rnd) {
+        const H = kies(rnd, [1.5, 2, 2.5, 3, 4, 5]);
+        const rhoRef = kies(rnd, [900, 1000, 1100]);
+        const vat = { poot: 'nat', H, rho_ref: rhoRef };
+        return {
+          waarden: { H, rhoRef, Pa: rond(rhoRef * 9.81 * H, 1) },
+          uitkomst: -rhoRef * 9.81 * H / 100,
+          antwoord: MODEL.dpBereik(vat, { rho: 1000, h_min: 0, h_max: H }).LRV,
+          tolerantie: 0.5,
+          decimalen: 1
+        };
+      }
+    },
+    natte_mA: {
+      meting: 'dp', niveau: 'B', les: 'h12-voorbeeld', eenheid: 'eenheid.mA',
+      maak(rnd) {
+        const H = kies(rnd, [2, 3, 4]);
+        const h = raster(rnd, 0, H, 0.1);
+        const vat = { poot: 'nat', H, rho_ref: 1000 };
+        const bereik = MODEL.dpBereik(vat, { rho: 1000, h_min: 0, h_max: H });
+        const dP = MODEL.kolom(1000, h) - MODEL.kolom(1000, H);
+        return {
+          waarden: { H, h, dP: rond(dP, 1), LRV: rond(bereik.LRV, 1), fractie: rond((dP - bereik.LRV) / -bereik.LRV, 4) },
+          uitkomst: 4 + 16 * (dP - bereik.LRV) / (bereik.URV - bereik.LRV),
+          antwoord: MODEL.transmitterDp({ dP_m: dP, defect: false }, dpTransmitterCfg(bereik.LRV, bereik.URV)).I,
+          tolerantie: 0.02,
+          decimalen: 2
+        };
+      }
+    },
+    dichtheid: {
+      meting: 'dp', niveau: 'B', les: 'h9-praktijk', eenheid: 'eenheid.m',
+      maak(rnd) {
+        const rhoEcht = kies(rnd, [800, 850, 900, 950, 1050, 1100]);
+        const h = raster(rnd, 1, 4, 0.1);
+        return {
+          waarden: { rhoEcht, rhoIns: 1000, h, factor: rond(rhoEcht / 1000, 3) },
+          uitkomst: h * rhoEcht / 1000,
+          antwoord: MODEL.hoogteIndicatie(MODEL.kolom(rhoEcht, h), { poot: 'droog' }, { rho: 1000 }),
+          tolerantie: 0.01,
+          decimalen: 2
+        };
+      }
+    },
+    condensaat: {
+      meting: 'dp', niveau: 'B', les: 'h10-praktijk', eenheid: 'eenheid.m',
+      maak(rnd) {
+        const hc = raster(rnd, 0.1, 1.5, 0.1);
+        const rhoP = kies(rnd, [800, 900, 1000]);
+        const cfg = MODEL.standaardConfigNiveau();
+        cfg.proces.rho = rhoP;
+        cfg.instelling.rho = rhoP;
+        cfg.impuls.condensaat = hc;
+        const il = MODEL.impulsleidingen(cfg.proces, cfg.vat, cfg.impuls, cfg.ventielblok, MODEL.begintoestand(cfg), 0.5);
+        return {
+          waarden: { hc, rhoP, dPc: rond(MODEL.kolom(1000, hc), 1), factor: rond(1000 / rhoP, 3) },
+          uitkomst: hc * 1000 / rhoP,
+          antwoord: cfg.proces.h - MODEL.hoogteIndicatie(il.dP, cfg.vat, cfg.instelling),
+          tolerantie: 0.01,
+          decimalen: 2
+        };
+      }
     }
   };
 
-  function typesVoor(niveau) {
-    return Object.keys(TYPES).filter((naam) => niveau === 'B' || TYPES[naam].niveau === 'A');
+  function dpTransmitterCfg(LRV, URV) {
+    return { ...MODEL.standaardConfigNiveau().transmitter, LRV, URV };
+  }
+
+  // meting: 'pt100' of 'dp'. Een type met meting 'beide' hoort bij allebei.
+  function typesVoor(niveau, meting = 'pt100') {
+    return Object.keys(TYPES).filter((naam) => (niveau === 'B' || TYPES[naam].niveau === 'A')
+      && (TYPES[naam].meting === meting || TYPES[naam].meting === 'beide'));
   }
 
   function maak(type, rnd) {
@@ -1242,12 +1408,63 @@ const TEKST = {
     'tab.vraagbaak': 'Vraagbaak',
     'placeholder': 'Nog geen inhoud.',
 
-    'voorbeeld.tag': 'TT-201',
-    'voorbeeld.tag.letters': 'TT',
-    'voorbeeld.tag.nummer': '201',
+    /* Keuze bovenaan: welke meting, en bij niveau welke poot */
+    'keuze.meting': 'Meting',
+    'keuze.poot': 'Poot',
+    'poot.droog': 'Droge poot',
+    'poot.nat': 'Natte poot',
 
-    'schema.intro': 'De meetketen van temperatuurmeting TT-201, van de sensor in het veld tot de faceplate op het operatorscherm. Klik op een schakel.',
-    'schema.aria': 'Schema van de meetketen: veld, kast en DCS, met zeven klikbare schakels.',
+    /* Per meting: m.<meting>.<deel> */
+    'm.pt100.keuze': 'Temperatuur (Pt100), TT-201',
+    'm.pt100.tag': 'TT-201',
+    'm.pt100.tag.letters': 'TT',
+    'm.pt100.tag.nummer': '201',
+    'm.pt100.schema.intro': 'De meetketen van temperatuurmeting TT-201, van de sensor in het veld tot de faceplate op het operatorscherm. Klik op een schakel.',
+    'm.pt100.schema.aria': 'Schema van de meetketen: veld, kast en DCS, met zeven klikbare schakels.',
+    'm.pt100.sim.intro': 'Stel de procestemperatuur in, zet storingen aan en volg de meting door de keten. Een meetpunt kleurt als de waarde afwijkt van die van een gezonde keten. Klik op een meetpunt voor de uitleg in het schema.',
+    'm.pt100.proces.instel': 'Ingestelde procestemperatuur',
+    'm.pt100.proces.nu': 'Procestemperatuur nu',
+    'm.pt100.profiel.uitleg': 'Helling: in 10 minuten heen en weer tussen 20 °C en de ingestelde waarde. Sprong: elke minuut omlaag en weer omhoog (standaard 25 °C). Schommeling: ±1,5 °C rond de ingestelde waarde, periode 20 s. Op de procestemperatuur zit een kleine ruis van ±0,3 °C.',
+    'm.pt100.trend.proces': 'T proces',
+    'm.pt100.trend.aria': 'Trend van de procestemperatuur en de PV over de laatste 5 minuten',
+    'm.pt100.fp.omschrijving': 'Temperatuur, voorbeeldmeting',
+    'm.pt100.oef.uitleg': 'A: van temperatuur naar mA, van mA of ruwe waarde naar PV, en de NAMUR-indeling. B: daarnaast bereikfouten, draadweerstand, lusweerstand, Callendar-Van Dusen, lekweerstand en het filter.',
+    'm.pt100.scenario.normaal': 'vast op 75 °C.',
+    'm.pt100.scenario.hoog': 'vast op 100 °C.',
+    'm.pt100.scenario.onderH': 'vast op 117 °C, net onder de H-grens.',
+    'm.pt100.scenario.bovenH': 'vast op 125 °C, boven de H-grens.',
+    'm.pt100.scenario.helling': 'helling van 20 naar 140 °C en terug.',
+    'm.pt100.scenario.sprong': 'sprongen van 25 °C tussen 100 en 75 °C.',
+    'm.pt100.scenario.sprongLaag': 'sprongen van 20 °C tussen 80 en 60 °C.',
+    'm.pt100.scenario.schommelingH': 'schommeling van ±1,5 °C rond de H-grens (120 °C).',
+    'm.pt100.scenario.lusbreuk': 'vast op 75 °C; na 1 minuut breekt een draad in de lus.',
+
+    'm.dp.keuze': 'Niveau (dP), LT-101',
+    'm.dp.tag': 'LT-101',
+    'm.dp.tag.letters': 'LT',
+    'm.dp.tag.nummer': '101',
+    'm.dp.schema.intro': 'De meetketen van niveaumeting LT-101: een vat met water, bereik 0 tot 4 m, gemeten met drukverschil (dP). Vanaf de transmitter is de keten gelijk aan die van TT-201. Kies bovenaan een droge of een natte poot. Klik op een schakel.',
+    'm.dp.schema.aria': 'Schema van de niveaumeting: veld, kast en DCS, met acht klikbare schakels. Het vat heeft een HP-aftakking onderin en een LP-aftakking bovenin.',
+    'm.dp.sim.intro': 'Stel het niveau in het vat in, zet storingen aan en volg de meting door de keten. Een meetpunt kleurt als de waarde afwijkt van die van een gezonde keten. Klik op een meetpunt voor de uitleg in het schema.',
+    'm.dp.proces.instel': 'Ingesteld niveau',
+    'm.dp.proces.nu': 'Niveau nu',
+    'm.dp.profiel.uitleg': 'Helling: in 10 minuten heen en weer tussen 0,4 m en het ingestelde niveau. Sprong: elke minuut omlaag en weer omhoog (standaard 0,5 m). Schommeling: ±0,05 m rond het ingestelde niveau, periode 20 s. Op het niveau zit een kleine ruis van ±0,01 m.',
+    'm.dp.trend.proces': 'h vat',
+    'm.dp.trend.aria': 'Trend van het niveau in het vat en de PV over de laatste 5 minuten',
+    'm.dp.fp.omschrijving': 'Niveau, voorbeeldmeting',
+    'm.dp.oef.uitleg': 'A: van niveau naar mbar en mA, van mA naar niveau, en de NAMUR-indeling. B: daarnaast de elevatie en de stroom bij een natte poot, de dichtheidsfout en condensaat in de droge poot.',
+    'm.dp.scenario.normaal': 'vast op 2 m.',
+    'm.dp.scenario.laag': 'vast op 0,5 m: het vat is bijna leeg.',
+    'm.dp.scenario.hoog': 'vast op 3 m.',
+    'm.dp.scenario.onderH': 'vast op 3,1 m, net onder de H-grens.',
+    'm.dp.scenario.bovenH': 'vast op 3,4 m, boven de H-grens.',
+    'm.dp.scenario.helling': 'helling van 0,4 naar 3,8 m en terug.',
+    'm.dp.scenario.sprong': 'sprongen van 0,75 m tussen 3 en 2,25 m.',
+    'm.dp.scenario.sprongLaag': 'sprongen van 0,5 m tussen 2,5 en 2 m.',
+    'm.dp.scenario.schommelingH': 'schommeling van ±0,05 m rond de H-grens (3,2 m).',
+    'm.dp.scenario.lusbreuk': 'vast op 2 m; na 1 minuut breekt een draad in de lus.',
+    'm.dp.scenario.drukvat': 'vast op 2 m; de druk in het vat loopt in 5 minuten op tot 200 mbar en daarna weer terug.',
+
     'zone.veld': 'Veld',
     'zone.kast': 'Kast',
     'zone.dcs': 'DCS',
@@ -1269,7 +1486,15 @@ const TEKST = {
     'schakel.ai_bouwsteen': 'AI-bouwsteen',
     'schakel.ai_bouwsteen.sub': 'getal → PV',
     'schakel.faceplate': 'Faceplate',
-    'schakel.faceplate.sub': 'TT-201',
+    'schakel.vat': 'Vat',
+    'schakel.vat.sub': 'ρ · g · h',
+    'schakel.impulsleidingen': 'Impulsleidingen',
+    'schakel.impulsleidingen.sub': '+ 3-ventielblok',
+    'schakel.meetcel': 'Meetcel',
+    'schakel.meetcel.sub': 'dP → C',
+    'schakel.dp_transmitter.sub': 'mbar → mA',
+    'schema.HP': 'HP',
+    'schema.LP': 'LP',
 
     /* Algemeen */
     'locale': 'nl-NL',
@@ -1281,29 +1506,23 @@ const TEKST = {
     'eenheid.mA': 'mA',
     'eenheid.s': 's',
     'eenheid.min': 'min',
+    'eenheid.m': 'm',
+    'eenheid.mbar': 'mbar',
+    'eenheid.mbar_s': 'mbar/s',
+    'eenheid.pF': 'pF',
+    'eenheid.kgm3': 'kg/m³',
+    'eenheid.procent': '%',
 
     /* Simulator */
-    'sim.intro': 'Stel de procestemperatuur in, zet storingen aan en volg de meting door de keten. Een meetpunt kleurt als de waarde afwijkt van die van een gezonde keten. Klik op een meetpunt voor de uitleg in het schema.',
     'sim.proces': 'Proces',
-    'sim.proces.T': 'Ingestelde procestemperatuur',
-    'sim.proces.nu': 'Procestemperatuur nu',
+    'sim.damp': 'Druk in het vat',
     'sim.profiel': 'Profiel',
     'sim.profiel.vast': 'Vast',
     'sim.profiel.helling': 'Langzame helling',
     'sim.profiel.sprong': 'Sprong',
     'sim.profiel.schommeling': 'Schommeling',
-    'sim.profiel.uitleg': 'Helling: in 10 minuten heen en weer tussen 20 °C en de ingestelde waarde. Sprong: elke minuut omlaag en weer omhoog (standaard 25 °C). Schommeling: ±1,5 °C rond de ingestelde waarde, periode 20 s. Op de procestemperatuur zit een kleine ruis van ±0,3 °C.',
     'sim.toonSymptoom': 'Toon symptoom',
     'scenario.titel': 'Scenario:',
-    'scenario.vast75': 'vast op 75 °C.',
-    'scenario.vast100': 'vast op 100 °C.',
-    'scenario.vast117': 'vast op 117 °C, net onder de H-grens.',
-    'scenario.vast125': 'vast op 125 °C, boven de H-grens.',
-    'scenario.helling140': 'helling van 20 naar 140 °C en terug.',
-    'scenario.sprong100': 'sprongen van 25 °C tussen 100 en 75 °C.',
-    'scenario.sprong80': 'sprongen van 20 °C tussen 80 en 60 °C.',
-    'scenario.schommelingH': 'schommeling van ±1,5 °C rond de H-grens (120 °C).',
-    'scenario.lusbreuk60': 'vast op 75 °C; na 1 minuut breekt een draad in de lus.',
     'sim.pauze': 'Pauze',
     'sim.verder': 'Verder',
     'sim.snelheid': 'Snelheid',
@@ -1324,12 +1543,19 @@ const TEKST = {
     'meet.status': 'status',
     'meet.kaartStatus': 'status',
     'meet.PV': 'PV',
+    'meet.h_proces': 'h vat',
+    'meet.dP_vat': 'dP vat',
+    'meet.p_HP': 'p HP',
+    'meet.p_LP': 'p LP',
+    'meet.dP': 'dP cel',
+    'meet.C_HP': 'C HP',
+    'meet.C_LP': 'C LP',
+    'meet.dP_m': 'dP gemeten',
     'status.goed': 'goed',
     'status.slecht': 'slecht',
     'status.simulatie': 'simulatie',
 
     'sim.faceplate': 'Faceplate',
-    'fp.omschrijving': 'Temperatuur, voorbeeldmeting',
     'fp.status': 'Status:',
     'fp.alarmen': 'Alarmen',
     'fp.simulatie': 'Simulatie',
@@ -1344,8 +1570,6 @@ const TEKST = {
     'alarm.LL': 'LL',
 
     'sim.trend': 'Trend, laatste 5 minuten',
-    'trend.aria': 'Trend van de procestemperatuur en de PV over de laatste 5 minuten',
-    'trend.Tproces': 'T proces',
     'trend.PV': 'PV',
     'trend.grenzen': 'grenzen',
 
@@ -1392,6 +1616,17 @@ const TEKST = {
     'param.HH': 'grens HH',
     'param.tau_f': 'τ filter',
     'param.simWaarde': 'simulatiewaarde',
+    'param.rho': 'dichtheid product',
+    'param.zijde': 'kant',
+    'zijde.hp': 'HP-leiding',
+    'zijde.lp': 'LP-leiding (natte poot)',
+    'param.snelheid': 'drukverlies',
+    'param.condensaat': 'kolom condensaat',
+    'param.vulling': 'vulling natte poot',
+    'param.gasbel': 'hoogte gasbel',
+    'param.celbereik': 'bereik meetcel',
+    'param.nulpunt': 'nulpuntverschuiving',
+    'param.hmax': 'bereik transmitter tot',
 
     'sim.oefen': 'Oefenstand',
     'oefen.uitleg': 'Start een verborgen storing. Je ziet niet welke het is, en de meetpunten kleuren niet mee. Meet langs de keten, verander zo nodig de procestemperatuur of het profiel, en kies dan je antwoord.',
@@ -1409,13 +1644,16 @@ const TEKST = {
     'oefen.stop': 'Oefening stoppen',
 
     /* Lesboek: algemeen */
-    'lb.intro': 'Het lesboek volgt één meting door de hele keten: TT-201, een Pt100 met een bereik van 0 tot 150 °C. Elk hoofdstuk heeft dezelfde opbouw. Met de knoppen bij “Probeer het” open je de simulator met de storing al ingesteld.',
+    'lb.intro': 'Het lesboek heeft twee delen. Deel A volgt TT-201, een Pt100 met een bereik van 0 tot 150 °C, door de hele keten. Deel B volgt LT-101, een niveaumeting met drukverschil, van het vat tot en met de transmitter; daarna is de keten gelijk aan die van deel A. Elk hoofdstuk heeft dezelfde opbouw. Met de knoppen bij “Probeer het” open je de simulator met de storing al ingesteld.',
     'lb.inhoud': 'Inhoud',
     'lb.hoofdstuk': 'Hoofdstuk',
+    'lb.deel.A': 'Deel A: temperatuur (TT-201)',
+    'lb.deel.B': 'Deel B: niveau met drukverschil (LT-101)',
     'lb.kop.doet': 'Wat het doet',
     'lb.kop.wet': 'De wet',
     'lb.kop.stappen': 'Stap voor stap',
     'lb.kop.voorbeeld': 'Rekenvoorbeeld met TT-201',
+    'lb.kop.voorbeeld.B': 'Rekenvoorbeeld met LT-101',
     'lb.kop.praktijk': 'In de praktijk',
     'lb.kop.storingen': 'Storingen bij deze schakel',
     'lb.kop.probeer': 'Probeer het',
@@ -1510,12 +1748,58 @@ const TEKST = {
     'lb.h8.tabel.kop': 'Wat je ziet en waar het zit',
     'lb.h8.tabel.tekst': 'R bij de sensor oneindig of bijna 0 Ω | Sensor: element of draad gebroken, of kortsluiting\nR bij de sensor te laag en onrustig | Sensor: vocht in het element\nR bij de sensor klopt, R aan de transmitterklemmen niet | Bedrading: klem, ongelijke ader of vocht in de aansluitkop\nR aan de klemmen klopt, stroom niet | Transmitter: bereik, sensortype, aansluitwijze, drift of vaste stroom\nStroom op 3,6 mA of lager, of op 22 mA | Storing: de transmitter meldt zelf een fout (downscale of upscale); de oorzaak zit vóór de transmitter\nStroom op 3,8 of 20,5 mA | Geen storing maar verzadiging: de transmitter begrenst. Het proces ligt buiten het bereik, of het bereik is te klein. Verschil met 3,6 en 22 mA: daar meldt de transmitter een fout, hier meet hij nog goed maar kan hij niet verder\nStroom onrustig of verschoven | Lus: aardfout, een tweede aardpunt geeft een parallel stroompad\nStroom 0 mA | Lus open of geen voeding: draadbreuk in de lus of kanaal zonder voeding\nStroom 25 mA of meer | Kortsluiting in de lus\nStroom blijft bij hoge temperatuur te laag hangen | Lusweerstand te groot\nStroom klopt, ruwe waarde niet | AI-kaart: kanaalinstelling of defect\nRuwe waarde klopt, PV niet | AI-bouwsteen: bereik, filter of grenzen\nPV loopt achter op het proces | Loopt de stroom ook achter: huls of sensor (eerste orde, tijdconstante τ). Is de stroom snel en alleen de PV traag: filter in de AI-bouwsteen\nPV klopt, maar status simulatie of geen alarm boven de grens | Faceplate: simulatie of onderdrukking actief',
 
+    /* Lesboek: hoofdstuk 9 */
+    'lb.h9.titel': 'Het vat: hydrostatische druk',
+    'lb.h9.doet': 'Een niveaumeting met drukverschil (dP) meet geen hoogte, maar een druk. Een vloeistof drukt met haar gewicht op de bodem van het vat. Hoe hoger het niveau, hoe groter die druk. Meet je de druk onderin en weet je hoe zwaar de vloeistof is, dan kun je de hoogte uitrekenen.\n\nIn dit deel volg je LT-101: een niveaumeting in een vat met water, bereik 0 tot 4 m. Onderin het vat zit de aftakking voor de hoge druk (HP), bovenin die voor de lage druk (LP). De transmitter meet het verschil tussen de twee. Zo valt de druk van het gas boven de vloeistof weg, want die werkt op beide aftakkingen.\n\nDe keten van LT-101 heeft acht schakels: vat, impulsleidingen met ventielblok, meetcel en transmitter, en daarna dezelfde lus, AI-kaart, bouwsteen en faceplate als bij TT-201.',
+    'lb.h9.stappen': 'Bepaal de hoogte h van de vloeistof boven de HP-aftakking, in meter.\nZoek de dichtheid ρ op, in kg/m^{3}. Water is ongeveer 1000 kg/m^{3}.\nVermenigvuldig: p = ρ · g · h, met g = 9,81 m/s^{2}. Dat geeft de druk in pascal (Pa).\nDeel door 100 voor millibar: 1 mbar = 100 Pa.\nDe vorm van het vat doet er niet toe: alleen de hoogte en de dichtheid tellen.\nDe druk van het gas boven de vloeistof werkt op HP en LP tegelijk en valt in het verschil weg.\nIs de echte dichtheid anders dan ingesteld, dan wijst de meting h · ρ_{echt} / ρ_{ingesteld} aan.',
+    'lb.h9.voorbeeld': 'LT-101, water (ρ = 1000 kg/m^{3}), niveau 2 m.\np = 1000 · 9,81 · 2 = 19 620 Pa = 196,2 mbar\nVol vat (4 m): 1000 · 9,81 · 4 = 39 240 Pa = 392,4 mbar\nVuistregel: 1 m water ≈ 98,1 mbar, ongeveer 0,1 bar\nDichtheid 900 kg/m^{3}, bereik uitgerekend met 1000: bij 2 m is dP = 900 · 9,81 · 2 / 100 = 176,6 mbar\nDe meting wijst 2 · 900 / 1000 = 1,8 m aan: 10 % te laag.',
+    'lb.h9.praktijk': 'De dichtheid is de zwakke plek van een dP-niveaumeting. Warm water is lichter dan koud water, en een ander product kan veel lichter of zwaarder zijn. Verandert de dichtheid, dan verandert de meting, ook al blijft het niveau gelijk. Een lichter product geeft een te laag niveau, een zwaarder product een te hoog niveau. Vergelijk bij twijfel met een peilglas of een tweede meting, en vraag na met welke dichtheid het bereik is uitgerekend.',
+
+    /* Lesboek: hoofdstuk 10 */
+    'lb.h10.titel': 'Impulsleidingen en ventielblok',
+    'lb.h10.doet': 'De impulsleidingen brengen de druk van de aftakkingen naar de transmitter. De HP-leiding komt van onderen, de LP-leiding van boven. Vlak voor de transmitter zit het 3-ventielblok. Het heeft drie kleppen: een blokklep voor HP, een blokklep voor LP en een egalisatieklep die HP en LP met elkaar verbindt.\n\nDe LP-leiding kan droog of nat zijn. Bij een droge poot is de LP-leiding leeg: alleen het gas boven de vloeistof drukt erop. Dat werkt als er geen damp in het vat is die kan condenseren. Bij een natte poot is de LP-leiding helemaal gevuld met een vloeistof. Die kolom geeft een vaste druk, waarmee je bij het instellen van het bereik rekening houdt.\n\nAlles wat in een impulsleiding gebeurt, verandert de druk aan de meetcel. De transmitter kan dat niet onderscheiden van een echte niveauverandering.',
+    'lb.h10.stappen': 'Elke vloeistofkolom in een leiding geeft een druk: p = ρ · g · h.\nDroge poot: aan de LP-kant alleen de gasdruk. dP = ρ · g · h.\nNatte poot: aan de LP-kant een vaste kolom met hoogte H. dP = ρ · g · h − ρ_{ref} · g · H.\nCondensaat in een droge poot is een extra kolom aan LP: de meting wordt te laag.\nEen natte poot die leegloopt, geeft een te korte kolom aan LP: de meting wordt te hoog.\nEen gasbel in de HP-leiding haalt een stuk kolom weg aan HP: de meting wordt te laag.\nDe egalisatieklep verbindt HP en LP: dP = 0.\nEen verstopte leiding houdt de druk van dat moment vast.',
+    'lb.h10.voorbeeld': 'LT-101 met droge poot, niveau 2 m water: dP = 196,2 mbar.\nCondensaat: 0,5 m water in de LP-leiding  →  0,5 · 98,1 = 49,05 mbar te weinig\ndP = 196,2 − 49,05 ≈ 147,2 mbar  →  de meting wijst 1,5 m aan\nNatte poot, H = 4 m water, niveau 2 m:  dP = 196,2 − 392,4 = −196,2 mbar  →  12 mA\nDe natte poot is voor de helft leeggelopen (2 m kolom):  dP = 196,2 − 196,2 = 0 mbar  →  20 mA, het vat lijkt vol\nEgalisatieklep open:  dP = 0. Droge poot: 4 mA, het vat lijkt leeg. Natte poot: 20 mA, het vat lijkt vol.',
+    'lb.h10.praktijk': 'Storingen in de impulsleidingen geven bijna nooit een storingsmelding. De transmitter meet een verkeerde druk, maar wel een geldige. Je herkent ze aan het gedrag: een meting die niet meer beweegt (verstopping), langzaam wegdrijft (lek, condensaat) of opeens op 0 of 100 % staat (egalisatieklep). Controleer bij twijfel eerst de stand van het ventielblok. Werk aan impulsleidingen alleen met een werkvergunning: er staat procesdruk op, en het product kan heet, giftig of brandbaar zijn.',
+    'lb.h10.bediening.kop': 'Het 3-ventielblok bedienen',
+    'lb.h10.bediening.intro': 'Het ventielblok bedien je altijd in een vaste volgorde. Zo komt er nooit aan één kant de volle procesdruk op de meetcel, en blijft een natte poot gevuld. Overleg vooraf met de wachtchef: tijdens het bedienen klopt de meting niet.',
+    'lb.h10.bediening.inBedrijf.kop': 'In bedrijf nemen (alle kleppen dicht)',
+    'lb.h10.bediening.inBedrijf': 'Egalisatieklep open. HP en LP zijn nu met elkaar verbonden.\nHP-blokklep open. De procesdruk komt langzaam en aan beide kanten tegelijk op de cel.\nEgalisatieklep dicht.\nLP-blokklep open. Nu meet de cel het echte drukverschil.',
+    'lb.h10.bediening.uitBedrijf.kop': 'Uit bedrijf nemen: omgekeerde volgorde',
+    'lb.h10.bediening.uitBedrijf': 'LP-blokklep dicht.\nEgalisatieklep open. De cel ziet aan beide kanten dezelfde druk: dP = 0. Dit is ook de stand voor een nulpuntcontrole.\nHP-blokklep dicht.\nEgalisatieklep dicht, of open laten volgens de afspraken van je installatie.',
+    'lb.h10.bediening.waarschuwing': 'Let op: zet de egalisatieklep nooit open terwijl de HP- en de LP-blokklep allebei open staan. Dan stroomt er product van HP naar LP door het ventielblok. Een natte poot spoelt daarbij leeg, en bij een droge poot komt er product in de LP-leiding. De meting is daarna fout tot de poot opnieuw is gevuld of de leiding is afgetapt.',
+
+    /* Lesboek: hoofdstuk 11 */
+    'lb.h11.titel': 'De meetcel: van drukverschil naar een elektrisch signaal',
+    'lb.h11.doet': 'De meetcel is het hart van de dP-transmitter. Ze zet een drukverschil om in iets wat de elektronica kan meten. In de cel zit een dun membraan van roestvast staal. Aan de ene kant drukt de HP-leiding, aan de andere kant de LP-leiding. Het membraan buigt een heel klein stukje door naar de kant met de laagste druk.\n\nDie doorbuiging meet de cel op een van twee manieren. Een capacitieve cel gebruikt het membraan als middelste plaat tussen twee vaste platen: zo ontstaan twee condensatoren. Een piëzoresistieve cel heeft weerstanden op het membraan die van waarde veranderen als het rekt. De ruimte rond het membraan is gevuld met olie, zodat het proces het membraan nooit direct raakt.\n\nElke cel heeft een meetbereik, bijvoorbeeld 0 tot 1000 mbar. Kies je een cel met een te klein bereik, dan ligt het membraan bij een vol vat tegen de steun.',
+    'lb.h11.stappen': 'Het drukverschil dP buigt het membraan door over een afstand x.\nCapacitief: de spleet aan de LP-kant wordt kleiner (d − x), aan de HP-kant groter (d + x).\nDe capaciteit volgt C = ε · A / d: een kleinere spleet geeft een grotere capaciteit.\nDe elektronica rekent met de verhouding (C_{LP} − C_{HP}) / (C_{LP} + C_{HP}) = x / d.\nOmdat x evenredig is met dP, is die verhouding een maat voor het drukverschil.\nInvloeden die beide condensatoren evenveel treffen, zoals temperatuur, vallen in de verhouding grotendeels weg.\nPiëzoresistief: weerstanden op het membraan vormen een brug van Wheatstone. Buigen verandert de weerstanden en dus de brugspanning.',
+    'lb.h11.link': 'Een piëzoresistieve cel meet, net als de Pt100, een weerstand die verandert. In hoofdstuk 1 lees je hoe een meetweerstand werkt.',
+    'lb.h11.linkKnop': 'Naar hoofdstuk 1: de sensor',
+    'lb.h11.voorbeeld': 'Meetcel van LT-101: plaatoppervlak A = 2 cm^{2} = 0,0002 m^{2}, spleet d = 0,2 mm, siliconenolie ε_{r} = 2,7.\nIn rust:  C = 8,854·10^{−12} · 2,7 · 0,0002 / 0,0002 ≈ 23,9 pF, aan beide kanten\nBij 1000 mbar buigt het membraan 0,05 mm door. Bij 196,2 mbar (2 m water):  x = 0,1962 · 0,05 ≈ 0,0098 mm\nC_{LP} = 23,9 · 0,2 / (0,2 − 0,0098) ≈ 25,1 pF;   C_{HP} = 23,9 · 0,2 / (0,2 + 0,0098) ≈ 22,8 pF\nVerhouding: (25,1 − 22,8) / (25,1 + 22,8) ≈ 0,049 = x / d\nHet verschil is maar een paar picofarad. Daarom zit de meetelektronica direct op de cel.',
+    'lb.h11.praktijk': 'Een meetcel gaat zelden zomaar kapot. Een drukstoot, bijvoorbeeld door het ventielblok in de verkeerde volgorde te bedienen, kan het membraan wel beschadigen. De transmitter meldt dat meestal met een storingsstroom. Lastiger is een cel die nog werkt maar verloopt: het nulpunt schuift door veroudering of temperatuur. Dat controleer je met de egalisatieklep open: dan hoort de cel 0 mbar te meten. Kijk na vervanging ook of de nieuwe cel het goede meetbereik heeft.',
+
+    /* Lesboek: hoofdstuk 12 */
+    'lb.h12.titel': 'De dP-transmitter: van mbar naar milliampère',
+    'lb.h12.doet': 'De dP-transmitter meet het drukverschil met de meetcel en zet het om in een stroom van 4 tot 20 mA. Welk drukverschil bij 4 mA hoort en welk bij 20 mA, stel je in. Die twee waarden heten LRV (lower range value, 4 mA) en URV (upper range value, 20 mA). Je rekent ze uit met de hydrostatische druk: de dichtheid die je verwacht, de hoogtes van het bereik en, bij een natte poot, de referentiekolom.\n\nBij een droge poot begint het bereik bij 0 mbar. Bij een natte poot drukt de referentiekolom altijd op de LP-kant. Het drukverschil is dan negatief; ook bij een vol vat komt het niet boven 0. De LRV is negatief: dat heet elevatie.\n\nNa de transmitter gaat de meting dezelfde weg als TT-201: de lus, de AI-kaart, de bouwsteen en de faceplate. Wat je in hoofdstuk 4 tot en met 7 hebt geleerd, geldt hier ook.',
+    'lb.h12.stappen': 'Kies de dichtheid ρ_{ingesteld} van het product en het bereik h_{min} tot h_{max}.\nDroge poot: LRV = ρ · g · h_{min}, URV = ρ · g · h_{max}. Reken om naar mbar (deel door 100).\nNatte poot: trek de referentiekolom ρ_{ref} · g · H van beide af. De LRV wordt negatief (elevatie).\nDe transmitter schaalt lineair: I = 4 + 16 · (dP − LRV) / (URV − LRV).\nEr is geen worteltrekking: niveau en druk zijn evenredig. Worteltrekking hoort bij een debietmeting met een meetflens.\nBuiten het bereik begrenst de transmitter op 3,8 en 20,5 mA. Bij een defecte cel stuurt hij 3,6 of 22 mA.\nIn het DCS stel je hetzelfde bereik in, in meter of in procent.',
+    'lb.h12.voorbeeld': 'LT-101, droge poot, water, 0–4 m:\nLRV = 0 mbar;  URV = 1000 · 9,81 · 4 / 100 = 392,4 mbar\nNiveau 2 m:  dP = 196,2 mbar  →  I = 4 + 16 · 196,2 / 392,4 = 12 mA  →  PV = 2 m (50 %)\nNiveau 1 m:  dP = 98,1 mbar  →  I = 4 + 16 · 0,25 = 8 mA\nNatte poot, H = 3 m water, bereik 0–3 m:\nLRV = 0 − 1000 · 9,81 · 3 / 100 = −294,3 mbar (elevatie);  URV = 294,3 − 294,3 = 0 mbar\nLeeg (0 m):  dP = −294,3 mbar  →  4 mA.   Halfvol (1,5 m):  dP = −147,2 mbar  →  12 mA.   Vol (3 m):  dP = 0  →  20 mA',
+    'lb.h12.praktijk': 'Ook bij een dP-transmitter zijn de meeste fouten instellingen. Na vervanging moet het bereik precies kloppen met de tekening en met het DCS. Let bij een natte poot op het teken: de LRV is negatief. Een vergeten elevatie laat het vat altijd leeg lijken. Vraag bij twijfel de bereikberekening op en reken haar na met p = ρ·g·h. Na een lustest kan de uitgang nog op een vaste stroom staan: de meting beweegt dan niet meer.',
+
+    /* Lesboek: hoofdstuk 13 */
+    'lb.h13.titel': 'Storingzoeken bij de niveaumeting',
+    'lb.h13.formule': 'Vat, droge poot:  dP = ρ · g · h\nVat, natte poot:  dP = ρ · g · h − ρ_{ref} · g · H\nVuistregel:  1 m water ≈ 98,1 mbar\nTransmitter:  I = 4 + 16 · (dP − LRV) / (URV − LRV)\nTerug van stroom naar drukverschil:  dP = LRV + (I − 4) / 16 · (URV − LRV)\nIn het DCS:  PV = PV_{min} + ruw / 27648 · (PV_{max} − PV_{min})\nDichtheid:  h_{aangewezen} = h · ρ_{echt} / ρ_{ingesteld}',
+    'lb.h13.doet': 'Storingzoeken bij een niveaumeting gaat op dezelfde manier als bij TT-201: je rekent uit wat je op een meetpunt zou moeten zien, en je vergelijkt dat met wat je meet. Het verschil zit vooral vóór de transmitter. Daar geven storingen bijna nooit een storingsstroom. De meting blijft geldig, met status goed, maar ze klopt niet.\n\nDaarom kijk je naar het gedrag van de meting. Beweegt ze niet meer, terwijl het vat gevuld of geleegd wordt? Drijft ze langzaam weg? Staat ze opeens op 0 of 100 %? En past ze bij een tweede meting, een peilglas of de hoeveelheid die erin of eruit is gepompt?\n\nVanaf de transmitter zoek je zoals in hoofdstuk 8: lusstroom meten, ruwe waarde en PV in het DCS bekijken.',
+    'lb.h13.stappen': 'Schrijf op wat je ziet: PV, status en trend. Is de meting bevroren, drijft ze, of staat ze op een uiterste?\nBepaal het echte niveau: peilglas, tweede meting, of de hoeveelheid die erin of eruit is gegaan.\nReken het verwachte drukverschil uit: dP = ρ · g · h, en bij een natte poot min ρ_{ref} · g · H.\nMeet de lusstroom en reken terug naar dP. Klopt de stroom met de PV, dan zit de fout vóór de transmitter of in het bereik.\nControleer de stand van het ventielblok: egalisatieklep dicht, beide blokkleppen open.\nControleer het nulpunt: egalisatieklep open (in de goede volgorde); de cel hoort 0 mbar te meten.\nKijk naar de impulsleidingen: verstopt, lek, condensaat in een droge poot, natte poot leeggelopen, gas in de HP-leiding.\nVraag na met welke dichtheid het bereik is uitgerekend, en vergelijk met het product.',
+    'lb.h13.voorbeeld': 'Melding: LT-101 (droge poot, 0–4 m water) toont 1,50 m. Het peilglas wijst 2,0 m aan.\nVerwacht bij 2 m:  dP = 196,2 mbar,  I = 12,00 mA,  PV = 2,00 m\nGemeten in de lus:  I = 10,00 mA  →  dP = 0 + (10 − 4) / 16 · 392,4 = 147,2 mbar. De stroom is al te laag: de fout zit vóór de lus.\nDe transmitter toont ook 147,2 mbar: de schaling klopt, het drukverschil aan de cel is te klein.\nVerschil: 196,2 − 147,2 = 49 mbar, ongeveer 0,5 m water aan de LP-kant.\nDe LP-leiding is een droge poot. Bij aftappen komt er water uit: condensaat. Daarna wijst LT-101 weer 2,0 m aan.',
+    'lb.h13.praktijk': 'Bij een niveaumeting helpt het om het proces te kennen. Weet je hoeveel er in of uit het vat is gegaan, dan weet je ook ongeveer wat de meting moet doen. Een meting die niet reageert op vullen of leegpompen, wijst op een verstopping of een vaste stroom. Een meting die langzaam wegloopt terwijl er niets gebeurt, wijst op een lek of condensaat. Een meting die opeens op 0 of 100 % staat, wijst op het ventielblok. Overleg altijd eerst met de wachtchef: een niveaumeting zit vaak in een regeling of in een beveiliging tegen overvullen of drooglopen.',
+    'lb.h13.tabel.kop': 'Wat je ziet en waar het zit',
+    'lb.h13.tabel.tekst': 'PV bevroren terwijl het vat gevuld of geleegd wordt | HP-leiding verstopt, of vaste stroom na een lustest. Staat de lusstroom ook vast, kijk dan in de transmitter\nPV volgt de druk in het vat in plaats van het niveau | LP-leiding verstopt\nPV drijft langzaam weg zonder procesverandering | Impulsleiding lekt: HP lekt → te laag; natte poot lekt → te hoog\nPV langzaam steeds lager, droge poot, damp in het vat | Condensaat in de droge poot: leiding aftappen\nPV te hoog, natte poot | Natte poot (deels) leeggelopen: poot opnieuw vullen\nPV te laag en rustig, past niet bij het peilglas | Gas in de HP-leiding, of dichtheid lager dan ingesteld\nPV 0 m (4 mA) bij een droge poot, of 100 % (20 mA) bij een natte poot | Egalisatieklep open. Bij een natte poot gevaarlijk: een leeg vat lijkt vol\nPV altijd onder 0 (3,8 mA), natte poot | Elevatie niet ingesteld: de LRV staat op 0 in plaats van negatief\nPV blijft onder de bovenkant hangen, zonder melding | Bereik van de meetcel te klein: het membraan ligt tegen de steun\nPV een vast stuk te hoog of te laag, ook bij open egalisatieklep | Nulpunt van de meetcel verschoven\nPV fout, meer naarmate het vat voller is | Bereik transmitter anders dan in het DCS, of dichtheid anders dan ingesteld\nStroom 3,6 of 22 mA, status slecht | Meetcel defect: de transmitter meldt zelf een fout\nStroom 0 mA | Lus open of geen voeding, net als bij TT-201 (hoofdstuk 8)',
+
     /* Oefenen: algemeen */
     'oef.intro': 'Oefen met rekenen langs de keten, met vragen over situaties uit de praktijk, en met storingzoeken in de simulator. Je score wordt in deze browser bewaard.',
     'oef.niveau': 'Niveau',
     'oef.niveau.A': 'Niveau A',
     'oef.niveau.B': 'Niveau B',
-    'oef.niveau.uitleg': 'A: van temperatuur naar mA, van mA of ruwe waarde naar PV, en de NAMUR-indeling. B: daarnaast bereikfouten, draadweerstand, lusweerstand, Callendar-Van Dusen, lekweerstand en het filter.',
     'oef.score': 'Score',
     'oef.score.rekenen': 'Rekenopgaven',
     'oef.score.scenario': 'Scenariovragen',
@@ -1580,6 +1864,29 @@ const TEKST = {
     'opg.filter.wet': 'y(t) = 1 − e^{−t/τ}   (na τ: 63 %,  na 2τ: 86,5 %,  na 3τ: 95 %)\nPV = PV_{begin} + y(t) · (PV_{eind} − PV_{begin})',
     'opg.filter.stappen': 't / τ = {{t}} / {{tau}} = {{n}}\ny = 1 − e^{−{{n}}} = {{procent}} %\nPV = {{A}} + {{procent}} % · ({{B}} − {{A}}) = {{antwoord}} °C',
 
+    /* Oefenen: rekenopgaven niveau (LT-101) */
+    'opg.dp_mbar.vraag': 'Een vat bevat een vloeistof met een dichtheid van {{rho}} kg/m³. Het niveau boven de HP-aftakking is {{h}} m. Hoe groot is het drukverschil bij een droge poot, in mbar?',
+    'opg.dp_mbar.wet': 'dP = ρ · g · h   [Pa],   g = 9,81 m/s^{2}\n1 mbar = 100 Pa',
+    'opg.dp_mbar.stappen': 'dP = {{rho}} · 9,81 · {{h}} = {{Pa}} Pa\nIn mbar: {{Pa}} / 100 = {{antwoord}} mbar',
+    'opg.dp_mA.vraag': 'Een dP-transmitter met droge poot meet het niveau van water. Het bereik is 0 tot {{hmax}} m, dus 0 tot {{URV}} mbar. Het niveau is {{h}} m. Hoeveel mA stuurt de transmitter?',
+    'opg.dp_mA.wet': 'dP = ρ · g · h\nI = 4 + 16 · (dP − LRV) / (URV − LRV)',
+    'opg.dp_mA.stappen': 'dP = 1000 · 9,81 · {{h}} / 100 = {{dP}} mbar\nDeel van het bereik: {{dP}} / {{URV}} = {{fractie}}\nI = 4 + 16 · {{fractie}} = {{antwoord}} mA',
+    'opg.mA_h.vraag': 'Een niveaumeting heeft een bereik van 0 tot {{hmax}} m, in de transmitter en in het DCS. In de lus meet je {{I}} mA. Welk niveau hoort daarbij?',
+    'opg.mA_h.wet': 'h = h_{min} + (I − 4) / 16 · (h_{max} − h_{min})',
+    'opg.mA_h.stappen': 'Deel van het bereik: ({{I}} − 4) / 16 = {{fractie}}\nh = {{fractie}} · {{hmax}} = {{antwoord}} m',
+    'opg.natte_LRV.vraag': 'Een niveaumeting heeft een natte poot, gevuld met een vloeistof van {{rhoRef}} kg/m³. De aftakkingen zitten {{H}} m uit elkaar en het bereik is 0 tot {{H}} m. Wat is de LRV, in mbar?',
+    'opg.natte_LRV.wet': 'Natte poot:  dP = ρ · g · h − ρ_{ref} · g · H\nLeeg vat (h = 0):  LRV = −ρ_{ref} · g · H',
+    'opg.natte_LRV.stappen': 'Bij een leeg vat drukt alleen de natte poot: {{rhoRef}} · 9,81 · {{H}} = {{Pa}} Pa\nDie druk staat aan de LP-kant, dus het drukverschil is negatief\nLRV = −{{Pa}} / 100 = {{antwoord}} mbar',
+    'opg.natte_mA.vraag': 'Een niveaumeting met natte poot meet water; de natte poot is ook met water gevuld. De aftakkingen zitten {{H}} m uit elkaar en het bereik is 0 tot {{H}} m. Het niveau is {{h}} m. Hoeveel mA stuurt de transmitter?',
+    'opg.natte_mA.wet': 'dP = ρ · g · h − ρ_{ref} · g · H\nI = 4 + 16 · (dP − LRV) / (URV − LRV)',
+    'opg.natte_mA.stappen': 'LRV = −1000 · 9,81 · {{H}} / 100 = {{LRV}} mbar;  URV = 0 mbar\ndP = 1000 · 9,81 · ({{h}} − {{H}}) / 100 = {{dP}} mbar\nDeel van het bereik: ({{dP}} − ({{LRV}})) / (0 − ({{LRV}})) = {{fractie}}\nI = 4 + 16 · {{fractie}} = {{antwoord}} mA',
+    'opg.dichtheid.vraag': 'Het bereik van een niveaumeting is uitgerekend met een dichtheid van {{rhoIns}} kg/m³. In het vat zit een product van {{rhoEcht}} kg/m³. Het echte niveau is {{h}} m. Welk niveau wijst de meting aan?',
+    'opg.dichtheid.wet': 'dP = ρ_{echt} · g · h\nh_{aangewezen} = h · ρ_{echt} / ρ_{ingesteld}',
+    'opg.dichtheid.stappen': 'Factor: {{rhoEcht}} / {{rhoIns}} = {{factor}}\nh_{aangewezen} = {{h}} · {{factor}} = {{antwoord}} m',
+    'opg.condensaat.vraag': 'Een niveaumeting met droge poot meet een product van {{rhoP}} kg/m³; het bereik is met die dichtheid uitgerekend. In de LP-leiding staat {{hc}} m condensaat (water, 1000 kg/m³). Hoeveel meter wijst de meting te laag aan?',
+    'opg.condensaat.wet': 'dP = ρ · g · h − ρ_{c} · g · h_{c}\nFout in meter = h_{c} · ρ_{c} / ρ',
+    'opg.condensaat.stappen': 'Kolom condensaat: 1000 · 9,81 · {{hc}} / 100 = {{dPc}} mbar te weinig\nIn meter product: {{hc}} · 1000 / {{rhoP}} = {{hc}} · {{factor}} = {{antwoord}} m te laag',
+
     /* Oefenen: scenariovragen. Het juiste antwoord staat steeds als tweede optie; de volgorde wordt gehusseld. */
     'sv.lusbreukZonderDiagnose.vraag': 'De draadbreukdiagnose van het AI-kanaal van TT-201 staat uit. Er breekt een draad in de lus. Wat zie je op de faceplate, en waarom komt er geen melding?',
     'sv.lusbreukZonderDiagnose.opties': 'Status slecht en de melding “Meting slecht”\nEen PV ver onder het bereik, status goed, geen melding\nDe laatste goede waarde, met status slecht\nEen PV boven het bereik, omdat de transmitter 22 mA stuurt',
@@ -1606,6 +1913,23 @@ const TEKST = {
     'sv.storingsstroom.opties': 'In de lus: een draadbreuk tussen transmitter en kast\nVóór de transmitter: in de sensor of de bedrading\nIn de AI-kaart\nIn de bouwsteen',
     'sv.storingsstroom.uitleg': '3,6 mA is een storingsstroom. De transmitter werkt dus nog en meldt zelf een fout (downscale). De oorzaak zit vóór de transmitter: in de sensor of de bedrading.\n\nBij een breuk in de lus zelf zou de stroom 0 mA zijn, ongeacht de instelling van de transmitter.',
 
+    /* Oefenen: scenariovragen niveau (LT-101) */
+    'sv.egalisatieNat.vraag': 'LT-101 heeft een natte poot. Na een nulpuntcontrole staat de egalisatieklep nog open. Het vat is bijna leeg. Wat zie je op de faceplate?',
+    'sv.egalisatieNat.opties': 'PV 0 m en alarm LL\nPV 4 m (100 %) met status goed: het vat lijkt vol\nStatus slecht, want de transmitter stuurt 3,6 mA\nDe laatste goede waarde, met status slecht',
+    'sv.egalisatieNat.uitleg': 'Met de egalisatieklep open is dP = 0. Bij een natte poot is dP = 0 de URV: de transmitter stuurt 20 mA en de PV staat op 100 %. Er is geen storing te zien: 20 mA is een geldige meting, dus de status blijft goed. Een echt laag niveau wordt zo niet gezien. Dat is gevaarlijk, bijvoorbeeld bij een pomp die droog kan lopen.\n\nBij een droge poot hoort dP = 0 juist bij 4 mA: dan lijkt het vat leeg.',
+    'sv.hpVerstopt.vraag': 'Het vat van LT-101 wordt gevuld. De pomp draait al een kwartier, maar de PV staat kaarsrecht op 1,8 m. De lusstroom is 11,2 mA en de status is goed. Wat is de meest waarschijnlijke oorzaak?',
+    'sv.hpVerstopt.opties': 'De AI-kaart is defect\nDe HP-leiding is verstopt\nDe natte poot is leeggelopen\nDe egalisatieklep staat open',
+    'sv.hpVerstopt.uitleg': 'Een verstopte HP-leiding houdt de druk van het moment van verstoppen vast. De meting bevriest, terwijl het niveau stijgt. De stroom is een geldige waarde en de status blijft goed.\n\nEen defecte kaart geeft status slecht. Een leeggelopen natte poot of een open egalisatieklep laat de meting naar boven of naar 0 springen; ze bevriest niet.',
+    'sv.condensaat.vraag': 'LT-101 heeft een droge poot. In het vat staat warme waterdamp. In de loop van weken wijst de meting steeds lager aan dan het peilglas. Wat is de oorzaak?',
+    'sv.condensaat.opties': 'De meetcel is defect\nCondensaat in de droge poot: een groeiende kolom aan de LP-kant\nDe dichtheid van het water is hoger geworden\nHet bereik in het DCS is te groot',
+    'sv.condensaat.uitleg': 'Waterdamp condenseert in de koudere LP-leiding. Er groeit een waterkolom aan de LP-kant: dP = ρ·g·h − ρ_c·g·h_c. De meting wordt langzaam steeds lager. Aftappen helpt tijdelijk; een natte poot of een verwarmde leiding voorkomt het.\n\nEen defecte meetcel geeft meestal een storingsstroom, geen langzaam groeiende afwijking. Een hogere dichtheid zou de meting juist hoger maken.',
+    'sv.volgorde.vraag': 'Je neemt LT-101 weer in bedrijf. Alle kleppen van het 3-ventielblok zijn dicht. Wat is de juiste volgorde?',
+    'sv.volgorde.opties': 'HP open, LP open, egalisatie open\nEgalisatie open, HP open, egalisatie dicht, LP open\nLP open, HP open, egalisatie dicht\nEgalisatie open, HP open, LP open, egalisatie dicht',
+    'sv.volgorde.uitleg': 'Eerst de egalisatieklep open; dan komt de druk van HP aan beide kanten van de cel tegelijk. Daarna de egalisatieklep dicht, en pas dan de LP-blokklep open. Zo krijgt de cel nooit aan één kant de volle druk, en stroomt er geen product van HP naar LP.\n\nDe laatste optie is gevaarlijk: dan staan HP, LP en de egalisatieklep even allemaal open, en spoelt een natte poot leeg.',
+    'sv.dichtheid.vraag': 'LT-101 is ingesteld voor water (1000 kg/m³). Het vat wordt gevuld met een product van 800 kg/m³. Het echte niveau is 2,5 m. Wat wijst de meting aan?',
+    'sv.dichtheid.opties': '2,5 m, want de transmitter meet een hoogte\n2,0 m: te laag, want het product is lichter\n3,1 m: te hoog, want het product is lichter\nStatus slecht, want de dichtheid klopt niet',
+    'sv.dichtheid.uitleg': 'Een dP-transmitter meet een druk: dP = ρ·g·h. Een lichter product geeft bij dezelfde hoogte minder druk. De meting wijst h · ρ_echt / ρ_ingesteld = 2,5 · 800 / 1000 = 2,0 m aan. Er is geen storing: de status blijft goed.',
+
     /* Vraagbaak */
     'vb.intro': 'Stel een vraag over de meetketen. De vraagbaak zoekt in het lesboek. Draait Ollama op deze computer, dan schrijft een taalmodel een antwoord dat alleen die gevonden stukken gebruikt, met bronnummers.',
     'vb.vraag': 'Jouw vraag',
@@ -1615,6 +1939,7 @@ const TEKST = {
     'vb.voorbeeld.1': 'Wat is live zero?',
     'vb.voorbeeld.2': 'Waarom geeft een draadbreuk in de lus 0 mA?',
     'vb.voorbeeld.3': 'Hoe meet ik de lusstroom veilig?',
+    'vb.voorbeeld.4': 'Waarom staat het niveau op 100 % als de egalisatieklep open staat?',
     'vb.model': 'Model',
     'vb.opnieuw': 'Opnieuw verbinden',
     'vb.status.bezig': 'Verbinden met Ollama…',
@@ -1632,7 +1957,7 @@ const TEKST = {
     'vb.bron': '{{hoofdstuk}} {{nr}}, {{kop}}',
     'vb.hulp.kop': 'Zo zet je Ollama aan',
     'vb.hulp': '1. Installeer Ollama en haal een model op, bijvoorbeeld: ollama pull qwen3\n2. Deze module draait als bestand (file://). Ollama moet verzoeken van zo’n bestand toestaan. Zet daarvoor de omgevingsvariabele OLLAMA_ORIGINS op *.\n   Eenmalig, in PowerShell (sluit eerst de Ollama-app in het systeemvak):  $env:OLLAMA_ORIGINS="*"; ollama serve\n   Blijvend:  setx OLLAMA_ORIGINS "*"  en start Ollama daarna opnieuw.\n3. Klik op “Opnieuw verbinden”.\nLet op: met * mag elke webpagina op deze computer Ollama gebruiken. Zet het terug als je klaar bent.',
-    'vb.systeem': 'Je bent de vraagbaak van een trainingsmodule over de meetketen van een temperatuurmeting, van sensor tot faceplate.\nRegels:\n- Antwoord in het Nederlands, op VaPro A/B-niveau: korte zinnen en eenvoudige woorden.\n- Schrijf lopende tekst van 3 tot 6 zinnen. Geen opsommingen en geen kopjes.\n- Gebruik ALLEEN de meegegeven bronnen. Trek geen conclusies die niet in de bronnen staan.\n- Zet achter elke bewering het nummer van de bron tussen vierkante haken, zoals [1] of [2].\n- Schrijf “altijd” of “nooit” alleen als de bron dat zelf zegt.\n- Spreek jezelf niet tegen. Zeggen twee bronnen iets anders, noem dan beide met hun nummer.\n- Gaat de vraag over een stroom in mA, gebruik dan de indeling uit de bronnen: geldige meting (3,8 tot 20,5 mA), storing (3,6 mA of minder, 21 mA of meer), en verzadiging als de transmitter op 3,8 of 20,5 mA begrenst. Doe dat alleen als de bronnen die getallen geven.\n- Staat het antwoord niet in de bronnen, zeg dan eerlijk dat het lesboek daar geen antwoord op geeft.\n- Verzin geen getallen, tags of installaties.',
+    'vb.systeem': 'Je bent de vraagbaak van een trainingsmodule over de meetketen van een temperatuurmeting (TT-201) en een niveaumeting met drukverschil (LT-101), van sensor tot faceplate.\nRegels:\n- Antwoord in het Nederlands, op VaPro A/B-niveau: korte zinnen en eenvoudige woorden.\n- Schrijf lopende tekst van 3 tot 6 zinnen. Geen opsommingen en geen kopjes.\n- Gebruik ALLEEN de meegegeven bronnen. Trek geen conclusies die niet in de bronnen staan.\n- Zet achter elke bewering het nummer van de bron tussen vierkante haken, zoals [1] of [2].\n- Schrijf “altijd” of “nooit” alleen als de bron dat zelf zegt.\n- Spreek jezelf niet tegen. Zeggen twee bronnen iets anders, noem dan beide met hun nummer.\n- Gaat de vraag over een stroom in mA, gebruik dan de indeling uit de bronnen: geldige meting (3,8 tot 20,5 mA), storing (3,6 mA of minder, 21 mA of meer), en verzadiging als de transmitter op 3,8 of 20,5 mA begrenst. Doe dat alleen als de bronnen die getallen geven.\n- Staat het antwoord niet in de bronnen, zeg dan eerlijk dat het lesboek daar geen antwoord op geeft.\n- Verzin geen getallen, tags of installaties.',
     'vb.gebruiker': 'Vraag: {{vraag}}\n\nBronnen:\n{{bronnen}}',
 
     /* Sensor: Pt100 */
@@ -1732,7 +2057,59 @@ const TEKST = {
     'faceplate.storing.2.titel': 'Alarm onderdrukt en vergeten',
     'faceplate.storing.2.tekst': 'De grens wordt overschreden, maar er komt geen melding. De onderdrukking staat aangegeven in de faceplate; in de alarmlijst zie je niets.',
     'faceplate.storing.3.titel': 'Slechte status niet opgemerkt',
-    'faceplate.storing.3.tekst': 'Bij een storing houdt de bouwsteen, afhankelijk van de instelling, de laatste waarde vast of geeft hij een vervangwaarde. Het getal ziet er normaal uit maar leeft niet meer. Een kaarsrechte lijn in de trend en de statusweergave verraden het.'
+    'faceplate.storing.3.tekst': 'Bij een storing houdt de bouwsteen, afhankelijk van de instelling, de laatste waarde vast of geeft hij een vervangwaarde. Het getal ziet er normaal uit maar leeft niet meer. Een kaarsrechte lijn in de trend en de statusweergave verraden het.',
+
+    /* Vat (LT-101) */
+    'vat.watHetDoet': 'Het vat bevat de vloeistof waarvan je het niveau wilt weten. De niveaumeting gebruikt het gewicht van die vloeistof. Onderin zit een aftakking voor de hoge druk (HP), bovenin een aftakking voor de lage druk (LP). Hoe hoger het niveau, hoe groter de druk onderin. Het verschil tussen de twee aftakkingen is een maat voor het niveau. Staat er boven de vloeistof gas of damp onder druk, dan werkt die druk op beide aftakkingen en valt hij in het verschil weg.',
+    'vat.wet.formule': 'Hydrostatische druk:  p = ρ · g · h   [Pa]\nρ = dichtheid [kg/m^{3}],  g = 9,81 m/s^{2},  h = niveau boven de HP-aftakking [m];  1 mbar = 100 Pa\nDroge poot:  dP = ρ · g · h\nNatte poot:  dP = ρ · g · h − ρ_{ref} · g · H   (H = afstand tussen de aftakkingen)\nLT-101, water, h = 2 m:  dP = 1000 · 9,81 · 2 = 19 620 Pa = 196,2 mbar\nDichtheidsfout:  h_{aangewezen} = h · ρ_{echt} / ρ_{ingesteld}',
+    'vat.wet.uitleg': 'Een vloeistofkolom drukt met haar gewicht op de bodem. Die druk hangt alleen af van de hoogte van de kolom en de dichtheid van de vloeistof, niet van de vorm of de breedte van het vat: p = ρ·g·h. De transmitter meet dus eigenlijk een druk, geen hoogte. Om er een hoogte van te maken, moet de dichtheid bekend zijn. Die gebruik je bij het uitrekenen van het bereik. Is de echte dichtheid anders, bijvoorbeeld door een andere temperatuur of een ander product, dan klopt de omrekening niet meer: een lichtere vloeistof geeft minder druk, dus het niveau lijkt lager. Bij een gesloten vat werkt de druk boven de vloeistof op beide kanten van de meetcel. Daarom meet je een drukverschil (dP) en geen druk ten opzichte van de buitenlucht.',
+    'vat.watGaatMis': 'In het vat zelf gaat zelden iets kapot. Wel kan het product anders zijn dan het product waarmee het bereik is uitgerekend.',
+    'vat.storing.1.titel': 'Dichtheid anders dan ingesteld',
+    'vat.storing.1.tekst': 'Het bereik is uitgerekend met 1000 kg/m³, maar de vloeistof is lichter, bijvoorbeeld 900 kg/m³ door een hogere temperatuur of een ander product. Dezelfde hoogte geeft dan minder druk: h_{aangewezen} = h · ρ_{echt} / ρ_{ingesteld} = h · 0,9. Het niveau lijkt 10 % te laag. Een zwaardere vloeistof geeft juist een te hoog niveau. De meting blijft rustig en de status blijft goed: alleen een vergelijking met een peilglas of een andere meting laat het zien.',
+
+    /* Impulsleidingen en 3-ventielblok (LT-101) */
+    'impulsleidingen.watHetDoet': 'Twee dunne leidingen brengen de druk van de aftakkingen naar de transmitter: de HP-leiding van onderen, de LP-leiding van boven. Vlak voor de transmitter zit een 3-ventielblok: een blokklep voor HP, een blokklep voor LP en daartussen een egalisatieklep. Met de egalisatieklep verbind je HP en LP, bijvoorbeeld om het nulpunt te controleren. In bedrijf is de egalisatieklep dicht. De LP-leiding kan leeg zijn (droge poot) of gevuld met een vloeistof (natte poot). Een natte poot gebruik je als er damp in het vat staat die in de leiding zou condenseren.',
+    'impulsleidingen.wet.formule': 'Druk aan de meetcel = druk in het vat + vloeistofkolom in de leiding\nDroge poot:  p_{LP} = p_{damp}   →   dP = ρ · g · h\nNatte poot:  p_{LP} = p_{damp} + ρ_{ref} · g · H   →   dP = ρ · g · h − ρ_{ref} · g · H\nCondensaat in de droge poot (kolom h_{c}):  dP = ρ · g · h − ρ_{c} · g · h_{c}   →   te laag\nGasbel in de HP-leiding (hoogte L):  dP = ρ · g · (h − L)   →   te laag\nEgalisatieklep open:  p_{HP} = p_{LP}   →   dP = 0\nVerstopte leiding:  de druk achter de prop blijft staan',
+    'impulsleidingen.wet.uitleg': 'Ook in de impulsleidingen geldt p = ρ·g·h: elke vloeistofkolom in een leiding telt mee in de druk aan de meetcel. Bij een droge poot hoort de LP-leiding leeg te zijn, zodat alleen de druk van het gas of de damp bij de meetcel komt. Bij een natte poot is de LP-leiding helemaal gevuld met een vloeistof met bekende dichtheid ρ_ref. Die kolom heeft altijd dezelfde hoogte H en dus een vaste druk. Die vaste druk trek je af bij het instellen van het bereik (elevatie, zie de transmitter). Gaat er iets mis met een kolom, dan verandert de meting zonder dat het niveau verandert. Condensaat in een droge poot of een gasbel in de HP-leiding maakt de meting te laag; een natte poot die leegloopt, maakt haar te hoog. Een open egalisatieklep verbindt HP en LP: het drukverschil wordt 0. Bij een droge poot lijkt het vat dan leeg. Bij een natte poot is dP = 0 juist de bovenkant van het bereik: het vat lijkt vol.',
+    'impulsleidingen.watGaatMis': 'De meeste storingen in een dP-niveaumeting zitten in de impulsleidingen en het ventielblok. Ze geven geen storingsstroom: de transmitter meet gewoon een verkeerde druk, en de status blijft goed.',
+    'impulsleidingen.storing.1.titel': 'HP-leiding verstopt',
+    'impulsleidingen.storing.1.tekst': 'Vuil, kristallen of bevroren product sluiten de HP-leiding af. De druk achter de prop blijft staan op de waarde van dat moment, en dus bevriest de meting: het niveau kan stijgen of dalen, de PV blijft gelijk. Een kaarsrechte lijn in de trend van een vat dat gevuld of geleegd wordt, is verdacht.',
+    'impulsleidingen.storing.2.titel': 'LP-leiding verstopt',
+    'impulsleidingen.storing.2.tekst': 'De LP-kant houdt de druk van het moment van verstoppen vast. Het niveau zelf wordt nog gevolgd, maar elke verandering van de druk in het vat telt nu mee als niveau: stijgt de druk in het vat, dan lijkt het niveau te stijgen. Bij een open vat of een vaste druk merk je er niets van.',
+    'impulsleidingen.storing.3.titel': 'Impulsleiding lekt',
+    'impulsleidingen.storing.3.tekst': 'Een lekkende fitting of een klep die niet goed dicht is, laat vloeistof of gas ontsnappen. De druk aan die kant zakt langzaam weg. Lekt de HP-kant, dan drijft de meting omlaag. Lekt een natte poot (LP-kant), dan loopt de referentiekolom leeg en drijft de meting omhoog. Er komt geen storingsmelding.',
+    'impulsleidingen.storing.4.titel': 'Droge poot loopt vol condensaat',
+    'impulsleidingen.storing.4.tekst': 'Damp uit het vat condenseert in de LP-leiding, die leeg had moeten zijn. Er ontstaat een vloeistofkolom aan de LP-kant: dP = ρ·g·h − ρ_{c}·g·h_{c}. De meting valt te laag uit, en de fout groeit langzaam mee met de kolom condensaat. Aftappen van de leiding verhelpt het tijdelijk; een natte poot of een verwarmde leiding voorkomt het.',
+    'impulsleidingen.storing.5.titel': 'Natte poot loopt leeg',
+    'impulsleidingen.storing.5.tekst': 'Door een lek, of doordat de egalisatieklep openging terwijl HP en LP open stonden, stroomt de vulling van de natte poot weg. De referentiekolom wordt korter, er wordt minder afgetrokken en de meting valt te hoog uit. Een leeg vat kan dan halfvol of vol lijken. De poot moet opnieuw worden gevuld.',
+    'impulsleidingen.storing.6.titel': 'Gas in de HP-leiding',
+    'impulsleidingen.storing.6.tekst': 'In het verticale deel van de HP-leiding zit een gasbel, bijvoorbeeld omdat de leiding niet goed is ontlucht of omdat er gas uit het product komt. Op de plek van de bel ontbreekt een vloeistofkolom: dP = ρ·g·(h − L). De meting valt te laag uit. Ontluchten verhelpt het; een leiding die steeds naar de aftakking oploopt, voorkomt het.',
+    'impulsleidingen.storing.7.titel': 'Egalisatieklep open',
+    'impulsleidingen.storing.7.tekst': 'De egalisatieklep in het 3-ventielblok staat open, bijvoorbeeld na een nulpuntcontrole. HP en LP zijn verbonden: dP = 0. Bij een droge poot hoort dP = 0 bij 4 mA: het vat lijkt leeg. Bij een natte poot hoort dP = 0 bij de bovenkant van het bereik (URV): de stroom wordt 20 mA, de PV 100 %, en het vat lijkt vol, ook als het leeg is. Dat is gevaarlijk: een echt laag niveau wordt niet gezien, en er komt geen storingsmelding, want 20 mA is een geldige meting. Staan HP en LP daarbij ook open, dan spoelt de natte poot bovendien leeg.',
+
+    /* Meetcel (LT-101) */
+    'meetcel.watHetDoet': 'De meetcel zit in de transmitter. Ze bestaat uit een dun metalen membraan tussen twee kamers. De HP-druk duwt van de ene kant, de LP-druk van de andere kant. Het membraan buigt een fractie van een millimeter door naar de kant met de laagste druk. Die doorbuiging wordt elektrisch gemeten. In een capacitieve cel vormt het membraan samen met twee vaste platen twee condensatoren. In een piëzoresistieve cel zitten weerstanden op het membraan die van waarde veranderen als het buigt.',
+    'meetcel.wet.formule': 'Capaciteit van een condensator:  C = ε · A / d\nε = ε_{0} · ε_{r}   (ε_{0} = 8,854·10^{−12} F/m),  A = oppervlak van de plaat [m^{2}],  d = spleet [m]\nHet membraan buigt x door naar de LP-kant:\n  C_{HP} = ε · A / (d + x)     C_{LP} = ε · A / (d − x)\n  (C_{LP} − C_{HP}) / (C_{LP} + C_{HP}) = x / d,  evenredig met dP\nPiëzoresistief:  brug van Wheatstone; R verandert met de rek van het membraan',
+    'meetcel.wet.uitleg': 'Een condensator bestaat uit twee platen met daartussen een isolerende stof, in een meetcel meestal siliconenolie. De capaciteit is groter als de platen groter zijn en dichter bij elkaar staan: C = ε·A/d. Het membraan is de middelste plaat. Buigt het door, dan wordt de spleet aan de ene kant kleiner en aan de andere kant groter: de ene capaciteit stijgt, de andere daalt. De elektronica rekent met de verhouding van de twee. Daardoor vallen invloeden die beide kanten even groot treffen, zoals temperatuur, grotendeels weg. Een piëzoresistieve cel werkt met weerstanden in een brug van Wheatstone: net als bij de Pt100 meet je een weerstand die verandert. Elke cel heeft een eigen meetbereik. Bij te veel drukverschil ligt het membraan tegen een steun en meet de cel niet verder.',
+    'meetcel.watGaatMis': 'De meetcel zelf is robuust. Fouten ontstaan vooral door overbelasting, een verkeerd gekozen cel of veroudering.',
+    'meetcel.storing.1.titel': 'Meetcel defect',
+    'meetcel.storing.1.tekst': 'Het membraan is beschadigd, bijvoorbeeld door een drukstoot, of de olievulling is weggelopen. De transmitter ziet een onmogelijke meting en stuurt een storingsstroom: downscale 3,6 mA of upscale 22 mA. De status wordt slecht.',
+    'meetcel.storing.2.titel': 'Bereik van de meetcel te klein',
+    'meetcel.storing.2.tekst': 'Er zit een cel met een te klein meetbereik, bijvoorbeeld 250 mbar, terwijl het bereik van de meting 392,4 mbar is. Boven 250 mbar ligt het membraan tegen de steun. De meting blijft hangen terwijl het niveau verder stijgt, zonder storingsmelding.',
+    'meetcel.storing.3.titel': 'Nulpunt verschoven',
+    'meetcel.storing.3.tekst': 'Door veroudering, temperatuur of een hoge druk in het vat meet de cel bij dP = 0 niet meer precies 0 mbar. De hele meting schuift een vast aantal mbar op. Met de egalisatieklep open controleer je het nulpunt: dan hoort de cel 0 mbar te meten.',
+
+    /* Transmitter dP (LT-101) */
+    'dp_transmitter.watHetDoet': 'De dP-transmitter rekent het gemeten drukverschil om in een stroom van 4 tot 20 mA. In de transmitter stel je het bereik in: LRV (lower range value) is het drukverschil bij 4 mA, URV (upper range value) het drukverschil bij 20 mA. Voor LT-101 met een droge poot is dat 0 tot 392,4 mbar: 0 tot 4 m water. Bij een natte poot ligt het hele bereik onder nul, omdat de referentiekolom altijd wordt afgetrokken. Vanaf de transmitter is de keten gelijk aan die van de temperatuurmeting: lus, AI-kaart, bouwsteen en faceplate.',
+    'dp_transmitter.wet.formule': 'Schalen (lineair, geen worteltrekking):  I = 4 + 16 · (dP − LRV) / (URV − LRV)   [mA]\nBereik:  LRV = ρ_{ingesteld} · g · h_{min} − ρ_{ref} · g · H,   URV = ρ_{ingesteld} · g · h_{max} − ρ_{ref} · g · H\n(droge poot: de term met ρ_{ref} vervalt)\nLT-101, droge poot, 0–4 m water:  LRV = 0,  URV = 392,4 mbar;  2 m  →  196,2 mbar  →  12 mA\nNatte poot, H = 3 m water, 0–3 m:  LRV = −294,3 mbar (elevatie),  URV = 0 mbar\nNAMUR NE 43:  begrenzing op 3,8 en 20,5 mA;  storing ≤ 3,6 of ≥ 21 mA',
+    'dp_transmitter.wet.uitleg': 'Een niveaumeting is lineair: twee keer zo veel niveau geeft twee keer zo veel druk. De transmitter schaalt dus rechtstreeks, zonder worteltrekking. Worteltrekken hoort bij een debietmeting met een meetflens, niet bij niveau. Het bereik volgt uit de hydrostatische druk, met de dichtheid die je verwacht. Bij een natte poot drukt de referentiekolom altijd op de LP-kant. Een leeg vat geeft dan een negatief drukverschil: −ρ_ref·g·H. Dat getal stel je in als LRV; dat heet elevatie. Een vol vat geeft dP = 0: dat is de URV. Verder werkt de dP-transmitter net als de temperatuurtransmitter: begrenzing op 3,8 en 20,5 mA, en een storingsstroom bij een fout in de cel.',
+    'dp_transmitter.watGaatMis': 'Net als bij de temperatuurtransmitter zitten de fouten vaak in de instellingen.',
+    'dp_transmitter.storing.1.titel': 'Bereik anders dan in het DCS',
+    'dp_transmitter.storing.1.tekst': 'De transmitter staat bijvoorbeeld op 0–5 m (0–490,5 mbar), het DCS rekent met 0–4 m. De transmitter stuurt minder stroom per meter dan het DCS verwacht: het niveau lijkt te laag, en de fout is groter naarmate het vat voller is. Bij 4 m ziet de operator 3,2 m.',
+    'dp_transmitter.storing.2.titel': 'Elevatie niet ingesteld bij een natte poot',
+    'dp_transmitter.storing.2.tekst': 'Bij een natte poot hoort de LRV negatief te zijn (−ρ_{ref}·g·H). Staat de LRV toch op 0, dan valt het hele normale bereik onder 4 mA. De transmitter begrenst op 3,8 mA en het vat lijkt leeg, ook als het vol is.',
+    'dp_transmitter.storing.3.titel': 'Vaste stroom blijven staan na een lustest',
+    'dp_transmitter.storing.3.tekst': 'Bij een lustest is de uitgang op een vaste stroom gezet en daarna niet teruggezet. De meting beweegt niet meer mee met het niveau. Dat lijkt op een verstopte HP-leiding; de lusstroom staat dan ook vast, maar de transmitter meet nog het juiste drukverschil.'
   },
   en: {}
 };
@@ -1766,15 +2143,39 @@ const SENSORS = {
   pt100: { naam: 'sensor.pt100', ...inhoud('pt100', 4) }
 };
 
-const CHAIN = [
-  { id: 'sensor', zone: 'veld', naam: 'schakel.sensor', sensor: 'pt100' },
-  { id: 'bedrading', zone: 'veld', naam: 'schakel.bedrading', sub: 'schakel.bedrading.sub', ...inhoud('bedrading', 5) },
-  { id: 'transmitter', zone: 'veld', naam: 'schakel.transmitter', sub: 'schakel.transmitter.sub', ...inhoud('transmitter', 4) },
-  { id: 'lus', zone: 'kast', naam: 'schakel.lus', sub: 'schakel.lus.sub', ...inhoud('lus', 4) },
-  { id: 'ai_kaart', zone: 'kast', naam: 'schakel.ai_kaart', sub: 'schakel.ai_kaart.sub', ...inhoud('ai_kaart', 3) },
-  { id: 'ai_bouwsteen', zone: 'dcs', naam: 'schakel.ai_bouwsteen', sub: 'schakel.ai_bouwsteen.sub', ...inhoud('ai_bouwsteen', 5) },
-  { id: 'faceplate', zone: 'dcs', naam: 'schakel.faceplate', sub: 'schakel.faceplate.sub', ...inhoud('faceplate', 3) }
-];
+// Alle schakels. Lus, AI-kaart, bouwsteen en faceplate horen bij beide metingen.
+const SCHAKELS = {
+  sensor: { id: 'sensor', zone: 'veld', naam: 'schakel.sensor', sensor: 'pt100' },
+  bedrading: { id: 'bedrading', zone: 'veld', naam: 'schakel.bedrading', sub: 'schakel.bedrading.sub', ...inhoud('bedrading', 5) },
+  transmitter: { id: 'transmitter', zone: 'veld', naam: 'schakel.transmitter', sub: 'schakel.transmitter.sub', ...inhoud('transmitter', 4) },
+  vat: { id: 'vat', zone: 'veld', naam: 'schakel.vat', sub: 'schakel.vat.sub', ...inhoud('vat', 1) },
+  impulsleidingen: { id: 'impulsleidingen', zone: 'veld', naam: 'schakel.impulsleidingen', sub: 'schakel.impulsleidingen.sub', ...inhoud('impulsleidingen', 7) },
+  meetcel: { id: 'meetcel', zone: 'veld', naam: 'schakel.meetcel', sub: 'schakel.meetcel.sub', ...inhoud('meetcel', 3) },
+  dp_transmitter: { id: 'dp_transmitter', zone: 'veld', naam: 'schakel.transmitter', sub: 'schakel.dp_transmitter.sub', ...inhoud('dp_transmitter', 3) },
+  lus: { id: 'lus', zone: 'kast', naam: 'schakel.lus', sub: 'schakel.lus.sub', ...inhoud('lus', 4) },
+  ai_kaart: { id: 'ai_kaart', zone: 'kast', naam: 'schakel.ai_kaart', sub: 'schakel.ai_kaart.sub', ...inhoud('ai_kaart', 3) },
+  ai_bouwsteen: { id: 'ai_bouwsteen', zone: 'dcs', naam: 'schakel.ai_bouwsteen', sub: 'schakel.ai_bouwsteen.sub', ...inhoud('ai_bouwsteen', 5) },
+  // De faceplate toont de tag van de gekozen meting.
+  faceplate: { id: 'faceplate', zone: 'dcs', naam: 'schakel.faceplate', subIsTag: true, ...inhoud('faceplate', 3) }
+};
+
+// De keten per meting: pt100 = TT-201 (temperatuur), dp = LT-101 (niveau met drukverschil).
+const KETENS = {
+  pt100: ['sensor', 'bedrading', 'transmitter', 'lus', 'ai_kaart', 'ai_bouwsteen', 'faceplate'],
+  dp: ['vat', 'impulsleidingen', 'meetcel', 'dp_transmitter', 'lus', 'ai_kaart', 'ai_bouwsteen', 'faceplate']
+};
+
+// Keuze bovenaan: de meting voor Schema, Simulator en Oefenen, en bij niveau de poot.
+const KEUZE = { meting: 'pt100', poot: 'droog' };
+
+function keten(meting = KEUZE.meting) {
+  return KETENS[meting].map((id) => SCHAKELS[id]);
+}
+
+// Tekst die per meting verschilt staat onder m.<meting>.<deel>.
+function mt(deel, meting = KEUZE.meting) {
+  return t('m.' + meting + '.' + deel);
+}
 
 // De sensorschakel haalt zijn inhoud uit SENSORS, zodat de sensor verwisselbaar is.
 function schakelInhoud(schakel) {
@@ -1782,6 +2183,7 @@ function schakelInhoud(schakel) {
 }
 
 function schakelSub(schakel) {
+  if (schakel.subIsTag) return 'm.' + KEUZE.meting + '.tag';
   return schakel.sensor ? SENSORS[schakel.sensor].naam : schakel.sub;
 }
 
@@ -1789,12 +2191,11 @@ function schakelSub(schakel) {
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
-const ZONES = [
-  { id: 'veld', x: 8, b: 424 },
-  { id: 'kast', x: 440, b: 284 },
-  { id: 'dcs', x: 732, b: 280 }
-];
+const ZONE_IDS = ['veld', 'kast', 'dcs'];
 const KNOOP = { b: 116, h: 76, y: 130, stap: 140, marge: 12 };
+const ZONE_TUSSEN = 8;
+// Vat van LT-101: hoger dan een knoop, met de LP-aftakking bovenin en de HP-aftakking onderin.
+const VAT = { inspring: 8, b: 96, y: 76, h: 150, vloeistof: 140, lp: 96, hp: 196 };
 
 let gekozenSchakel = null;
 
@@ -1829,49 +2230,90 @@ function formuleNaarDom(tekst) {
   return p;
 }
 
+// Elke zone is zo breed als de schakels die de gekozen keten erin heeft.
+function zones() {
+  let x = 8;
+  return ZONE_IDS.map((id) => {
+    const aantal = keten().filter((s) => s.zone === id).length;
+    const zone = { id, x, b: 2 * KNOOP.marge + (aantal - 1) * KNOOP.stap + KNOOP.b + 4 };
+    x += zone.b + ZONE_TUSSEN;
+    return zone;
+  });
+}
+
 function knoopPositie(schakel) {
-  const zone = ZONES.find((z) => z.id === schakel.zone);
-  const index = CHAIN.filter((s) => s.zone === schakel.zone).indexOf(schakel);
+  const zone = zones().find((z) => z.id === schakel.zone);
+  const index = keten().filter((s) => s.zone === schakel.zone).indexOf(schakel);
   return { x: zone.x + KNOOP.marge + index * KNOOP.stap, y: KNOOP.y };
+}
+
+// Het vat met vloeistof en aftakkingen, en de impulsleidingen naar de volgende schakel.
+// De LP-leiding is gestippeld bij een droge poot en dik gevuld bij een natte poot.
+function tekenVat(g, tekening, pos, naar) {
+  const x = pos.x + VAT.inspring;
+  svg('rect', { class: 'vat-wand', x, y: VAT.y, width: VAT.b, height: VAT.h, rx: 12 }, g);
+  svg('rect', { class: 'vat-vloeistof', x: x + 2, y: VAT.vloeistof, width: VAT.b - 4, height: VAT.y + VAT.h - VAT.vloeistof - 2, rx: 10 }, g);
+  svg('text', { x: x + VAT.b / 2, y: VAT.y + 30, 'text-anchor': 'middle' }, g).textContent = t('schakel.vat');
+  svg('text', { class: 'sub', x: x + VAT.b / 2, y: VAT.y + 50, 'text-anchor': 'middle' }, g).textContent = t('schakel.vat.sub');
+
+  const rechts = x + VAT.b;
+  const lpX = naar.x + 30;
+  const leidingen = svg('g', { class: 'aftakkingen', 'aria-hidden': 'true' }, tekening);
+  svg('line', { class: 'verbinding', x1: rechts, y1: VAT.hp, x2: naar.x - 2, y2: VAT.hp, 'marker-end': 'url(#pijl)' }, leidingen);
+  svg('path', {
+    class: KEUZE.poot === 'nat' ? 'poot-nat' : 'poot-droog',
+    d: 'M' + rechts + ',' + VAT.lp + ' H' + lpX + ' V' + (KNOOP.y - 2),
+    'marker-end': 'url(#pijl-vast)'
+  }, leidingen);
+  svg('text', { class: 'klein', x: rechts + 6, y: VAT.hp - 6 }, leidingen).textContent = t('schema.HP');
+  svg('text', { class: 'klein', x: rechts + 6, y: VAT.lp - 6 }, leidingen).textContent = t('schema.LP');
+  svg('text', { class: 'klein poot', x: lpX + 8, y: VAT.lp + 22 }, leidingen).textContent = t('poot.' + KEUZE.poot);
 }
 
 function bouwSchema(paneel) {
   const intro = document.createElement('p');
   intro.className = 'schema-intro';
-  intro.textContent = t('schema.intro');
+  intro.textContent = mt('schema.intro');
 
+  const lijst = keten();
+  const zs = zones();
+  const breedte = zs[zs.length - 1].x + zs[zs.length - 1].b + ZONE_TUSSEN;
   const wrap = document.createElement('div');
   wrap.className = 'schema-wrap';
-  const tekening = svg('svg', { class: 'schema', viewBox: '0 28 1020 224', role: 'group', 'aria-label': t('schema.aria') }, wrap);
+  const tekening = svg('svg', { class: 'schema', viewBox: '0 28 ' + breedte + ' 224', role: 'group', 'aria-label': mt('schema.aria') }, wrap);
 
   const defs = svg('defs', {}, tekening);
   const pijl = svg('marker', { id: 'pijl', viewBox: '0 0 10 10', refX: '9', refY: '5', markerWidth: '7', markerHeight: '7', orient: 'auto' }, defs);
   svg('path', { d: 'M0,0 L10,5 L0,10 z', class: 'pijlpunt' }, pijl);
+  // Pijlpunt met een vaste maat, voor de dikke lijn van een natte poot.
+  const pijlVast = svg('marker', { id: 'pijl-vast', viewBox: '0 0 10 10', refX: '9', refY: '5', markerWidth: '14', markerHeight: '14', markerUnits: 'userSpaceOnUse', orient: 'auto' }, defs);
+  svg('path', { d: 'M0,0 L10,5 L0,10 z', class: 'pijlpunt' }, pijlVast);
 
-  for (const zone of ZONES) {
+  for (const zone of zs) {
     const g = svg('g', { class: 'zone' }, tekening);
     svg('rect', { x: zone.x, y: 40, width: zone.b, height: 200, rx: 6 }, g);
     svg('text', { x: zone.x + 12, y: 64 }, g).textContent = t('zone.' + zone.id);
   }
 
-  // Verbindingen tussen opeenvolgende schakels.
+  // Verbindingen tussen opeenvolgende schakels; vanaf het vat lopen de impulsleidingen apart.
   const midden = KNOOP.y + KNOOP.h / 2;
-  for (let i = 0; i < CHAIN.length - 1; i++) {
-    const van = knoopPositie(CHAIN[i]);
-    const naar = knoopPositie(CHAIN[i + 1]);
+  for (let i = 0; i < lijst.length - 1; i++) {
+    if (lijst[i].id === 'vat') continue;
+    const van = knoopPositie(lijst[i]);
+    const naar = knoopPositie(lijst[i + 1]);
     svg('line', { class: 'verbinding', x1: van.x + KNOOP.b, y1: midden, x2: naar.x - 2, y2: midden, 'marker-end': 'url(#pijl)' }, tekening);
   }
 
   // ISA-ballon met de tag boven de transmitter.
-  const tx = knoopPositie(CHAIN.find((s) => s.id === 'transmitter'));
+  const tx = knoopPositie(lijst.find((s) => s.id === 'transmitter' || s.id === 'dp_transmitter'));
   const ballon = svg('g', { class: 'ballon', 'aria-hidden': 'true' }, tekening);
   const cx = tx.x + KNOOP.b / 2;
   svg('line', { class: 'verbinding', x1: cx, y1: 108, x2: cx, y2: KNOOP.y }, ballon);
   svg('circle', { cx, cy: 86, r: 22 }, ballon);
-  svg('text', { x: cx, y: 82, 'text-anchor': 'middle' }, ballon).textContent = t('voorbeeld.tag.letters');
-  svg('text', { x: cx, y: 98, 'text-anchor': 'middle' }, ballon).textContent = t('voorbeeld.tag.nummer');
+  svg('text', { x: cx, y: 82, 'text-anchor': 'middle' }, ballon).textContent = mt('tag.letters');
+  svg('text', { x: cx, y: 98, 'text-anchor': 'middle' }, ballon).textContent = mt('tag.nummer');
 
-  for (const schakel of CHAIN) {
+  lijst.forEach((schakel, i) => {
     const pos = knoopPositie(schakel);
     const g = svg('g', {
       class: 'schakel',
@@ -1879,11 +2321,15 @@ function bouwSchema(paneel) {
       tabindex: '0',
       'data-schakel': schakel.id,
       'aria-pressed': String(schakel.id === gekozenSchakel),
-      'aria-label': t(schakel.naam) + ', ' + t(schakelSub(schakel))
+      'aria-label': t(schakel.naam) + ', ' + t(schakelSub(schakel)) + (schakel.id === 'vat' ? ', ' + t('poot.' + KEUZE.poot) : '')
     }, tekening);
-    svg('rect', { x: pos.x, y: pos.y, width: KNOOP.b, height: KNOOP.h, rx: 6 }, g);
-    svg('text', { x: pos.x + KNOOP.b / 2, y: pos.y + 32, 'text-anchor': 'middle' }, g).textContent = t(schakel.naam);
-    svg('text', { class: 'sub', x: pos.x + KNOOP.b / 2, y: pos.y + 54, 'text-anchor': 'middle' }, g).textContent = t(schakelSub(schakel));
+    if (schakel.id === 'vat') {
+      tekenVat(g, tekening, pos, knoopPositie(lijst[i + 1]));
+    } else {
+      svg('rect', { x: pos.x, y: pos.y, width: KNOOP.b, height: KNOOP.h, rx: 6 }, g);
+      svg('text', { x: pos.x + KNOOP.b / 2, y: pos.y + 32, 'text-anchor': 'middle' }, g).textContent = t(schakel.naam);
+      svg('text', { class: 'sub', x: pos.x + KNOOP.b / 2, y: pos.y + 54, 'text-anchor': 'middle' }, g).textContent = t(schakelSub(schakel));
+    }
     g.addEventListener('click', () => kiesSchakel(schakel.id));
     g.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' || e.key === ' ') {
@@ -1891,7 +2337,7 @@ function bouwSchema(paneel) {
         kiesSchakel(schakel.id);
       }
     });
-  }
+  });
 
   const detail = document.createElement('div');
   detail.className = 'detail';
@@ -1920,7 +2366,7 @@ function element(tag, tekst, klasse) {
 function toonDetail() {
   const detail = document.getElementById('schakel-detail');
   if (!detail) return;
-  const schakel = CHAIN.find((s) => s.id === gekozenSchakel);
+  const schakel = keten().find((s) => s.id === gekozenSchakel);
   if (!schakel) {
     detail.replaceChildren(element('p', t('detail.leeg'), 'placeholder'));
     return;
@@ -1940,7 +2386,7 @@ function toonDetail() {
 
   detail.replaceChildren(
     element('h3', titel),
-    element('p', t('detail.voorbeeld') + ' ' + t('voorbeeld.tag'), 'tagregel'),
+    element('p', t('detail.voorbeeld') + ' ' + mt('tag'), 'tagregel'),
     element('h4', t('kop.watHetDoet')),
     metIndices(element('p'), t(inh.watHetDoet)),
     element('h4', t('kop.wet')),
@@ -1956,7 +2402,23 @@ function toonDetail() {
 const SIM_DT = 0.5;        // s simulatietijd per stap
 const SIM_TIK = 500;       // ms echte tijd per tik
 const SIM_TREND = 300;     // s zichtbaar in de trend
-const SIM_RUIS = 0.3;      // °C ruis op de procestemperatuur
+// Het proces per meting: temperatuur in °C (TT-201) of niveau in m (LT-101).
+// laag = onderkant van de helling, sprong en schommeling = standaard amplitude, marge = afwijking van de PV.
+const PROCES = {
+  pt100: {
+    eenheid: 'eenheid.C', min: -20, max: 180, stap: 1, instelDecimalen: 0, decimalen: 1,
+    standaard: 75, laag: 20, sprong: 25, schommeling: 1.5, ruis: 0.3, marge: 0.3, simWaarde: 70
+  },
+  dp: {
+    eenheid: 'eenheid.m', min: 0, max: 4.5, stap: 0.05, instelDecimalen: 2, decimalen: 2,
+    standaard: 2, laag: 0.4, sprong: 0.5, schommeling: 0.05, ruis: 0.01, marge: 0.01, simWaarde: 1.5
+  }
+};
+const SIM_DAMP_HELLING = 200;   // mbar: de druk in het vat bij het scenario "drukvat"
+
+function proces() {
+  return PROCES[KEUZE.meting];
+}
 
 function getalParam(id, label, standaard, min, max, stap, eenheid) {
   return { id, label, standaard, min, max, stap, eenheid };
@@ -1966,18 +2428,24 @@ function keuzeParam(id, label, standaard, opties) {
   return { id, label, standaard, opties };
 }
 
+// Een parameter kan per meting andere getallen hebben, bijvoorbeeld m in plaats van °C (veld dp).
+function paramVoor(p) {
+  return { ...p, ...(p[KEUZE.meting] || {}) };
+}
+
 // Hoe elke storing uit de lesinhoud in het MODEL doorwerkt. Sleutel = TEKST-sleutel van de storing.
 // oefenbaar: false = geeft op zichzelf geen meetbaar symptoom, of hetzelfde als een andere storing.
+// poot: de storing bestaat alleen bij een droge of alleen bij een natte poot.
 const SIM_STORINGEN = {
   'pt100.storing.1': { pas: (c) => { c.sensor.breuk = true; } },
   'pt100.storing.2': { pas: (c) => { c.sensor.kortsluiting = true; } },
   'pt100.storing.3': {
-    scenario: 'sprong100',
+    scenario: 'sprong',
     params: [getalParam('k', 'param.k', 0.08, 0, 0.5, 0.01, ''), getalParam('tau', 'param.tau', 90, 1, 600, 1, 'eenheid.s')],
     pas: (c, p) => { c.huls.k = p.k; c.huls.tau = p.tau; }
   },
   'pt100.storing.4': {
-    scenario: 'vast100',
+    scenario: 'hoog',
     params: [getalParam('R_lek', 'param.R_lek', 10, 1, 10000, 1, 'eenheid.kohm')],
     pas: (c, p) => { c.sensor.R_lek = p.R_lek * 1000; }
   },
@@ -2001,13 +2469,13 @@ const SIM_STORINGEN = {
   },
   'bedrading.storing.4': { pas: (c) => { c.bedrading.breuk = true; } },
   'bedrading.storing.5': {
-    scenario: 'vast100',
+    scenario: 'hoog',
     params: [getalParam('R_lek', 'param.R_lek', 10, 1, 10000, 1, 'eenheid.kohm')],
     // Schommelt met het "weer": ±50 %, periode 2 minuten simulatietijd.
     pas: (c, p) => { c.bedrading.R_lek = p.R_lek * 1000; c.bedrading.lekSchommeling = 0.5; c.bedrading.lekPeriode = 120; }
   },
   'transmitter.storing.1': {
-    scenario: 'helling140',
+    scenario: 'helling',
     params: [getalParam('Tmax', 'param.Tmax', 200, 50, 500, 1, 'eenheid.C')],
     pas: (c, p) => { c.transmitter.Tmax = p.Tmax; }
   },
@@ -2017,12 +2485,75 @@ const SIM_STORINGEN = {
     pas: (c, p) => { c.transmitter.drift = p.drift; }
   },
   'transmitter.storing.4': {
-    scenario: 'helling140',
+    scenario: 'helling',
     params: [getalParam('I', 'param.I', 8, 0, 22, 0.1, 'eenheid.mA')],
     pas: (c, p) => { c.transmitter.vasteStroom = p.I; }
   },
+
+  /* Niveau met dP (LT-101) */
+  'vat.storing.1': {
+    scenario: 'hoog',
+    params: [getalParam('rho', 'param.rho', 900, 500, 2000, 10, 'eenheid.kgm3')],
+    pas: (c, p) => { c.proces.rho = p.rho; }
+  },
+  // De verstopping begint bij de start van de simulatie; de helling laat zien dat de meting niet meer meegaat.
+  'impulsleidingen.storing.1': { scenario: 'helling', pas: (c) => { c.impuls.hpVerstopt = true; } },
+  'impulsleidingen.storing.2': { scenario: 'drukvat', pas: (c) => { c.impuls.lpVerstopt = true; } },
+  'impulsleidingen.storing.3': {
+    params: [
+      keuzeParam('zijde', 'param.zijde', 'hp', [['hp', 'zijde.hp'], ['lp', 'zijde.lp']]),
+      getalParam('snelheid', 'param.snelheid', 0.5, 0.01, 20, 0.01, 'eenheid.mbar_s')
+    ],
+    pas: (c, p) => { c.impuls.lek = { zijde: p.zijde, snelheid: p.snelheid }; }
+  },
+  'impulsleidingen.storing.4': {
+    poot: 'droog',
+    params: [getalParam('condensaat', 'param.condensaat', 1, 0, 4, 0.05, 'eenheid.m')],
+    pas: (c, p) => { c.impuls.condensaat = p.condensaat; }
+  },
+  'impulsleidingen.storing.5': {
+    poot: 'nat',
+    scenario: 'laag',
+    params: [getalParam('vulling', 'param.vulling', 50, 0, 100, 5, 'eenheid.procent')],
+    pas: (c, p) => { c.impuls.vulling = p.vulling / 100; }
+  },
+  'impulsleidingen.storing.6': {
+    params: [getalParam('gasbel', 'param.gasbel', 0.3, 0, 2, 0.05, 'eenheid.m')],
+    pas: (c, p) => { c.impuls.gasbel = p.gasbel; }
+  },
+  'impulsleidingen.storing.7': { scenario: 'laag', pas: (c) => { c.ventielblok.egalisatie = true; } },
+  'meetcel.storing.1': { pas: (c) => { c.meetcel.defect = true; } },
+  'meetcel.storing.2': {
+    scenario: 'helling',
+    params: [getalParam('celbereik', 'param.celbereik', 250, 50, 2000, 10, 'eenheid.mbar')],
+    pas: (c, p) => { c.meetcel.dP_max = p.celbereik; }
+  },
+  'meetcel.storing.3': {
+    params: [getalParam('nulpunt', 'param.nulpunt', 15, -100, 100, 0.5, 'eenheid.mbar')],
+    pas: (c, p) => { c.meetcel.nulpunt = p.nulpunt; }
+  },
+  'dp_transmitter.storing.1': {
+    scenario: 'helling',
+    params: [getalParam('hmax', 'param.hmax', 5, 1, 20, 0.1, 'eenheid.m')],
+    pas: (c, p) => { Object.assign(c.transmitter, MODEL.dpBereik(c.vat, { ...c.instelling, h_max: p.hmax })); }
+  },
+  // Elevatie vergeten: hetzelfde span, maar vanaf 0 mbar in plaats van vanaf de negatieve LRV.
+  'dp_transmitter.storing.2': {
+    poot: 'nat',
+    pas: (c) => {
+      c.transmitter.URV -= c.transmitter.LRV;
+      c.transmitter.LRV = 0;
+    }
+  },
+  'dp_transmitter.storing.3': {
+    scenario: 'helling',
+    params: [getalParam('I', 'param.I', 8, 0, 22, 0.1, 'eenheid.mA')],
+    pas: (c, p) => { c.transmitter.vasteStroom = p.I; }
+  },
+
+  /* Vanaf de lus: bij beide metingen */
   'lus.storing.1': {
-    scenario: 'helling140',
+    scenario: 'helling',
     params: [getalParam('R_kabel', 'param.R_kabel', 700, 0, 2000, 10, 'eenheid.ohm')],
     pas: (c, p) => { c.lus.R_kabel = p.R_kabel; }
   },
@@ -2039,88 +2570,116 @@ const SIM_STORINGEN = {
       else c.kaart.voeding = false;
     }
   },
-  'ai_kaart.storing.2': { scenario: 'lusbreuk60', oefenbaar: false, pas: (c) => { c.kaart.diagnose = false; } },
+  'ai_kaart.storing.2': { scenario: 'lusbreuk', oefenbaar: false, pas: (c) => { c.kaart.diagnose = false; } },
   'ai_kaart.storing.3': { pas: (c) => { c.kaart.defect = true; } },
   'ai_bouwsteen.storing.1': {
-    scenario: 'helling140',
-    params: [getalParam('PVmax', 'param.PVmax', 200, 50, 500, 1, 'eenheid.C')],
+    scenario: 'helling',
+    params: [{
+      ...getalParam('PVmax', 'param.PVmax', 200, 50, 500, 1, 'eenheid.C'),
+      dp: { standaard: 5, min: 1, max: 20, stap: 0.1, eenheid: 'eenheid.m' }
+    }],
     pas: (c, p) => { c.bouwsteen.PVmax = p.PVmax; }
   },
   'ai_bouwsteen.storing.2': {
     scenario: 'schommelingH',
-    params: [getalParam('hysterese', 'param.hysterese', 0, 0, 10, 0.1, 'eenheid.C')],
+    params: [{ ...getalParam('hysterese', 'param.hysterese', 0, 0, 10, 0.1, 'eenheid.C'), dp: { max: 1, stap: 0.01, eenheid: 'eenheid.m' } }],
     pas: (c, p) => { c.bouwsteen.grenzen.hysterese = p.hysterese; }
   },
   'ai_bouwsteen.storing.3': {
-    scenario: 'vast117',
-    params: [getalParam('HH', 'param.HH', 115, -50, 300, 1, 'eenheid.C')],
+    scenario: 'onderH',
+    params: [{ ...getalParam('HH', 'param.HH', 115, -50, 300, 1, 'eenheid.C'), dp: { standaard: 3, min: -1, max: 10, stap: 0.05, eenheid: 'eenheid.m' } }],
     pas: (c, p) => { c.bouwsteen.grenzen.HH = p.HH; }
   },
-  'ai_bouwsteen.storing.4': { scenario: 'lusbreuk60', oefenbaar: false, pas: (c) => { c.bouwsteen.statusNegeren = true; } },
+  'ai_bouwsteen.storing.4': { scenario: 'lusbreuk', oefenbaar: false, pas: (c) => { c.bouwsteen.statusNegeren = true; } },
   'ai_bouwsteen.storing.5': {
-    scenario: 'sprong80',
+    scenario: 'sprongLaag',
     params: [getalParam('tau_f', 'param.tau_f', 60, 0, 600, 1, 'eenheid.s')],
     pas: (c, p) => { c.bouwsteen.tau_f = p.tau_f; }
   },
   'faceplate.storing.1': {
-    scenario: 'helling140',
-    params: [getalParam('simWaarde', 'param.simWaarde', 70, -50, 300, 0.5, 'eenheid.C')],
+    scenario: 'helling',
+    params: [{
+      ...getalParam('simWaarde', 'param.simWaarde', 70, -50, 300, 0.5, 'eenheid.C'),
+      dp: { standaard: 1.5, min: -1, max: 10, stap: 0.05, eenheid: 'eenheid.m' }
+    }],
     pas: (c, p) => { c.faceplate.simulatie = true; c.faceplate.simWaarde = p.simWaarde; }
   },
-  'faceplate.storing.2': { scenario: 'vast125', pas: (c) => { c.faceplate.onderdrukt = true; } },
+  'faceplate.storing.2': { scenario: 'bovenH', pas: (c) => { c.faceplate.onderdrukt = true; } },
   'faceplate.storing.3': {
-    scenario: 'helling140',
+    scenario: 'helling',
     oefenbaar: false,
-    // De breuk komt pas na een minuut, zodat er een laatste goede waarde is om vast te houden.
+    // De storing komt pas na een minuut, zodat er een laatste goede waarde is om vast te houden.
     pas: (c, p, tijd) => {
-      if (tijd >= 60) c.bedrading.breuk = true;
+      if (tijd >= 60) {
+        if (c.sensor.type === 'dp_niveau') c.meetcel.defect = true;
+        else c.bedrading.breuk = true;
+      }
       c.bouwsteen.bijSlecht = 'vasthouden';
     }
   }
 };
 
-// Toonscenario's: een procesverloop dat het symptoom van een storing zichtbaar maakt.
+// Toonscenario's per meting: een procesverloop dat het symptoom van een storing zichtbaar maakt.
+// waarde = ingestelde procestemperatuur (°C) of ingesteld niveau (m); damp: de druk in het vat loopt op en af.
 const SCENARIOS = {
-  vast75: { profiel: 'vast', T: 75 },
-  vast100: { profiel: 'vast', T: 100 },
-  vast117: { profiel: 'vast', T: 117 },
-  vast125: { profiel: 'vast', T: 125 },
-  helling140: { profiel: 'helling', T: 140 },
-  sprong100: { profiel: 'sprong', T: 100, sprong: 25 },
-  sprong80: { profiel: 'sprong', T: 80, sprong: 20 },
-  schommelingH: { profiel: 'schommeling', T: 120 },
-  lusbreuk60: { profiel: 'vast', T: 75, gebeurtenis: { na: 60, storing: 'lus.storing.2' } }
+  normaal: { pt100: { profiel: 'vast', waarde: 75 }, dp: { profiel: 'vast', waarde: 2 } },
+  laag: { dp: { profiel: 'vast', waarde: 0.5 } },
+  hoog: { pt100: { profiel: 'vast', waarde: 100 }, dp: { profiel: 'vast', waarde: 3 } },
+  onderH: { pt100: { profiel: 'vast', waarde: 117 }, dp: { profiel: 'vast', waarde: 3.1 } },
+  bovenH: { pt100: { profiel: 'vast', waarde: 125 }, dp: { profiel: 'vast', waarde: 3.4 } },
+  helling: { pt100: { profiel: 'helling', waarde: 140 }, dp: { profiel: 'helling', waarde: 3.8 } },
+  sprong: { pt100: { profiel: 'sprong', waarde: 100, sprong: 25 }, dp: { profiel: 'sprong', waarde: 3, sprong: 0.75 } },
+  sprongLaag: { pt100: { profiel: 'sprong', waarde: 80, sprong: 20 }, dp: { profiel: 'sprong', waarde: 2.5, sprong: 0.5 } },
+  schommelingH: { pt100: { profiel: 'schommeling', waarde: 120 }, dp: { profiel: 'schommeling', waarde: 3.2 } },
+  lusbreuk: {
+    pt100: { profiel: 'vast', waarde: 75, gebeurtenis: { na: 60, storing: 'lus.storing.2' } },
+    dp: { profiel: 'vast', waarde: 2, gebeurtenis: { na: 60, storing: 'lus.storing.2' } }
+  },
+  drukvat: { dp: { profiel: 'vast', waarde: 2, damp: true } }
 };
 
-// Meetpunten per schakel: [veld in de toestand, eenheid, decimalen]; eenheid null = status.
+// Meetpunten per schakel: [veld in de toestand, eenheid, decimalen]; eenheid null = status,
+// eenheid 'pv' = eenheid en decimalen van de gekozen meting.
 const MEETPUNTEN = {
   sensor: [['T_sensor', 'eenheid.C', 1], ['R', 'eenheid.ohm', 2]],
   bedrading: [['R_m', 'eenheid.ohm', 2]],
   transmitter: [['T_m', 'eenheid.C', 1], ['I_tx', 'eenheid.mA', 2]],
+  vat: [['h_proces', 'eenheid.m', 2], ['dP_vat', 'eenheid.mbar', 1]],
+  impulsleidingen: [['p_HP', 'eenheid.mbar', 1], ['p_LP', 'eenheid.mbar', 1], ['dP', 'eenheid.mbar', 1]],
+  meetcel: [['C_HP', 'eenheid.pF', 2], ['C_LP', 'eenheid.pF', 2]],
+  dp_transmitter: [['dP_m', 'eenheid.mbar', 1], ['I_tx', 'eenheid.mA', 2]],
   lus: [['I', 'eenheid.mA', 2]],
   ai_kaart: [['ruw', '', 0], ['kaartStatus', null]],
-  ai_bouwsteen: [['PV', 'eenheid.C', 1], ['status', null]],
-  faceplate: [['PV', 'eenheid.C', 1], ['status', null]]
+  ai_bouwsteen: [['PV', 'pv'], ['status', null]],
+  faceplate: [['PV', 'pv'], ['status', null]]
 };
 
-// Vergelijking met een gezonde keten: [veld, marge].
+// Vergelijking met een gezonde keten: [veld, marge]; marge null = marge van de PV bij de gekozen meting.
 const AFWIJKING = {
   sensor: [['T_sensor', 0.3], ['R', 0.1]],
   bedrading: [['R_m', 0.1]],
   transmitter: [['T_m', 0.3], ['I_tx', 0.05]],
+  vat: [['dP_vat', 0.5]],
+  impulsleidingen: [['p_HP', 0.5], ['p_LP', 0.5], ['dP', 0.5]],
+  meetcel: [['C_HP', 0.02], ['C_LP', 0.02]],
+  dp_transmitter: [['dP_m', 0.5], ['I_tx', 0.05]],
   lus: [['I', 0.05], ['aardfoutmelding', 0]],
   ai_kaart: [['ruw', 30], ['kaartStatus', 0]],
-  ai_bouwsteen: [['PV', 0.3], ['status', 0], ['alarmen', 0]],
-  faceplate: [['PV', 0.3], ['status', 0], ['gemeld', 0]]
+  ai_bouwsteen: [['PV', null], ['status', 0], ['alarmen', 0]],
+  faceplate: [['PV', null], ['status', 0], ['gemeld', 0]]
 };
 
 const MELDINGEN = ['HH', 'H', 'L', 'LL', 'meting', 'aardfout'];
 
+// instel = ingestelde procestemperatuur of ingesteld niveau; procesWaarde = de waarde nu.
+// damp = druk in het vat (mbar, alleen bij niveau); dampProfiel 'helling' hoort bij het scenario drukvat.
 const SIM = {
-  T_instel: 75,
-  T_proces: 75,
+  instel: 75,
+  procesWaarde: 75,
   profiel: 'vast',
   sprong: 25,
+  damp: 0,
+  dampProfiel: 'vast',
   scenario: null,
   gebeurtenis: null,
   melding: null,
@@ -2138,31 +2697,45 @@ const SIM = {
   dom: null
 };
 
+// De storingen van de gekozen keten; een storing die alleen bij de andere poot hoort, valt weg.
 function alleStoringen() {
-  return CHAIN.flatMap((schakel) => schakelInhoud(schakel).storingen.map((storing) => ({
+  return keten().flatMap((schakel) => schakelInhoud(schakel).storingen.map((storing) => ({
     sleutel: storing.titel.replace(/\.titel$/, ''),
     schakel,
     storing
-  })));
+  }))).filter((s) => !SIM_STORINGEN[s.sleutel] || !SIM_STORINGEN[s.sleutel].poot || SIM_STORINGEN[s.sleutel].poot === KEUZE.poot);
 }
 
 function storingStaat(sleutel) {
   if (!SIM.storingen[sleutel]) {
     const waarden = {};
-    for (const p of (SIM_STORINGEN[sleutel] || {}).params || []) waarden[p.id] = p.standaard;
+    for (const p of (SIM_STORINGEN[sleutel] || {}).params || []) waarden[p.id] = paramVoor(p).standaard;
     SIM.storingen[sleutel] = { aan: false, waarden };
   }
   return SIM.storingen[sleutel];
 }
 
+function dampDoel(tijd) {
+  if (SIM.dampProfiel !== 'helling') return SIM.damp;
+  const fase = (tijd % 600) / 600;
+  return SIM.damp + SIM_DAMP_HELLING * (fase < 0.5 ? fase * 2 : 2 - fase * 2);
+}
+
 function simConfig(metStoringen) {
-  const c = MODEL.standaardConfig();
-  c.proces.T = SIM.T_proces;
+  const tijd = SIM.toestand ? SIM.toestand.t + SIM_DT : 0;
+  let c;
+  if (KEUZE.meting === 'dp') {
+    c = MODEL.standaardConfigNiveau({ poot: KEUZE.poot, eenheid: 'm' });
+    c.proces.h = SIM.procesWaarde;
+    c.proces.p_damp = dampDoel(tijd);
+  } else {
+    c = MODEL.standaardConfig();
+    c.proces.T = SIM.procesWaarde;
+  }
   if (!metStoringen) return c;
   c.faceplate.simulatie = SIM.knoppen.simulatie;
   c.faceplate.simWaarde = SIM.knoppen.simWaarde;
   c.faceplate.onderdrukt = SIM.knoppen.onderdrukt;
-  const tijd = SIM.toestand ? SIM.toestand.t + SIM_DT : 0;
   for (const [sleutel, staat] of Object.entries(SIM.storingen)) {
     if (staat.aan && SIM_STORINGEN[sleutel]) SIM_STORINGEN[sleutel].pas(c, staat.waarden, tijd);
   }
@@ -2170,25 +2743,29 @@ function simConfig(metStoringen) {
 }
 
 function procesDoel(tijd) {
-  const T = SIM.T_instel;
+  const P = proces();
+  const W = SIM.instel;
   if (SIM.profiel === 'helling') {
     const fase = (tijd % 600) / 600;
-    return 20 + (T - 20) * (fase < 0.5 ? fase * 2 : 2 - fase * 2);
+    return P.laag + (W - P.laag) * (fase < 0.5 ? fase * 2 : 2 - fase * 2);
   }
-  if (SIM.profiel === 'sprong') return Math.floor(tijd / 60) % 2 === 0 ? T : T - SIM.sprong;
-  if (SIM.profiel === 'schommeling') return T + 1.5 * Math.sin(2 * Math.PI * tijd / 20);
-  return T;
+  if (SIM.profiel === 'sprong') return Math.floor(tijd / 60) % 2 === 0 ? W : W - SIM.sprong;
+  if (SIM.profiel === 'schommeling') return W + P.schommeling * Math.sin(2 * Math.PI * tijd / 20);
+  return W;
 }
 
 // Zet het proces in het toonscenario van een storing en begint opnieuw.
 function toonSymptoom(sleutel) {
-  const naam = (SIM_STORINGEN[sleutel] && SIM_STORINGEN[sleutel].scenario) || 'vast75';
-  const sc = SCENARIOS[naam];
+  const naam = (SIM_STORINGEN[sleutel] && SIM_STORINGEN[sleutel].scenario) || 'normaal';
+  const gekozen = SCENARIOS[naam][KEUZE.meting] ? naam : 'normaal';
+  const sc = SCENARIOS[gekozen][KEUZE.meting];
   SIM.profiel = sc.profiel;
-  SIM.T_instel = sc.T;
-  SIM.sprong = sc.sprong || 25;
+  SIM.instel = sc.waarde;
+  SIM.sprong = sc.sprong || proces().sprong;
+  SIM.damp = 0;
+  SIM.dampProfiel = sc.damp ? 'helling' : 'vast';
   SIM.gebeurtenis = sc.gebeurtenis ? { t: sc.gebeurtenis.na, storing: sc.gebeurtenis.storing } : null;
-  SIM.scenario = naam;
+  SIM.scenario = gekozen;
   simOpnieuw();
 }
 
@@ -2196,11 +2773,13 @@ function toonSymptoom(sleutel) {
 function eindeScenario() {
   SIM.scenario = null;
   SIM.gebeurtenis = null;
-  SIM.sprong = 25;
+  SIM.sprong = proces().sprong;
+  SIM.dampProfiel = 'vast';
 }
 
 function simStap() {
-  SIM.T_proces = procesDoel(SIM.toestand.t + SIM_DT) + SIM_RUIS * (2 * Math.random() - 1);
+  const P = proces();
+  SIM.procesWaarde = Math.max(P.min, procesDoel(SIM.toestand.t + SIM_DT) + P.ruis * (2 * Math.random() - 1));
   if (SIM.gebeurtenis && SIM.toestand.t + SIM_DT >= SIM.gebeurtenis.t) {
     storingStaat(SIM.gebeurtenis.storing).aan = true;
     SIM.gebeurtenis = null;
@@ -2210,7 +2789,7 @@ function simStap() {
   SIM.cfg = simConfig(true);
   SIM.toestand = MODEL.stap(SIM.toestand, SIM.cfg, SIM_DT, rnd);
   SIM.gezond = MODEL.stap(SIM.gezond, simConfig(false), SIM_DT, rnd);
-  SIM.trend.push({ t: SIM.toestand.t, T: SIM.T_proces, PV: SIM.toestand.PV });
+  SIM.trend.push({ t: SIM.toestand.t, P: SIM.procesWaarde, PV: SIM.toestand.PV });
   while (SIM.trend.length && SIM.trend[0].t < SIM.toestand.t - SIM_TREND) SIM.trend.shift();
   registreerMeldingen();
 }
@@ -2229,7 +2808,7 @@ function registreerMeldingen() {
 
 function simOpnieuw() {
   SIM.toestand = null;
-  SIM.T_proces = procesDoel(0);
+  SIM.procesWaarde = procesDoel(0);
   SIM.cfg = simConfig(true);
   SIM.toestand = MODEL.begintoestand(SIM.cfg);
   SIM.gezond = MODEL.begintoestand(simConfig(false));
@@ -2237,6 +2816,18 @@ function simOpnieuw() {
   SIM.alarmlijst = [];
   SIM.vorigeMeldingen = {};
   simStap();
+}
+
+// Andere meting of poot: alle storingen uit en een gezonde keten in de standaardstand.
+function simNieuweMeting() {
+  SIM.storingen = {};
+  SIM.oefening = null;
+  SIM.knoppen = { simulatie: false, simWaarde: proces().simWaarde, onderdrukt: false };
+  SIM.instel = proces().standaard;
+  SIM.profiel = 'vast';
+  SIM.damp = 0;
+  eindeScenario();
+  simOpnieuw();
 }
 
 function verschilt(a, b, marge) {
@@ -2249,7 +2840,7 @@ function verschilt(a, b, marge) {
 
 function wijktAf(id) {
   if (id === 'faceplate' && SIM.cfg.faceplate.onderdrukt) return true;
-  return AFWIJKING[id].some(([veld, marge]) => verschilt(SIM.toestand[veld], SIM.gezond[veld], marge));
+  return AFWIJKING[id].some(([veld, marge]) => verschilt(SIM.toestand[veld], SIM.gezond[veld], marge === null ? proces().marge : marge));
 }
 
 function getal(x, decimalen) {
@@ -2297,32 +2888,52 @@ function bouwSimulator(paneel) {
   const d = { kaarten: {} };
   SIM.dom = d;
   const sim = element('div', undefined, 'sim');
-  sim.append(element('p', t('sim.intro'), 'sim-intro'));
+  sim.append(element('p', mt('sim.intro'), 'sim-intro'));
 
   /* Proces */
-  const proces = blok('sim.proces');
+  const procesBlok = blok('sim.proces');
   const bediening = element('div', undefined, 'sim-bediening');
   const schuifVak = element('div', undefined, 'sim-schuif');
   const schuif = document.createElement('input');
   schuif.type = 'range';
-  schuif.min = '-20';
-  schuif.max = '180';
-  schuif.step = '1';
-  schuif.value = String(SIM.T_instel);
-  schuif.setAttribute('aria-label', t('sim.proces.T'));
+  schuif.min = String(proces().min);
+  schuif.max = String(proces().max);
+  schuif.step = String(proces().stap);
+  schuif.value = String(SIM.instel);
+  schuif.setAttribute('aria-label', mt('proces.instel'));
   d.instel = element('span', undefined, 'waarde');
   schuif.addEventListener('input', () => {
-    SIM.T_instel = Number(schuif.value);
+    SIM.instel = Number(schuif.value);
     eindeScenario();
     toonSimulator();
   });
   d.schuif = schuif;
   const instelRegel = element('div', undefined, 'veld');
-  instelRegel.append(element('span', t('sim.proces.T'), 'veld-label'), d.instel);
+  instelRegel.append(element('span', mt('proces.instel'), 'veld-label'), d.instel);
   d.procesNu = element('span');
   const nuRegel = element('div', undefined, 'veld');
-  nuRegel.append(element('span', t('sim.proces.nu'), 'veld-label'), d.procesNu);
+  nuRegel.append(element('span', mt('proces.nu'), 'veld-label'), d.procesNu);
   schuifVak.append(instelRegel, schuif, nuRegel);
+  // Niveau: de druk in het vat boven de vloeistof. Bij een gezonde keten valt die in het drukverschil weg.
+  if (KEUZE.meting === 'dp') {
+    const damp = document.createElement('input');
+    damp.type = 'number';
+    damp.min = '0';
+    damp.max = '2000';
+    damp.step = '10';
+    damp.value = String(SIM.damp);
+    damp.addEventListener('input', () => {
+      const w = parseFloat(damp.value);
+      if (!Number.isFinite(w)) return;
+      SIM.damp = w;
+      eindeScenario();
+      toonSimulator();
+    });
+    d.damp = element('span');
+    const dampRegel = veld('sim.damp', damp, 'eenheid.mbar');
+    dampRegel.append(d.damp);
+    schuifVak.append(dampRegel);
+  }
 
   const rechts = element('div', undefined, 'sim-schuif');
   const profiel = document.createElement('select');
@@ -2361,14 +2972,15 @@ function bouwSimulator(paneel) {
   const tijdRegel = element('div', undefined, 'veld');
   tijdRegel.append(element('span', t('sim.tijd'), 'veld-label'), d.tijd);
   d.scenario = element('p', undefined, 'sim-scenario');
-  rechts.append(knoppen, tijdRegel, d.scenario, element('p', t('sim.profiel.uitleg'), 'sim-hint'));
+  rechts.append(knoppen, tijdRegel, d.scenario, element('p', mt('profiel.uitleg'), 'sim-hint'));
   bediening.append(schuifVak, rechts);
-  proces.append(bediening);
+  procesBlok.append(bediening);
 
   /* Keten met meetpunten */
-  const keten = blok('sim.keten');
+  const ketenBlok = blok('sim.keten');
   const rij = element('div', undefined, 'sim-keten');
-  for (const schakel of CHAIN) {
+  rij.style.setProperty('--kolommen', String(keten().length));
+  for (const schakel of keten()) {
     const kaart = element('button', undefined, 'meetkaart');
     kaart.type = 'button';
     kaart.title = t('sim.naarSchema');
@@ -2386,7 +2998,7 @@ function bouwSimulator(paneel) {
     d.kaarten[schakel.id] = { kaart, regels };
     rij.append(kaart);
   }
-  keten.append(rij);
+  ketenBlok.append(rij);
 
   /* Faceplate, trend en alarmlijst */
   const midden = element('div', undefined, 'sim-midden');
@@ -2403,9 +3015,9 @@ function bouwSimulator(paneel) {
   d.trend.setAttribute('class', 'trend');
   d.trend.setAttribute('viewBox', '0 0 640 260');
   d.trend.setAttribute('role', 'img');
-  d.trend.setAttribute('aria-label', t('trend.aria'));
+  d.trend.setAttribute('aria-label', mt('trend.aria'));
   const legenda = element('div', undefined, 'legenda');
-  legenda.append(element('span', t('trend.Tproces'), 'proces'), element('span', t('trend.PV'), 'pv'),
+  legenda.append(element('span', mt('trend.proces'), 'proces'), element('span', t('trend.PV'), 'pv'),
     element('span', t('trend.grenzen'), 'grenzen'));
   trendBlok.append(d.trend, legenda);
   midden.append(links, trendBlok);
@@ -2417,7 +3029,7 @@ function bouwSimulator(paneel) {
   d.oefen = element('div', undefined, 'oefen');
   oefenBlok.append(d.oefen);
 
-  sim.append(proces, keten, midden, oefenBlok, d.storingenBlok);
+  sim.append(procesBlok, ketenBlok, midden, oefenBlok, d.storingenBlok);
   paneel.append(sim);
   toonOefening();
   toonSimulator();
@@ -2426,10 +3038,10 @@ function bouwSimulator(paneel) {
 function bouwFaceplate(d) {
   const fp = element('div', undefined, 'fp');
   const kop = element('div', undefined, 'fp-kop');
-  kop.append(element('span', t('voorbeeld.tag'), 'fp-tag'), element('span', t('fp.omschrijving'), 'fp-omschrijving'));
+  kop.append(element('span', mt('tag'), 'fp-tag'), element('span', mt('fp.omschrijving'), 'fp-omschrijving'));
   d.fpPV = element('span');
   const pv = element('div', undefined, 'fp-pv');
-  pv.append(d.fpPV, element('span', t('eenheid.C'), 'eenheid'));
+  pv.append(d.fpPV, element('span', t(proces().eenheid), 'eenheid'));
   d.fpStatus = element('div', undefined, 'fp-status');
   const balk = element('div', undefined, 'fp-balk');
   d.fpVulling = element('div', undefined, 'fp-vulling');
@@ -2454,7 +3066,7 @@ function bouwFaceplate(d) {
 
   const simWaarde = document.createElement('input');
   simWaarde.type = 'number';
-  simWaarde.step = '0.5';
+  simWaarde.step = String(proces().stap);
   simWaarde.value = String(SIM.knoppen.simWaarde);
   simWaarde.addEventListener('input', () => {
     const w = parseFloat(simWaarde.value);
@@ -2482,7 +3094,7 @@ function bouwFaceplate(d) {
     toonSimulator();
   });
   const bediening = element('div', undefined, 'knoppenrij');
-  bediening.append(d.fpSimKnop, veld('fp.simwaarde', simWaarde, 'eenheid.C'), d.fpOndKnop);
+  bediening.append(d.fpSimKnop, veld('fp.simwaarde', simWaarde, proces().eenheid), d.fpOndKnop);
   d.fpMelding = element('div', undefined, 'fp-melding');
   d.fpMelding.setAttribute('role', 'status');
 
@@ -2502,7 +3114,7 @@ function bouwStoringenlijst() {
   const blokEl = SIM.dom.storingenBlok;
   blokEl.replaceChildren(element('h3', t('sim.storingen')), element('p', t('sim.storingen.uitleg'), 'sim-hint'));
   const kolommen = element('div', undefined, 'sim-storingen');
-  for (const schakel of CHAIN) {
+  for (const schakel of keten()) {
     const set = document.createElement('fieldset');
     set.append(element('legend', t(schakel.naam)));
     for (const { sleutel, storing } of alleStoringen().filter((s) => s.schakel === schakel)) {
@@ -2527,7 +3139,7 @@ function bouwStoringenlijst() {
       symptoom.hidden = !staat.aan;
       rij.append(label);
       const params = element('div', undefined, 'params');
-      for (const p of (def && def.params) || []) params.append(paramInvoer(staat, p));
+      for (const p of (def && def.params) || []) params.append(paramInvoer(staat, paramVoor(p)));
       params.append(symptoom);
       rij.append(params);
       set.append(rij);
@@ -2610,7 +3222,7 @@ function toonOefening() {
     const leeg = element('option', t('oefen.kies'));
     leeg.value = '';
     keuze.append(leeg);
-    for (const schakel of CHAIN) {
+    for (const schakel of keten()) {
       const groep = document.createElement('optgroup');
       groep.label = t(schakel.naam);
       for (const s of lijst.filter((x) => x.schakel === schakel)) {
@@ -2659,14 +3271,16 @@ function toonSimulator() {
   const d = SIM.dom;
   if (!d || !SIM.toestand) return;
   const z = SIM.toestand;
-  d.instel.textContent = getal(SIM.T_instel, 0) + ' ' + t('eenheid.C');
-  d.procesNu.textContent = getal(SIM.T_proces, 1) + ' ' + t('eenheid.C');
+  const P = proces();
+  d.instel.textContent = getal(SIM.instel, P.instelDecimalen) + ' ' + t(P.eenheid);
+  d.procesNu.textContent = getal(SIM.procesWaarde, P.decimalen) + ' ' + t(P.eenheid);
+  if (d.damp) d.damp.textContent = SIM.dampProfiel === 'helling' ? '→ ' + getal(SIM.cfg.proces.p_damp, 0) + ' ' + t('eenheid.mbar') : '';
   d.tijd.textContent = tijdTekst(z.t);
   d.profiel.value = SIM.profiel;
-  d.schuif.value = String(SIM.T_instel);
+  d.schuif.value = String(SIM.instel);
   // In de oefenstand verraadt de omschrijving van het scenario de storing; dan alleen het profiel.
   d.scenario.hidden = !SIM.scenario || Boolean(SIM.oefening);
-  d.scenario.textContent = SIM.scenario ? t('scenario.titel') + ' ' + t('scenario.' + SIM.scenario) : '';
+  d.scenario.textContent = SIM.scenario ? t('scenario.titel') + ' ' + mt('scenario.' + SIM.scenario) : '';
   const melding = SIM.melding && SIM.melding.tot > Date.now();
   d.fpMelding.hidden = !melding;
   d.fpMelding.textContent = melding ? t(SIM.melding.sleutel) : '';
@@ -2674,12 +3288,12 @@ function toonSimulator() {
   d.pauze.setAttribute('aria-pressed', String(SIM.pauze));
   for (const s of [1, 10]) d.snelheid[s].setAttribute('aria-pressed', String(SIM.snelheid === s));
 
-  for (const schakel of CHAIN) {
+  for (const schakel of keten()) {
     const { kaart, regels } = d.kaarten[schakel.id];
     MEETPUNTEN[schakel.id].forEach(([veldnaam, eenheid, decimalen], i) => {
-      regels[i].textContent = eenheid === null
-        ? t('status.' + z[veldnaam])
-        : getal(z[veldnaam], decimalen) + (eenheid ? ' ' + t(eenheid) : '');
+      if (eenheid === null) regels[i].textContent = t('status.' + z[veldnaam]);
+      else if (eenheid === 'pv') regels[i].textContent = getal(z[veldnaam], P.decimalen) + ' ' + t(P.eenheid);
+      else regels[i].textContent = getal(z[veldnaam], decimalen) + (eenheid ? ' ' + t(eenheid) : '');
     });
     kaart.classList.toggle('afwijkend', !SIM.oefening && wijktAf(schakel.id));
   }
@@ -2693,13 +3307,13 @@ function toonFaceplate(d, z) {
   const bs = SIM.cfg.bouwsteen;
   const fp = SIM.cfg.faceplate;
   const procent = (v) => Math.min(Math.max((v - bs.PVmin) / (bs.PVmax - bs.PVmin) * 100, 0), 100);
-  d.fpPV.textContent = getal(z.PV, 1);
+  d.fpPV.textContent = getal(z.PV, proces().decimalen);
   d.fpStatus.textContent = t('fp.status') + ' ' + t('status.' + z.status);
   d.fpStatus.dataset.status = z.status;
   d.fpVulling.style.width = (Number.isFinite(z.PV) ? procent(z.PV) : 0) + '%';
   for (const [naam, merk] of Object.entries(d.fpMerken)) merk.style.left = 'calc(' + procent(bs.grenzen[naam]) + '% - 1px)';
   d.fpMin.textContent = getal(bs.PVmin, 0);
-  d.fpMax.textContent = getal(bs.PVmax, 0) + ' ' + t('eenheid.C');
+  d.fpMax.textContent = getal(bs.PVmax, 0) + ' ' + t(proces().eenheid);
   for (const [naam, pil] of Object.entries(d.fpAlarmen)) {
     pil.classList.toggle('actief', z.alarmen[naam]);
     pil.classList.toggle('onderdrukt', z.alarmen[naam] && !z.gemeld[naam]);
@@ -2730,7 +3344,7 @@ function tekenTrend(tekening) {
   let ymin = bs.PVmin;
   let ymax = bs.PVmax;
   for (const p of SIM.trend) {
-    for (const v of [p.T, p.PV]) {
+    for (const v of [p.P, p.PV]) {
       if (Number.isFinite(v)) {
         ymin = Math.min(ymin, v);
         ymax = Math.max(ymax, v);
@@ -2744,9 +3358,10 @@ function tekenTrend(tekening) {
   const y = (v) => B - (v - ymin) / (ymax - ymin) * (B - T);
 
   const stap = netteStap((ymax - ymin) / 5);
+  const decimalen = Math.max(0, -Math.floor(Math.log10(stap)));
   for (let v = Math.ceil(ymin / stap) * stap; v <= ymax; v += stap) {
     svg('line', { class: 'raster', x1: L, x2: R, y1: y(v), y2: y(v) }, tekening);
-    svg('text', { x: L - 6, y: y(v) + 4, 'text-anchor': 'end' }, tekening).textContent = getal(v, 0);
+    svg('text', { x: L - 6, y: y(v) + 4, 'text-anchor': 'end' }, tekening).textContent = getal(v, decimalen);
   }
   for (let m = -5; m <= 0; m++) {
     const xm = x(nu + m * 60);
@@ -2762,7 +3377,7 @@ function tekenTrend(tekening) {
     svg('line', { class: 'grens', x1: L, x2: R, y1: y(v), y2: y(v) }, tekening);
     svg('text', { x: L + 4, y: y(v) - 3 }, tekening).textContent = t('alarm.' + naam);
   }
-  for (const [veldnaam, klasse] of [['T', 'lijn-proces'], ['PV', 'lijn-pv']]) {
+  for (const [veldnaam, klasse] of [['P', 'lijn-proces'], ['PV', 'lijn-pv']]) {
     let punten = [];
     const teken = () => {
       if (punten.length > 1) svg('polyline', { class: klasse, points: punten.join(' ') }, tekening);
@@ -2796,19 +3411,33 @@ function toonAlarmlijst(vak) {
 
 /* ---------- Lesboek ---------- */
 
-// Hoofdstukken. Hoofdstuk 1 t/m 7 volgen een schakel uit CHAIN; 0 en 8 hebben een eigen formule
-// en extra paragrafen in "In de praktijk".
+// Hoofdstukken. Deel A volgt TT-201 (hoofdstuk 1 t/m 7 elk een schakel), deel B volgt LT-101 tot en met
+// de transmitter (hoofdstuk 9 t/m 12). 0, 8 en 13 hebben een eigen formule en extra paragrafen.
+// Een extra paragraaf is een naam (tekst of tabel) of {id, blokken: [[type, sleutel], ...]}.
 const LESBOEK = [
-  { nr: 0, formule: 'lb.h0.formule', extra: ['zones', 'tags'], probeer: 'simulator' },
-  { nr: 1, schakel: 'sensor' },
-  { nr: 2, schakel: 'bedrading' },
-  { nr: 3, schakel: 'transmitter' },
-  { nr: 4, schakel: 'lus' },
-  { nr: 5, schakel: 'ai_kaart' },
-  { nr: 6, schakel: 'ai_bouwsteen' },
-  { nr: 7, schakel: 'faceplate' },
-  { nr: 8, formule: 'lb.h8.formule', vooraf: ['veilig'], extra: ['ohm', 'ma', 'breuk', 'dcs', 'richting', 'tabel'], probeer: 'oefen' }
+  { nr: 0, deel: 'A', formule: 'lb.h0.formule', extra: ['zones', 'tags'], probeer: 'simulator' },
+  { nr: 1, deel: 'A', schakel: 'sensor' },
+  { nr: 2, deel: 'A', schakel: 'bedrading' },
+  { nr: 3, deel: 'A', schakel: 'transmitter' },
+  { nr: 4, deel: 'A', schakel: 'lus' },
+  { nr: 5, deel: 'A', schakel: 'ai_kaart' },
+  { nr: 6, deel: 'A', schakel: 'ai_bouwsteen' },
+  { nr: 7, deel: 'A', schakel: 'faceplate' },
+  { nr: 8, deel: 'A', formule: 'lb.h8.formule', vooraf: ['veilig'], extra: ['ohm', 'ma', 'breuk', 'dcs', 'richting', 'tabel'], probeer: 'oefen' },
+  { nr: 9, deel: 'B', schakel: 'vat' },
+  {
+    nr: 10,
+    deel: 'B',
+    schakel: 'impulsleidingen',
+    extra: [{ id: 'bediening', blokken: [['tekst', 'intro'], ['stappen', 'inBedrijf'], ['stappen', 'uitBedrijf'], ['waarschuwing', 'waarschuwing']] }]
+  },
+  { nr: 11, deel: 'B', schakel: 'meetcel', link: { tekst: 'lb.h11.link', knop: 'lb.h11.linkKnop', doel: 'h1-doet' } },
+  { nr: 12, deel: 'B', schakel: 'dp_transmitter' },
+  { nr: 13, deel: 'B', formule: 'lb.h13.formule', extra: ['tabel'], probeer: 'oefen' }
 ];
+
+// De meting die bij een deel hoort; de knoppen bij "Probeer het" kiezen die meting.
+const DEEL_METING = { A: 'pt100', B: 'dp' };
 
 function regels(tekst) {
   return tekst.split('\n').filter((r) => r.trim() !== '');
@@ -2819,8 +3448,9 @@ function regels(tekst) {
 function lesboekParagrafen(h) {
   const p = 'lb.h' + h.nr + '.';
   const id = (deel) => 'h' + h.nr + '-' + deel;
-  const schakel = h.schakel ? CHAIN.find((s) => s.id === h.schakel) : null;
+  const schakel = h.schakel ? SCHAKELS[h.schakel] : null;
   const inh = schakel ? schakelInhoud(schakel) : null;
+  const meting = DEEL_METING[h.deel];
 
   const praktijk = { id: id('praktijk'), kop: t('lb.kop.praktijk'), blokken: [{ type: 'tekst', tekst: t(p + 'praktijk') }] };
   const paragrafen = [
@@ -2831,9 +3461,13 @@ function lesboekParagrafen(h) {
       blokken: [
         { type: 'formule', tekst: t(h.formule || inh.wet.formule) },
         { type: 'stappen', kop: t('lb.kop.stappen'), regels: regels(t(p + 'stappen')) }
-      ]
+      ].concat(h.link ? [{ type: 'link', tekst: t(h.link.tekst), knop: t(h.link.knop), doel: h.link.doel }] : [])
     },
-    { id: id('voorbeeld'), kop: t('lb.kop.voorbeeld'), blokken: [{ type: 'reken', regels: regels(t(p + 'voorbeeld')) }] },
+    {
+      id: id('voorbeeld'),
+      kop: t(h.deel === 'B' ? 'lb.kop.voorbeeld.B' : 'lb.kop.voorbeeld'),
+      blokken: [{ type: 'reken', regels: regels(t(p + 'voorbeeld')) }]
+    },
     praktijk
   ];
 
@@ -2844,6 +3478,13 @@ function lesboekParagrafen(h) {
     );
   }
   const losseParagraaf = (deel) => {
+    if (typeof deel === 'object') {
+      const q = p + deel.id + '.';
+      const blokken = deel.blokken.map(([type, sleutel]) => (type === 'stappen'
+        ? { type, kop: t(q + sleutel + '.kop'), regels: regels(t(q + sleutel)) }
+        : { type, tekst: t(q + sleutel) }));
+      return { id: id(deel.id), kop: t(q + 'kop'), blokken };
+    }
     const tekst = t(p + deel + '.tekst');
     const blok = deel === 'tabel'
       ? { type: 'tabel', kop: [t('lb.tabel.symptoom'), t('lb.tabel.plek')], rijen: regels(tekst).map((r) => r.split(' | ')) }
@@ -2859,12 +3500,12 @@ function lesboekParagrafen(h) {
     probeer = {
       type: 'probeer',
       uitleg: t('lb.probeer.storing'),
-      knoppen: inh.storingen.map((s) => ({ label: t(s.titel), actie: () => probeerInSimulator(s.titel.replace(/\.titel$/, '')) }))
+      knoppen: inh.storingen.map((s) => ({ label: t(s.titel), actie: () => probeerInSimulator(s.titel.replace(/\.titel$/, ''), meting) }))
     };
   } else if (h.probeer === 'oefen') {
-    probeer = { type: 'probeer', uitleg: t('lb.probeer.oefen'), knoppen: [{ label: t('lb.probeer.oefenKnop'), actie: () => probeerOefening() }] };
+    probeer = { type: 'probeer', uitleg: t('lb.probeer.oefen'), knoppen: [{ label: t('lb.probeer.oefenKnop'), actie: () => probeerOefening(meting) }] };
   } else {
-    probeer = { type: 'probeer', uitleg: t('lb.probeer.simulator'), knoppen: [{ label: t('lb.probeer.simulatorKnop'), actie: () => probeerInSimulator(null) }] };
+    probeer = { type: 'probeer', uitleg: t('lb.probeer.simulator'), knoppen: [{ label: t('lb.probeer.simulatorKnop'), actie: () => probeerInSimulator(null, meting) }] };
   }
   paragrafen.push({ id: id('probeer'), kop: t('lb.kop.probeer'), blokken: [probeer] });
   return paragrafen;
@@ -2883,6 +3524,8 @@ function blokTekst(blok) {
   switch (blok.type) {
     case 'tekst':
     case 'formule':
+    case 'waarschuwing':
+    case 'link':
       return blok.tekst;
     case 'stappen':
     case 'reken':
@@ -2909,7 +3552,10 @@ function lesboekLijst() {
   })));
 }
 
-function probeerInSimulator(sleutel) {
+// meting: de meting waar de storing bij hoort; een storing voor één soort poot kiest die poot.
+function probeerInSimulator(sleutel, meting = KEUZE.meting) {
+  const def = sleutel && SIM_STORINGEN[sleutel];
+  kiesMeting(meting, def && def.poot ? def.poot : KEUZE.poot);
   SIM.oefening = null;
   for (const staat of Object.values(SIM.storingen)) staat.aan = false;
   SIM.knoppen.simulatie = false;
@@ -2920,7 +3566,7 @@ function probeerInSimulator(sleutel) {
   } else {
     eindeScenario();
     SIM.profiel = 'vast';
-    SIM.T_instel = 75;
+    SIM.instel = proces().standaard;
     simOpnieuw();
   }
   SIM.pauze = false;
@@ -2930,7 +3576,8 @@ function probeerInSimulator(sleutel) {
   window.scrollTo(0, 0);
 }
 
-function probeerOefening() {
+function probeerOefening(meting = KEUZE.meting) {
+  kiesMeting(meting);
   SIM.pauze = false;
   startOefening();
   kiesTab('simulator');
@@ -2945,6 +3592,16 @@ function bouwBlok(blok) {
   switch (blok.type) {
     case 'tekst':
       return tekstNaarAlineas(blok.tekst);
+    case 'waarschuwing':
+      return [metIndices(element('p', undefined, 'lb-waarschuwing'), blok.tekst)];
+    case 'link': {
+      const rij = element('div', undefined, 'knoppenrij');
+      rij.append(knop(blok.knop, () => {
+        const doel = document.getElementById(blok.doel);
+        if (doel) doel.scrollIntoView({ block: 'start' });
+      }, 'link'));
+      return [metIndices(element('p'), blok.tekst), rij];
+    }
     case 'formule': {
       const wetblok = element('div', undefined, 'wetblok');
       wetblok.append(formuleNaarDom(blok.tekst));
@@ -3002,7 +3659,15 @@ function bouwLesboek(paneel) {
   const tekst = element('div', undefined, 'lb-tekst');
   tekst.append(element('p', t('lb.intro'), 'sim-intro'));
 
+  let deel = null;
   for (const h of LESBOEK) {
+    if (h.deel !== deel) {
+      deel = h.deel;
+      inhoudLijst.append(element('li', t('lb.deel.' + deel), 'lb-deel-kop'));
+      const kop = element('p', t('lb.deel.' + deel), 'lb-deel');
+      kop.id = 'deel-' + deel;
+      tekst.append(kop);
+    }
     const paragrafen = lesboekParagrafen(h);
     const li = element('li');
     const link = element('a', h.nr + '. ' + t('lb.h' + h.nr + '.titel'));
@@ -3039,17 +3704,30 @@ function bouwLesboek(paneel) {
 
 const OEFEN_OPSLAG = 'sensorketen.oefenen';
 
-// Scenariovragen. De teksten staan in TEKST (sv.<id>.*); het juiste antwoord is de tweede optie.
-const SCENARIOVRAGEN = [
-  { id: 'lusbreukZonderDiagnose', les: 'h5-praktijk' },
-  { id: 'statusNegeren', les: 'h6-wet' },
-  { id: 'simulatieVergeten', les: 'h7-praktijk' },
-  { id: 'lusOpenen', les: 'h8-veilig' },
-  { id: 'achterlopen', les: 'h8-tabel' },
-  { id: 'verzadiging', les: 'h8-ma' },
-  { id: 'aardfout', les: 'h4-doet' },
-  { id: 'storingsstroom', les: 'h4-praktijk' }
-];
+// Scenariovragen per meting. De teksten staan in TEKST (sv.<id>.*); het juiste antwoord is de tweede optie.
+const SCENARIOVRAGEN = {
+  pt100: [
+    { id: 'lusbreukZonderDiagnose', les: 'h5-praktijk' },
+    { id: 'statusNegeren', les: 'h6-wet' },
+    { id: 'simulatieVergeten', les: 'h7-praktijk' },
+    { id: 'lusOpenen', les: 'h8-veilig' },
+    { id: 'achterlopen', les: 'h8-tabel' },
+    { id: 'verzadiging', les: 'h8-ma' },
+    { id: 'aardfout', les: 'h4-doet' },
+    { id: 'storingsstroom', les: 'h4-praktijk' }
+  ],
+  dp: [
+    { id: 'egalisatieNat', les: 'h10-praktijk' },
+    { id: 'hpVerstopt', les: 'h13-tabel' },
+    { id: 'condensaat', les: 'h10-praktijk' },
+    { id: 'volgorde', les: 'h10-bediening' },
+    { id: 'dichtheid', les: 'h9-praktijk' }
+  ]
+};
+
+function scenariovragen() {
+  return SCENARIOVRAGEN[KEUZE.meting];
+}
 const SV_JUIST = 1;
 
 const OEF = {
@@ -3158,7 +3836,7 @@ function bouwOefenen(paneel) {
     niveau.append(d.niveau[n]);
   }
   const niveauVak = element('div');
-  niveauVak.append(element('h3', t('oef.niveau')), niveau, element('p', t('oef.niveau.uitleg'), 'sim-hint'));
+  niveauVak.append(element('h3', t('oef.niveau')), niveau, element('p', mt('oef.uitleg'), 'sim-hint'));
   const scoreVak = element('div');
   d.score = {};
   const tegels = element('div', undefined, 'oef-score');
@@ -3212,7 +3890,7 @@ function toonScore() {
 /* Rekenopgaven */
 
 function nieuweOpgave() {
-  const types = OPGAVEN.typesVoor(OEF.niveau);
+  const types = OPGAVEN.typesVoor(OEF.niveau, KEUZE.meting);
   let type = types[Math.floor(Math.random() * types.length)];
   // Niet twee keer achter elkaar hetzelfde type.
   while (OEF.opgave && types.length > 1 && type === OEF.opgave.type) type = types[Math.floor(Math.random() * types.length)];
@@ -3298,13 +3976,13 @@ function toonOpgave() {
 /* Scenariovragen */
 
 function startVragen() {
-  OEF.vragen = husselen(SCENARIOVRAGEN.map((v, i) => i));
+  OEF.vragen = husselen(scenariovragen().map((v, i) => i));
   OEF.vraagIndex = 0;
   zetVraag();
 }
 
 function zetVraag() {
-  const v = SCENARIOVRAGEN[OEF.vragen[OEF.vraagIndex]];
+  const v = scenariovragen()[OEF.vragen[OEF.vraagIndex]];
   OEF.optieVolgorde = husselen(regels(t('sv.' + v.id + '.opties')).map((r, i) => i));
   OEF.keuze = null;
   OEF.vraagBeantwoord = false;
@@ -3321,7 +3999,7 @@ function volgendeVraag() {
 function toonVraag() {
   const d = OEF.dom;
   if (!d || !OEF.vragen.length) return;
-  const v = SCENARIOVRAGEN[OEF.vragen[OEF.vraagIndex]];
+  const v = scenariovragen()[OEF.vragen[OEF.vraagIndex]];
   const opties = regels(t('sv.' + v.id + '.opties'));
   const delen = [
     element('p', vul(t('oef.vraagNr'), { nr: OEF.vraagIndex + 1, totaal: OEF.vragen.length }), 'sim-hint'),
@@ -3578,7 +4256,7 @@ function bouwVraagbaak(paneel) {
   rij.append(invoer, knop(t('vb.vraagKnop'), () => stelVraag(invoer.value), 'primair'));
   const voorbeelden = element('div', undefined, 'knoppenrij');
   voorbeelden.append(element('span', t('vb.voorbeelden'), 'veld-label'));
-  for (const n of [1, 2, 3]) {
+  for (const n of [1, 2, 3, 4]) {
     voorbeelden.append(knop(t('vb.voorbeeld.' + n), () => {
       invoer.value = t('vb.voorbeeld.' + n);
       stelVraag(invoer.value);
@@ -3631,10 +4309,62 @@ function kiesTab(id) {
   if (id === 'simulator') toonSimulator();
 }
 
+// Panelen opnieuw opbouwen na een andere keuze; het open tabblad blijft open.
+function herbouw(ids) {
+  for (const id of ids) {
+    const paneel = document.getElementById('paneel-' + id);
+    if (!paneel) continue;
+    paneel.replaceChildren(element('h2', t('tab.' + id)));
+    TABINHOUD[id](paneel);
+  }
+  const open = document.querySelector('.tab[aria-selected="true"]');
+  if (open && open.dataset.tab === 'simulator') toonSimulator();
+}
+
+// Andere meting of poot: storingen uit, simulator opnieuw, en een nieuwe opgave bij de nieuwe meting.
+function kiesMeting(meting, poot = KEUZE.poot) {
+  if (meting === KEUZE.meting && poot === KEUZE.poot) return;
+  const andereMeting = meting !== KEUZE.meting;
+  KEUZE.meting = meting;
+  KEUZE.poot = poot;
+  if (!keten().some((s) => s.id === gekozenSchakel)) gekozenSchakel = null;
+  simNieuweMeting();
+  if (andereMeting) {
+    OEF.opgave = null;
+    OEF.vragen = [];
+  }
+  bouwKeuze();
+  herbouw(andereMeting ? ['schema', 'simulator', 'oefenen'] : ['schema', 'simulator']);
+}
+
+function bouwKeuze() {
+  const vak = document.getElementById('keuze');
+  const meting = document.createElement('select');
+  for (const m of Object.keys(KETENS)) {
+    const o = element('option', mt('keuze', m));
+    o.value = m;
+    meting.append(o);
+  }
+  meting.value = KEUZE.meting;
+  meting.addEventListener('change', () => kiesMeting(meting.value));
+  const poot = document.createElement('select');
+  for (const p of ['droog', 'nat']) {
+    const o = element('option', t('poot.' + p));
+    o.value = p;
+    poot.append(o);
+  }
+  poot.value = KEUZE.poot;
+  poot.addEventListener('change', () => kiesMeting(KEUZE.meting, poot.value));
+  const pootVeld = veld('keuze.poot', poot);
+  pootVeld.hidden = KEUZE.meting !== 'dp';
+  vak.replaceChildren(veld('keuze.meting', meting), pootVeld);
+}
+
 function bouwScherm() {
   document.documentElement.lang = taal;
   document.title = t('app.titel');
   document.getElementById('app-titel').textContent = t('app.titel');
+  bouwKeuze();
 
   const tabs = document.getElementById('tabs');
   const panelen = document.getElementById('panelen');

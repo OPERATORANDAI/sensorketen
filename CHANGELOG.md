@@ -2,6 +2,24 @@
 
 Alle noemenswaardige wijzigingen in dit project. De stappen van de ontwikkeling (v0.0.1 tot en met v0.6.1) staan in de git-geschiedenis.
 
+## [1.1.0-beta] - 2026-10-19
+
+### Toegevoegd
+
+- **Keuze bovenaan**: meting (Pt100 TT-201 of niveau dP LT-101) en bij LT-101 de poot (droog of nat). Geldt voor Schema, Simulator en Oefenen; tekst per meting onder `m.<meting>.*` via `mt()`.
+- **Schema LT-101**: vat met HP- en LP-aftakking → impulsleidingen + 3-ventielblok → meetcel → transmitter → lus, AI-kaart, bouwsteen, faceplate. De droge of natte poot is zichtbaar in de tekening. Per nieuwe schakel: wat het doet, de wet, wat er misgaat en de storingen (vat 1, impulsleidingen 7, meetcel 3, transmitter 3).
+- **Simulator LT-101**: niveau in m, druk in het vat, meetpunten per schakel (dP vat, p HP, p LP, C HP, C LP, dP gemeten), alle storingen met toonscenario; storingen die alleen bij één soort poot horen, verschijnen alleen bij die poot.
+- **Lesboek deel B**: hoofdstuk 9 (vat en hydrostatica), 10 (impulsleidingen en ventielblok, met de bedieningsvolgorde en de waarschuwing), 11 (meetcel, met een verwijzing naar hoofdstuk 1), 12 (dP-transmitter, LRV/URV en elevatie) en 13 (storingzoeken niveau, met tabel). Zelfde opbouw en vaste id's als deel A.
+- **Oefenen LT-101**: rekenopgaven (niveau A: mbar, mA, niveau uit mA, NAMUR; niveau B: elevatie, stroom bij natte poot, dichtheid, condensaat) en vijf scenariovragen.
+- **Vraagbaak**: vier gouden vragen over LT-101 en een voorbeeldvraag over de egalisatieklep.
+- **Tests**: egalisatieklep open bij natte poot (dP 0 = URV → 20 mA → PV 100 %), `dP_vat`, nulpunt van de meetcel, opgaven LT-101, paragraaf-id's van deel B.
+
+### Gewijzigd
+
+- `MODEL`: `impulsleidingen()` geeft ook `dP_vat` (wat het vat aanbiedt), de meetcel kent een `nulpunt`.
+- Storingstekst egalisatieklep: bij een natte poot lijkt een leeg vat vol (gevaarlijk), zonder storingsmelding.
+- Toonscenario's hebben namen die bij beide metingen horen (normaal, hoog, helling …).
+
 ## [1.1.0-alpha] - 2026-10-19
 
 ### Toegevoegd

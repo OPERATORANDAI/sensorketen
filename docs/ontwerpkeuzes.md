@@ -75,3 +75,13 @@ De vraagbaak werkt altijd, ook zonder taalmodel: `ZOEKEN` (een eigen scriptblok 
 Draait Ollama op `localhost:11434`, dan krijgt het model de acht beste fragmenten als genummerde bronnen en de opdracht om alleen daaruit te antwoorden, met bronnummers. Het antwoord komt gestreamd binnen; `[n]` wordt een knop naar bron n. Een mislukte verbinding en een CORS-fout zien er voor de browser hetzelfde uit; in beide gevallen valt de vraagbaak terug op alleen de zoekresultaten met uitleg over `OLLAMA_ORIGINS`. De pagina zelf laadt nog steeds niets van buiten: de enige verbinding is die met Ollama op de eigen computer, en alleen als die er is.
 
 Gouden vragen in `tests/vraagbaak.test.js` leggen vast welke paragraaf bij een vraag in de top 5 moet staan. Ze toetsen op het anker van de paragraaf, niet op het volgnummer van het fragment: dat nummer verschuift als een paragraaf langer of korter wordt. Verandert de lesboektekst, dan laten deze tests zien of de vraagbaak nog de juiste stukken vindt.
+
+## 15. Twee metingen, één staart
+
+LT-101 (niveau met dP) staat naast TT-201 (Pt100). Beide ketens delen alles vanaf de transmitter: lus, AI-kaart, AI-bouwsteen en faceplate. Daarom zijn er niet twee losse modules, maar één verzameling schakels (`SCHAKELS`) en per meting een lijst van schakel-id's (`KETENS`). In `MODEL` kiest `stap()` de schakels vóór de transmitter op `cfg.sensor.type`; de rest van de stap is gelijk.
+
+De keuze bovenaan (`KEUZE`: meting en poot) geldt voor Schema, Simulator en Oefenen. Het lesboek en de vraagbaak tonen altijd beide delen: het lesboek is één boek met deel A en deel B, en de knoppen bij "Probeer het" zetten zelf de juiste meting en poot. Tekst die per meting verschilt, staat onder `m.<meting>.<deel>` en loopt via `mt()`.
+
+De simulator rekent per meting in de eigen eenheid: °C of m (`PROCES`). Toonscenario's hebben een naam die bij beide metingen hoort (normaal, helling, bovenH …), met per meting de getallen. Gedeelde storingen in lus, kaart, bouwsteen en faceplate krijgen bij niveau andere standaardwaarden (bijv. PVmax 5 m in plaats van 200 °C). Een storing die alleen bij een droge of een natte poot bestaat, verschijnt alleen bij die poot.
+
+De natte poot met open egalisatieklep is bewust een eigen test en een eigen scenariovraag: dP = 0 is daar de URV, dus 20 mA en PV 100 % met status goed. Een leeg vat lijkt vol, zonder storingsmelding.

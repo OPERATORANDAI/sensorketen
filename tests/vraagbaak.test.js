@@ -129,7 +129,12 @@ const GOUDEN_VRAGEN = [
   ['Wat betekent een stroom van 20,5 mA?', ['h8-ma']],
   ['Waarom loopt de PV achter op het proces?', ['h8-tabel']],
   ['Wat gebeurt er bij een tweede aardpunt?', ['h4-wet', 'h4-praktijk']],
-  ['Hoe groot mag de lusweerstand maximaal zijn?', ['h4-wet']]
+  ['Hoe groot mag de lusweerstand maximaal zijn?', ['h4-wet']],
+  // Deel B: niveau met drukverschil (LT-101)
+  ['Waarom staat het niveau op 100% als de egalisatieklep open staat?', ['h10-praktijk', 'h10-voorbeeld', 'h13-tabel']],
+  ['In welke volgorde bedien je het 3-ventielblok?', ['h10-bediening']],
+  ['Wat is elevatie bij een natte poot?', ['h12-doet', 'h12-wet']],
+  ['Waarom wijst het niveau te laag aan als de dichtheid lager is?', ['h9-wet', 'h9-voorbeeld', 'h9-praktijk']]
 ];
 
 for (const [vraag, ankers] of GOUDEN_VRAGEN) {
@@ -143,4 +148,19 @@ test('De paragraaf over draadbreuk (h8-breuk) staat in het lesboek en is één f
   const stukken = fragmenten.filter((f) => f.anker === 'h8-breuk');
   assert.equal(stukken.length, 1);
   for (const woord of ['3,6', '22', '0 mA', 'downscale', 'upscale', 'status slecht']) assert.ok(stukken[0].tekst.includes(woord), woord);
+});
+
+test('Deel B: hoofdstuk 9 t/m 13 met vaste paragraaf-id’s, zoals deel A', () => {
+  for (const nr of [9, 10, 11, 12, 13]) {
+    for (const deel of ['doet', 'wet', 'voorbeeld', 'praktijk', 'probeer']) {
+      assert.ok(lijst.some((p) => p.id === 'h' + nr + '-' + deel), 'h' + nr + '-' + deel);
+    }
+  }
+  assert.ok(lijst.some((p) => p.id === 'h10-bediening'));
+  assert.ok(lijst.some((p) => p.id === 'h13-tabel'));
+  const bediening = lijst.find((p) => p.id === 'h10-bediening').tekst;
+  for (const woord of ['Egalisatieklep open', 'HP-blokklep open', 'Egalisatieklep dicht', 'LP-blokklep open', 'nooit', 'spoelt']) {
+    assert.ok(bediening.includes(woord), woord);
+  }
+  assert.ok(lijst.find((p) => p.id === 'h11-wet').tekst.includes('hoofdstuk 1'), 'link naar hoofdstuk 1');
 });

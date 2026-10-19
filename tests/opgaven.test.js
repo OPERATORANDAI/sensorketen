@@ -111,3 +111,60 @@ test('NAMUR-indeling: storing precies waar de AI-kaart status slecht geeft', () 
   }
   assert.deepEqual([...gezien].sort(), ['geldig', 'storing', 'verzadiging']);
 });
+
+/* Niveau met dP (LT-101) */
+
+// Hele niveauketen zonder filter; één stap is genoeg.
+function niveauketen(aanpassen) {
+  const cfg = MODEL.standaardConfigNiveau({ eenheid: 'm' });
+  cfg.bouwsteen.tau_f = 0;
+  aanpassen(cfg);
+  return MODEL.stap(MODEL.begintoestand(cfg), cfg, 0.5);
+}
+
+const ONAFHANKELIJK_DP = {
+  dp_mbar: (w) => niveauketen((c) => { c.proces.rho = w.rho; c.proces.h = w.h; }).dP,
+  dp_mA: (w) => niveauketen((c) => {
+    c.proces.h = w.h;
+    c.instelling.h_max = w.hmax;
+    Object.assign(c.transmitter, MODEL.dpBereik(c.vat, c.instelling));
+  }).I,
+  mA_h: (w) => niveauketen((c) => {
+    c.transmitter.vasteStroom = w.I;
+    c.bouwsteen.PVmax = w.hmax;
+  }).PV,
+  natte_LRV: (w) => -MODEL.kolom(w.rhoRef, w.H),
+  natte_mA: (w) => niveauketen((c) => {
+    c.vat = { poot: 'nat', H: w.H, rho_ref: 1000 };
+    c.instelling.h_max = w.H;
+    Object.assign(c.transmitter, MODEL.dpBereik(c.vat, c.instelling));
+    c.proces.h = w.h;
+  }).I,
+  dichtheid: (w) => niveauketen((c) => { c.proces.rho = w.rhoEcht; c.proces.h = w.h; }).h_ind,
+  condensaat: (w) => {
+    const z = niveauketen((c) => {
+      c.proces.rho = w.rhoP;
+      c.instelling.rho = w.rhoP;
+      Object.assign(c.transmitter, MODEL.dpBereik(c.vat, c.instelling));
+      c.impuls.condensaat = w.hc;
+    });
+    return z.h_proces - z.h_ind;
+  }
+};
+
+test('Niveau dP: A heeft 4 opgavetypes (met NAMUR), B 8; geen Pt100-types', () => {
+  assert.deepEqual([...OPGAVEN.typesVoor('A', 'dp')], ['namur', 'dp_mbar', 'dp_mA', 'mA_h']);
+  assert.equal(OPGAVEN.typesVoor('B', 'dp').length, 8);
+  for (const type of OPGAVEN.typesVoor('B', 'dp')) assert.notEqual(OPGAVEN.TYPES[type].meting, 'pt100', type);
+});
+
+for (const type of Object.keys(ONAFHANKELIJK_DP)) {
+  test(`${type}: antwoord volgt MODEL, uitwerking binnen de tolerantie`, () => {
+    const rnd = rng(type.length * 104729);
+    for (let i = 0; i < 200; i++) {
+      const o = OPGAVEN.maak(type, rnd);
+      dichtbij(o.antwoord, ONAFHANKELIJK_DP[type](o.waarden), 1e-6, `${type} #${i} antwoord tegen MODEL`);
+      dichtbij(o.uitkomst, o.antwoord, o.tolerantie, `${type} #${i} uitwerking tegen antwoord`);
+    }
+  });
+}

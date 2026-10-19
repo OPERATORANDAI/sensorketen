@@ -1,6 +1,6 @@
 # Wetten
 
-Index van de natuurkundige en elektrotechnische wetten per schakel in de keten. Voorbeeldmeting: TT-201, Pt100, bereik 0–150 °C.
+Index van de natuurkundige en elektrotechnische wetten per schakel in de keten. Voorbeeldmetingen: TT-201, Pt100, bereik 0–150 °C (hieronder), en LT-101, niveau met drukverschil (laatste sectie).
 
 | Schakel | Wet | Formule |
 |---|---|---|
@@ -67,30 +67,40 @@ Index van de natuurkundige en elektrotechnische wetten per schakel in de keten. 
 | Kaart defect | ruwe waarde 32767, status slecht |
 | Vocht in de aansluitkop met het weer | R_lek(t) = R_lek · (1 + 0,5 · sin(2π t / 120 s)) |
 
-## Niveau met dP (LT-101, rekenkern)
+## Niveau met dP (LT-101)
 
-Tweede voorbeeldmeting, nog alleen in `MODEL` (geen schermtekst): niveau in een vat met een drukverschiltransmitter. Schakels vóór de transmitter: vat → impulsleidingen + ventielblok → meetcel. Vanaf de transmitter is de keten gelijk aan die van TT-201. g = 9,81 m/s², 1 mbar = 100 Pa.
+Tweede voorbeeldmeting (lesboek deel B, hoofdstuk 9 t/m 13): niveau in een vat met water, bereik 0–4 m, gemeten met een drukverschiltransmitter. Schakels vóór de transmitter: vat → impulsleidingen + 3-ventielblok → meetcel. Vanaf de transmitter is de keten gelijk aan die van TT-201. g = 9,81 m/s², 1 mbar = 100 Pa.
 
 | Schakel | Wet | Formule |
 |---|---|---|
-| Vat | Hydrostatische druk | p = ρ · g · h<br>Droge poot: dP = ρ · g · h<br>Natte poot: dP = ρ · g · h − ρref · g · H (H = afstand tussen de aftakkingen) |
-| Meetcel | Capaciteit van een condensator | C = ε · A / d; membraan buigt x: CHP = ε·A/(d + x), CLP = ε·A/(d − x)<br>(CLP − CHP) / (CLP + CHP) = x / d ~ dP |
-| Transmitter | Lineaire schaling (geen worteltrekking) | I = 4 + 16 · (dP − LRV) / (URV − LRV) [mA]<br>Natte poot: LRV negatief (elevatie) |
-| AI-bouwsteen | Dichtheidsfout | hind = h · ρecht / ρingesteld |
+| Vat | Hydrostatische druk | p = ρ · g · h (h = niveau boven de HP-aftakking)<br>Droge poot: dP = ρ · g · h<br>Natte poot: dP = ρ · g · h − ρref · g · H (H = afstand tussen de aftakkingen)<br>LT-101, water, 2 m: dP = 196,2 mbar<br>Dichtheidsfout: haangewezen = h · ρecht / ρingesteld |
+| Impulsleidingen + 3-ventielblok | Hydrostatische druk in de leidingen | Druk aan de cel = druk in het vat + vloeistofkolom in de leiding<br>Droge poot: pLP = pdamp; natte poot: pLP = pdamp + ρref · g · H<br>Condensaat in de droge poot: dP = ρ · g · h − ρc · g · hc (te laag)<br>Gasbel in de HP-leiding: dP = ρ · g · (h − L) (te laag)<br>Egalisatieklep open: pHP = pLP → dP = 0<br>Verstopte leiding: de druk achter de prop blijft staan |
+| Meetcel | Capaciteit van een condensator | C = ε · A / d, ε = ε0 · εr (ε0 = 8,854·10⁻¹² F/m)<br>Membraan buigt x naar LP: CHP = ε·A/(d + x), CLP = ε·A/(d − x)<br>(CLP − CHP) / (CLP + CHP) = x / d, evenredig met dP<br>Piëzoresistief: brug van Wheatstone |
+| Transmitter (dP) | Lineaire schaling (geen worteltrekking) | I = 4 + 16 · (dP − LRV) / (URV − LRV) [mA]<br>LRV = ρingesteld · g · hmin − ρref · g · H, URV = ρingesteld · g · hmax − ρref · g · H (droge poot: zonder ρref-term)<br>Droge poot 0–4 m water: LRV = 0, URV = 392,4 mbar<br>Natte poot H = 3 m water: LRV = −294,3 mbar (elevatie), URV = 0<br>NAMUR NE 43: begrenzing 3,8 en 20,5 mA; storing ≤ 3,6 of ≥ 21 mA |
 
-| Storing | Effect in de rekenkern |
+| Storing | Effect |
 |---|---|
+| Dichtheid anders dan ingesteld | haangewezen = h · ρecht / ρingesteld (900 i.p.v. 1000 → 10 % te laag), status goed |
 | HP-leiding verstopt | druk aan HP-kant bevriest → dP bevriest op de waarde van dat moment |
 | LP-leiding verstopt | druk aan LP-kant bevriest → niveau wordt gevolgd, maar een drukverandering in het vat lijkt niveau |
-| Impulsleiding lekt | druk aan die kant zakt met een vaste snelheid (niet onder atmosfeer) → dP drijft weg |
-| Droge poot loopt vol condensaat | extra kolom ρcond · g · hcond aan LP (hcond ≤ H) → te laag |
-| Natte poot loopt leeg | referentiekolom kleiner → te hoog |
-| Gas in HP-leiding | ontbrekende vloeistofkolom ρ · g · Lgas → te laag |
-| Dichtheid anders dan ingesteld | hind = h · ρecht / ρingesteld |
-| Egalisatieklep open | dP = 0 (droge poot: 4 mA, leeg; natte poot: 20 mA, vol) |
+| Impulsleiding lekt | druk aan die kant zakt met een vaste snelheid (niet onder atmosfeer) → HP: te laag, natte poot: te hoog |
+| Droge poot loopt vol condensaat | extra kolom ρc · g · hc aan LP (hc ≤ H) → te laag |
+| Natte poot loopt leeg | referentiekolom korter → te hoog |
+| Gas in HP-leiding | ontbrekende vloeistofkolom ρ · g · L → te laag |
+| Egalisatieklep open | dP = 0. Droge poot: 4 mA, het vat lijkt leeg. Natte poot: dP = 0 = URV → 20 mA → PV 100 %, status goed: een leeg vat lijkt vol (gevaarlijk) |
+| Meetcel defect | sensorfout → storingsstroom 3,6 of 22 mA, status slecht |
+| Bereik meetcel te klein | membraan tegen de steun → meting blijft hangen op het celbereik |
+| Nulpunt meetcel verschoven | hele meting een vast aantal mbar verschoven; bij open egalisatieklep ≠ 0 mbar |
+| Bereik transmitter anders dan in het DCS | Tx 0–5 m, DCS 0–4 m: PV = 0,8 · h |
+| Elevatie niet ingesteld (natte poot) | LRV = 0 i.p.v. −ρref · g · H → altijd ≤ 4 mA, begrensd op 3,8 mA: het vat lijkt leeg |
+| Vaste stroom na lustest | meting beweegt niet meer |
+
+Bediening 3-ventielblok: in bedrijf nemen = egalisatie open, HP open, egalisatie dicht, LP open; uit bedrijf in omgekeerde volgorde. Nooit de egalisatieklep openen terwijl HP en LP allebei open staan (natte poot spoelt leeg).
 
 Rekenvoorbeelden:
 
 - Droge poot, 2 m water: dP = 1000 · 9,81 · 2 = 19 620 Pa = 196,2 mbar; bereik 0–392,4 mbar (0–4 m) → I = 12 mA.
-- Natte poot, H = 3 m water: LRV = −294,3 mbar; leeg → −294,3 mbar = 4 mA; vol → 0 mbar = 20 mA.
+- Natte poot, H = 3 m water: LRV = −294,3 mbar; leeg → −294,3 mbar = 4 mA; halfvol → −147,2 mbar = 12 mA; vol → 0 mbar = 20 mA.
 - Dichtheid 900 kg/m³, ingesteld 1000: 2 m wordt 1,8 m aangewezen (10 % te laag).
+- Condensaat 0,5 m water in de droge poot bij 2 m: dP = 196,2 − 49,05 ≈ 147,2 mbar → 1,5 m aangewezen.
+- Meetcel LT-101: A = 2 cm², d = 0,2 mm, εr = 2,7 → C ≈ 23,9 pF in rust; bij 196,2 mbar CLP ≈ 25,1 pF, CHP ≈ 22,8 pF.

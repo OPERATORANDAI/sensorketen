@@ -1,6 +1,6 @@
 # Sensorketen
 
-Trainingsmodule over de meetketen van een temperatuurmeting: van de Pt100 in het veld tot de faceplate op het operatorscherm.
+Trainingsmodule over de meetketen van een procesmeting: van de sensor in het veld tot de faceplate op het operatorscherm. Twee voorbeeldmetingen: een temperatuurmeting met een Pt100 (TT-201) en een niveaumeting met drukverschil (LT-101).
 
 ## Wat het is
 
@@ -14,16 +14,27 @@ De module is bedoeld voor procesoperators in opleiding op VaPro A- en B-niveau. 
 6. AI-bouwsteen in het DCS
 7. faceplate
 
+De tweede meting is LT-101: het niveau in een vat met water (0 tot 4 m), gemeten met een dP-transmitter, met een droge of een natte poot. Vóór de transmitter heeft die keten eigen schakels:
+
+1. vat (hydrostatische druk)
+2. impulsleidingen met 3-ventielblok
+3. meetcel (capacitief)
+4. transmitter (mbar naar mA)
+
+Vanaf de transmitter is de keten gelijk aan die van TT-201: lus, AI-kaart, AI-bouwsteen en faceplate.
+
 Per schakel leer je wat hij doet, welke wet erachter zit, wat er in bedrijf misgaat en hoe je dat herkent. Als referentiesysteem dient Siemens SIMATIC PCS 7. De module gebruikt alleen generieke ISA-tags, zoals `TT-201` en `LT-101`, en hoort niet bij een bestaande installatie.
 
 Alles zit in één bestand, `index.html`, zonder externe bronnen. Het werkt offline.
 
 ## De vijf tabbladen
 
-- **Schema**: de keten van links naar rechts (veld, kast, DCS). Klik op een schakel voor wat hij doet, de wet erachter en de storingen.
-- **Simulator**: stel de procestemperatuur in, kies een profiel, zet storingen aan en volg de waarden langs de keten. Een meetpunt kleurt als het afwijkt van een gezonde keten. Met een generieke faceplate, trend, alarmlijst en een oefenstand met een verborgen storing.
-- **Lesboek**: negen hoofdstukken (de keten, zeven schakels, storingzoeken), elk met dezelfde opbouw: wat het doet, de wet, een rekenvoorbeeld met TT-201, de praktijk, en een knop die de simulator opent met de storing al ingesteld.
-- **Oefenen**: rekenopgaven met willekeurige getallen op niveau A of B, scenariovragen en storingzoeken. Na elk antwoord de uitwerking met de wet en een link naar het lesboek. De score wordt in de browser bewaard.
+Bovenaan kies je de meting (TT-201 of LT-101) en bij LT-101 de poot (droog of nat). Die keuze geldt voor Schema, Simulator en Oefenen.
+
+- **Schema**: de keten van links naar rechts (veld, kast, DCS). Klik op een schakel voor wat hij doet, de wet erachter en de storingen. Bij LT-101 tekent het schema het vat met de HP- en LP-aftakking en de droge of natte poot.
+- **Simulator**: stel de procestemperatuur of het niveau in, kies een profiel, zet storingen aan en volg de waarden langs de keten. Een meetpunt kleurt als het afwijkt van een gezonde keten. Met een generieke faceplate, trend, alarmlijst en een oefenstand met een verborgen storing.
+- **Lesboek**: deel A over TT-201 (hoofdstuk 0 tot en met 8: de keten, zeven schakels, storingzoeken) en deel B over LT-101 (hoofdstuk 9 tot en met 13: vat, impulsleidingen en ventielblok, meetcel, dP-transmitter, storingzoeken). Elk hoofdstuk heeft dezelfde opbouw: wat het doet, de wet, een rekenvoorbeeld met TT-201 of LT-101, de praktijk, en een knop die de simulator opent met de storing al ingesteld.
+- **Oefenen**: rekenopgaven met willekeurige getallen op niveau A of B, voor de gekozen meting, scenariovragen en storingzoeken. Na elk antwoord de uitwerking met de wet en een link naar het lesboek. De score wordt in de browser bewaard.
 - **Vraagbaak**: stel een vraag; de vraagbaak zoekt in het lesboek. Draait Ollama op je computer, dan schrijft een taalmodel een antwoord met bronnummers.
 
 ## Openen

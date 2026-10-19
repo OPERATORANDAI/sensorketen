@@ -120,10 +120,28 @@ test('Egalisatieklep open: dP = 0, droge poot 4 mA en PV 0', () => {
   assert.equal(eind.dP_m, 0);
   dichtbij(eind.I, 4, 1e-9, 'stroom');
   dichtbij(eind.PV, 0, 1e-9, 'PV');
-  // Natte poot: dP = 0 ligt aan de bovenkant van het bereik, dus het vat lijkt vol.
-  const nat = nattePootConfig();
-  nat.ventielblok.egalisatie = true;
-  dichtbij(draai(nat).I, 20, 1e-9, 'natte poot');
+});
+
+test('Egalisatieklep open bij natte poot: dP 0 = URV → 20 mA → PV 100 %, leeg vat lijkt vol', () => {
+  const cfg = nattePootConfig();
+  cfg.proces.h = 0;
+  cfg.ventielblok.egalisatie = true;
+  const eind = draai(cfg);
+  assert.equal(eind.dP, 0);
+  dichtbij(cfg.transmitter.URV, 0, 1e-9, 'URV');
+  dichtbij(eind.I, 20, 1e-9, 'stroom');
+  dichtbij(eind.PV, 100, 1e-9, 'PV %');
+  assert.equal(eind.status, 'goed');
+  dichtbij(eind.dP_vat, -294.3, 1e-9, 'het vat zelf is leeg');
+});
+
+test('dP_vat: wat het vat aanbiedt, vóór de impulsleidingen', () => {
+  const cfg = niveauConfig();
+  cfg.impuls.gasbel = 0.5;
+  cfg.impuls.hpVerstopt = true;
+  dichtbij(draai(cfg).dP_vat, 196.2, 1e-9, 'gezond vat');
+  cfg.proces.rho = 900;
+  dichtbij(draai(cfg).dP_vat, MODEL.kolom(900, 2), 1e-9, 'andere dichtheid');
 });
 
 test('HP-leiding verstopt: dP bevriest op de waarde van dat moment', () => {
@@ -251,4 +269,14 @@ test('Pt100-keten ongewijzigd: geen niveauvelden in de toestand', () => {
   assert.ok(Number.isFinite(eind.T_sensor));
   assert.equal(eind.dP, undefined);
   assert.equal(eind.lekVerlies, undefined);
+});
+
+test('Meetcel met verschoven nulpunt: C en dP_m schuiven mee, ook bij open egalisatieklep', () => {
+  const cfg = niveauConfig();
+  cfg.meetcel.nulpunt = 15;
+  const eind = draai(cfg);
+  dichtbij(eind.dP_m, 196.2 + 15, 1e-9, 'dP gemeten');
+  assert.ok(eind.C_LP > MODEL.meetcel(196.2, MODEL.standaardConfigNiveau().meetcel).C_LP, 'C_LP groter');
+  cfg.ventielblok.egalisatie = true;
+  dichtbij(draai(cfg).dP_m, 15, 1e-9, 'nulpuntcontrole');
 });
