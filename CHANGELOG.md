@@ -2,6 +2,16 @@
 
 Alle noemenswaardige wijzigingen in dit project.
 
+## [0.0.4] - 2026-10-19
+
+### Gewijzigd
+
+- Lus, storing aardfout: in twee stappen (één aardfout bij zwevende voeding meestal onzichtbaar; tweede aardpunt geeft parallel stroompad).
+- Lus, watGaatMis: verschil tussen draadbreuk vóór de transmitter (storingsstroom, upscale of downscale) en in de lus (altijd 0 mA).
+- Lus, storing draadbreuk: 0 mA ongeacht de upscale/downscale-instelling.
+- Lus, formule: stroomwet van Kirchhoff voor het parallelle stroompad toegevoegd.
+- `docs/wetten.md`: stroomwet van Kirchhoff en tabel draadbreuk vóór of in de lus.
+
 ## [0.0.3] - 2026-10-19
 
 ### Gewijzigd

@@ -10,6 +10,14 @@ Index van de natuurkundige en elektrotechnische wetten per schakel in de keten. 
 | Bedrading | Parallelschakeling (lekweerstand door vocht) | 1/Rgemeten = 1/RPt100 + 1/Rlek → meting te laag |
 | Transmitter | Wet van Ohm, brug van Wheatstone (principe), lineaire schaling | R = U / I<br>I = 4 + 16 · (T − Tmin) / (Tmax − Tmin) [mA] |
 | Lus | Spanningswet van Kirchhoff | Uvoeding = Utx + I · Rlus<br>Voorwaarde bij 22 mA: Uvoeding ≥ Utx,min + I · Rlus |
+| Lus | Stroomwet van Kirchhoff (tweede aardpunt) | Itx = Ikaart + Iaarde → kaart meet niet meer de hele stroom |
+
+### Draadbreuk: vóór of in de lus
+
+| Plaats van de breuk | Stroom | Afhankelijk van instelling transmitter? |
+|---|---|---|
+| Vóór de transmitter (sensorbedrading) | Storingsstroom: upscale > 21 mA of downscale < 3,6 mA | Ja |
+| In de lus (transmitter–kast) | Altijd 0 mA | Nee |
 | AI-kaart | Wet van Ohm (shunt), NAMUR NE 43 | U = I · Rshunt<br>3,8–20,5 mA geldig; < 3,6 of > 21 mA storing; 0 mA draadbreuk |
 | AI-bouwsteen | Lineaire schaling, grenzen met hysterese | PV = PVmin + (I − 4) / 16 · (PVmax − PVmin)<br>H: komt bij PV ≥ H, gaat bij PV < H − hysterese |
 | Faceplate | Geen natuurwet; weergave-afspraak | % = (PV − PVmin) / (PVmax − PVmin) · 100 |
