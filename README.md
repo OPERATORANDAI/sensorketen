@@ -31,7 +31,15 @@ Alle tekst, code en opbouw in deze repository is nieuw geschreven voor dit proje
 
 ## Status
 
-**In opbouw (v0.0.2).** Het tabblad Schema werkt: een klikbaar schema van de keten met inhoud per schakel voor de Pt100 (TT-201). Simulator, Lesboek en Oefenen zijn nog leeg.
+**In opbouw (v0.2.0).** Het tabblad Schema werkt: een klikbaar schema van de keten met inhoud per schakel voor de Pt100 (TT-201). De rekenkern van de simulator (`MODEL`) staat er, met tests; de bediening van de simulator volgt. Lesboek en Oefenen zijn nog leeg.
+
+## Tests
+
+De rekenkern wordt getest met Node.js (versie 18 of nieuwer), zonder extra pakketten:
+
+```
+node --test tests/model.test.js
+```
 
 ## Documentatie
 

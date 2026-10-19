@@ -50,3 +50,15 @@ Index van de natuurkundige en elektrotechnische wetten per schakel in de keten. 
 - Lus: 24 V, Utx,min = 12 V → Rlus,max = (24 − 12) / 0,022 ≈ 545 Ω; met Rshunt = 250 Ω blijft ca. 295 Ω over voor kabel en barrière.
 - AI-kaart: Rshunt = 250 Ω → 4 mA = 1 V, 20 mA = 5 V; 12 mA → ruw = 13824.
 - AI-kaart (S7): ruw 32511 ≈ 22,81 mA; ruw −4864 ≈ 1,185 mA.
+
+## Getallen in de rekenkern (MODEL)
+
+| Grootheid | Waarde |
+|---|---|
+| Verzadiging transmitter | 3,8 mA en 20,5 mA |
+| Burnout transmitter | downscale 3,6 mA, upscale 22 mA |
+| Diagnose AI-kaart (status slecht) | I ≤ 3,6 mA of I ≥ 21 mA |
+| Kortsluiting lus (begrenzing kaart) | 25 mA |
+| Ruwe waarde S7 | 0..27648 nominaal, begrensd op −4864..32511 |
+| Sensorfout transmitter | berekende temperatuur buiten −200..850 °C (IEC 60751) |
+| Huls | eerste orde met τ_huls; stationair T_sensor = T_proces − k · (T_proces − T_omg) |

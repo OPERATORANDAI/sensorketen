@@ -196,6 +196,230 @@ main { padding: var(--ruimte); }
 <nav class="tabs" id="tabs" role="tablist"></nav>
 <main id="panelen"></main>
 
+<script id="model">
+'use strict';
+
+/* ---------- MODEL: rekenkern van de meetketen ----------
+   Pure functies, geen DOM. tests/model.test.js laadt dit blok in node.
+   Eenheden: temperatuur °C, weerstand Ω, stroom mA, spanning V, tijd s. */
+
+const MODEL = (() => {
+  // IEC 60751, Callendar-Van Dusen
+  const A = 3.9083e-3;
+  const B = -5.775e-7;
+  const C = -4.183e-12;
+  const R0 = { pt100: 100, pt1000: 1000 };
+  const T_SENSOR_MIN = -200;
+  const T_SENSOR_MAX = 850;
+
+  // NAMUR NE 43
+  const I_VERZADIGING_MIN = 3.8;
+  const I_VERZADIGING_MAX = 20.5;
+  const I_BURNOUT_LAAG = 3.6;
+  const I_BURNOUT_HOOG = 22;
+  const I_STORING_LAAG = 3.6;
+  const I_STORING_HOOG = 21;
+  const I_KORTSLUITING = 25;
+
+  // Ruwe waarde S7 (4–20 mA)
+  const RUW_NOMINAAL = 27648;
+  const RUW_MIN = -4864;
+  const RUW_MAX = 32511;
+
+  function begrens(x, min, max) {
+    return Math.min(Math.max(x, min), max);
+  }
+
+  /* 1. Huls: eerste orde naar de procestemperatuur, met stationaire hulsfout k. */
+  function huls(T_sensor, proces, h, dt) {
+    const doel = proces.T - h.k * (proces.T - proces.T_omg);
+    if (!(h.tau > 0)) return doel;
+    return T_sensor + (doel - T_sensor) * (1 - Math.exp(-dt / h.tau));
+  }
+
+  /* 2. Pt100: Callendar-Van Dusen, lek parallel, breuk en kortsluiting. */
+  function cvd(T, r0 = R0.pt100) {
+    const basis = 1 + A * T + B * T * T;
+    return r0 * (T < 0 ? basis + C * (T - 100) * T ** 3 : basis);
+  }
+
+  // Inverse CVD: vanaf R0 exact met de wortelformule, eronder met Newton (term met C).
+  function cvdInvers(R, r0 = R0.pt100) {
+    if (!Number.isFinite(R)) return NaN;
+    const x = R / r0;
+    if (x >= 1) return (-A + Math.sqrt(A * A - 4 * B * (1 - x))) / (2 * B);
+    let T = (x - 1) / A;
+    for (let i = 0; i < 50; i++) {
+      const f = cvd(T, r0) / r0 - x;
+      const df = A + 2 * B * T + C * (4 * T ** 3 - 300 * T ** 2);
+      const stap = f / df;
+      T -= stap;
+      if (Math.abs(stap) < 1e-10) break;
+    }
+    return T;
+  }
+
+  function sensor(T, s) {
+    if (s.breuk) return Infinity;
+    if (s.kortsluiting) return 0.01;
+    const R = cvd(T, R0[s.type]);
+    return Number.isFinite(s.R_lek) ? 1 / (1 / R + 1 / s.R_lek) : R;
+  }
+
+  /* 3. Bedrading: a = meetader, b = tweede ader (bij 3-draads de compensatieader). */
+  function bedrading(R, b) {
+    if (b.breuk) return Infinity;
+    const Ra = b.Ra + (b.klem.ader === 'a' ? b.klem.R : 0);
+    const Rb = b.Rb + (b.klem.ader === 'b' ? b.klem.R : 0);
+    if (b.schakeling === 2) return R + Ra + Rb;
+    if (b.schakeling === 3) return R + Ra - Rb;
+    return R;
+  }
+
+  /* 4. Transmitter: inverse CVD met het ingestelde sensortype, schalen naar 4–20 mA. */
+  function transmitter(R_m, tx) {
+    const T_m = cvdInvers(R_m, R0[tx.sensortype]);
+    const sensorfout = !(T_m >= T_SENSOR_MIN && T_m <= T_SENSOR_MAX);
+    let I;
+    if (tx.vasteStroom !== null) I = tx.vasteStroom;
+    else if (sensorfout) I = tx.burnout === 'upscale' ? I_BURNOUT_HOOG : I_BURNOUT_LAAG;
+    else I = begrens(4 + 16 * (T_m - tx.Tmin) / (tx.Tmax - tx.Tmin), I_VERZADIGING_MIN, I_VERZADIGING_MAX);
+    return { T_m: sensorfout ? NaN : T_m, sensorfout, I };
+  }
+
+  /* 5. Lus: spanningswet van Kirchhoff begrenst de stroom; breuk, kortsluiting, aardpunten.
+     rnd is een getal in [0, 1) dat de aanroeper levert, zodat de functie puur blijft. */
+  function lus(I_tx, l, rnd) {
+    const R_lus = l.R_kabel + l.R_shunt;
+    const I_haalbaar = (l.U_voed - l.U_tx_min) / R_lus * 1000;
+    const aardfoutmelding = l.aardpunten >= 1;
+    if (l.breuk) return { I: 0, R_lus, I_haalbaar, aardfoutmelding };
+    if (l.kortsluiting) return { I: I_KORTSLUITING, R_lus, I_haalbaar, aardfoutmelding };
+    let I = Math.min(I_tx, I_haalbaar);
+    // Eén aardpunt bij een zwevende voeding: geen gesloten kring, alleen een melding.
+    if (l.aardpunten >= 2) I += l.aardOffset + l.aardRuis * (2 * rnd - 1);
+    return { I: Math.max(I, 0), R_lus, I_haalbaar, aardfoutmelding };
+  }
+
+  /* 6. AI-kaart: ADC naar ruwe waarde, diagnose volgens NE 43. */
+  function aiKaart(I, k) {
+    const fractie = k.bereik === '0-20' ? I / 20 : (I - 4) / 16;
+    const ruw = begrens(Math.round(fractie * RUW_NOMINAAL), RUW_MIN, RUW_MAX);
+    const slecht = k.diagnose && (I <= I_STORING_LAAG || I >= I_STORING_HOOG);
+    return { ruw, status: slecht ? 'slecht' : 'goed' };
+  }
+
+  /* 7. Bouwsteen: schalen, filteren, alarmen met hysterese, gedrag bij slechte status. */
+  function schaal(ruw, bs) {
+    return bs.PVmin + ruw / RUW_NOMINAAL * (bs.PVmax - bs.PVmin);
+  }
+
+  function filter(vorige, nieuw, tau, dt) {
+    if (!(tau > 0) || !Number.isFinite(vorige)) return nieuw;
+    return vorige + (nieuw - vorige) * (1 - Math.exp(-dt / tau));
+  }
+
+  // Hoog: komt bij PV ≥ grens, gaat weg bij PV < grens − hysterese. Laag gespiegeld.
+  function alarmen(PV, vorige, g) {
+    const hoog = (actief, grens) => (actief ? PV >= grens - g.hysterese : PV >= grens);
+    const laag = (actief, grens) => (actief ? PV <= grens + g.hysterese : PV <= grens);
+    return {
+      HH: hoog(vorige.HH, g.HH),
+      H: hoog(vorige.H, g.H),
+      L: laag(vorige.L, g.L),
+      LL: laag(vorige.LL, g.LL)
+    };
+  }
+
+  /* 8. Faceplate-vlaggen (simulatie, onderdrukking) werken in op de bouwsteen. */
+  function bouwsteen(kaart, vorige, bs, fp, dt) {
+    let status = kaart.status;
+    let PV_f = vorige.PV_f;
+    let laatsteGoed = vorige.laatsteGoed;
+    let PV;
+    if (status === 'goed') {
+      PV_f = filter(vorige.PV_f, schaal(kaart.ruw, bs), bs.tau_f, dt);
+      laatsteGoed = PV_f;
+      PV = PV_f;
+    } else {
+      PV = bs.bijSlecht === 'vervang' ? bs.vervangwaarde : laatsteGoed;
+    }
+    if (fp.simulatie) {
+      PV = fp.simWaarde;
+      status = 'simulatie';
+    }
+    const actief = alarmen(PV, vorige.alarmen, bs.grenzen);
+    const gemeld = {};
+    for (const naam of Object.keys(actief)) gemeld[naam] = actief[naam] && !fp.onderdrukt;
+    return { PV, status, PV_f, laatsteGoed, alarmen: actief, gemeld };
+  }
+
+  /* Eén tijdstap door de hele keten. */
+  function stap(vorige, cfg, dt, rnd = 0.5) {
+    const T_sensor = huls(vorige.T_sensor, cfg.proces, cfg.huls, dt);
+    const R = sensor(T_sensor, cfg.sensor);
+    const R_m = bedrading(R, cfg.bedrading);
+    const tx = transmitter(R_m, cfg.transmitter);
+    const l = lus(tx.I, cfg.lus, rnd);
+    const kaart = aiKaart(l.I, cfg.kaart);
+    const bs = bouwsteen(kaart, vorige, cfg.bouwsteen, cfg.faceplate, dt);
+    return {
+      t: vorige.t + dt,
+      T_proces: cfg.proces.T,
+      T_sensor,
+      R,
+      R_m,
+      T_m: tx.T_m,
+      sensorfout: tx.sensorfout,
+      I_tx: tx.I,
+      I: l.I,
+      R_lus: l.R_lus,
+      I_haalbaar: l.I_haalbaar,
+      aardfoutmelding: l.aardfoutmelding,
+      ruw: kaart.ruw,
+      ...bs
+    };
+  }
+
+  function begintoestand(cfg) {
+    return {
+      t: 0,
+      T_sensor: cfg.proces.T,
+      PV_f: NaN,
+      laatsteGoed: NaN,
+      alarmen: { HH: false, H: false, L: false, LL: false }
+    };
+  }
+
+  // Voorbeeld TT-201: Pt100, 3-draads, bereik 0–150 °C.
+  function standaardConfig() {
+    return {
+      proces: { T: 75, T_omg: 20 },
+      huls: { tau: 20, k: 0.002 },
+      sensor: { type: 'pt100', R_lek: Infinity, breuk: false, kortsluiting: false },
+      bedrading: { schakeling: 3, Ra: 0.5, Rb: 0.5, klem: { ader: null, R: 0 }, breuk: false },
+      transmitter: { sensortype: 'pt100', Tmin: 0, Tmax: 150, burnout: 'downscale', vasteStroom: null },
+      lus: {
+        U_voed: 24, U_tx_min: 12, R_kabel: 50, R_shunt: 250,
+        breuk: false, kortsluiting: false, aardpunten: 0, aardOffset: -0.8, aardRuis: 0.3
+      },
+      kaart: { bereik: '4-20', diagnose: true },
+      bouwsteen: {
+        PVmin: 0, PVmax: 150, tau_f: 2, bijSlecht: 'vasthouden', vervangwaarde: 0,
+        grenzen: { HH: 130, H: 120, L: 20, LL: 10, hysterese: 2 }
+      },
+      faceplate: { simulatie: false, simWaarde: 0, onderdrukt: false }
+    };
+  }
+
+  return Object.freeze({
+    cvd, cvdInvers, huls, sensor, bedrading, transmitter, lus, aiKaart,
+    schaal, filter, alarmen, bouwsteen, stap, begintoestand, standaardConfig,
+    RUW_NOMINAAL, RUW_MIN, RUW_MAX
+  });
+})();
+</script>
+
 <script>
 'use strict';
 

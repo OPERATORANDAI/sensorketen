@@ -17,3 +17,4 @@ Deze regels gelden in elke sessie, zonder uitzondering.
 ## Werkwijze
 
 - Tijdelijke bestanden (testkopieën, screenshots, controlescripts) alleen in de eigen kladmap van de sessie, nooit in de repository.
+- Na elke wijziging aan het blok `MODEL` in `index.html`: draai `node --test tests/model.test.js` en commit alleen als alles slaagt.

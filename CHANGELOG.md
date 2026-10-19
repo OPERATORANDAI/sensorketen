@@ -2,7 +2,12 @@
 
 Alle noemenswaardige wijzigingen in dit project.
 
-## [Onuitgebracht]
+## [0.2.0] - 2026-10-19
+
+### Toegevoegd
+
+- Rekenkern `MODEL` in een eigen scriptblok (`<script id="model">`): pure functies per schakel (huls, Pt100, bedrading, transmitter, lus, AI-kaart, bouwsteen, faceplate-vlaggen) en `stap()` voor één tijdstap door de hele keten.
+- `tests/model.test.js`: 22 tests met `node --test`; het MODEL-blok wordt rechtstreeks uit `index.html` geladen.
 
 ### Gewijzigd
 
