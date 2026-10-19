@@ -2,6 +2,16 @@
 
 Alle noemenswaardige wijzigingen in dit project.
 
+## [0.1.0] - 2026-10-19
+
+Schema inhoudelijk compleet voor de Pt100.
+
+### Gewijzigd
+
+- Sensor, storing slecht contact met de beschermhuls: gekoppeld aan responstijd (eerste orde, verwijzing naar het filter in de AI-bouwsteen) en warmtegeleiding (Fourier), met vuistregel insteekdiepte ≥ ca. 10 × hulsdiameter.
+- Sensor, formule en uitleg: responstijd, Fourier en vuistregel insteekdiepte toegevoegd.
+- `docs/wetten.md`: responstijd, warmtegeleiding en rekenvoorbeeld insteekdiepte.
+
 ## [0.0.6] - 2026-10-19
 
 ### Toegevoegd

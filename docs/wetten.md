@@ -7,6 +7,8 @@ Index van de natuurkundige en elektrotechnische wetten per schakel in de keten. 
 | Sensor (Pt100) | Callendar-Van Dusen (IEC 60751) | T ≥ 0 °C: R = R0 · (1 + A·T + B·T²)<br>T < 0 °C: R = R0 · (1 + A·T + B·T² + C·(T − 100)·T³)<br>R0 = 100 Ω, A = 3,9083·10⁻³, B = −5,775·10⁻⁷, C = −4,183·10⁻¹² |
 | Sensor (Pt100) | Eigen opwarming (Joule) | P = I² · R |
 | Sensor (Pt100) | Parallelschakeling (vocht in het element) | 1/Rgemeten = 1/RPt100 + 1/Rlek → meting te laag |
+| Sensor (Pt100) | Responstijd sensor + huls (eerste orde; zelfde wet als het filter in de AI-bouwsteen) | y(t) = 1 − e^(−t/τ); na τ 63 % van een sprong |
+| Sensor (Pt100) | Warmtegeleiding langs de huls (Fourier) | q = −λ · dT/dx; te kleine insteekdiepte → te laag bij heet proces<br>Vuistregel: insteekdiepte L ≥ ca. 10 · dhuls |
 | Bedrading | Wet van Ohm | U = I · R<br>2-draads: Rgemeten = RPt100 + 2 · Rdraad<br>Fout ≈ 2 · Rdraad / 0,385 Ω/°C (gemiddelde over 0–100 °C)<br>1 Ω totaal (heen + terug) ≈ 2,6 °C te hoog; 1 Ω per ader ≈ 5,2 °C te hoog<br>3-draads: gecompenseerd bij gelijke aders; 4-draads: valt weg |
 | Bedrading | Parallelschakeling (lekweerstand door vocht) | 1/Rgemeten = 1/RPt100 + 1/Rlek → meting te laag |
 | Transmitter | Wet van Ohm, brug van Wheatstone (principe), lineaire schaling | R = U / I<br>I = 4 + 16 · (T − Tmin) / (Tmax − Tmin) [mA] |
@@ -37,6 +39,7 @@ Index van de natuurkundige en elektrotechnische wetten per schakel in de keten. 
 
 ## Rekenvoorbeelden
 
+- Insteekdiepte: huls met diameter 12 mm → minstens ca. 120 mm in het proces.
 - Bedrading 2-draads: 1 Ω per ader = 2 Ω totaal → 2 / 0,385 ≈ 5,2 °C te hoog.
 - Lekweerstand 100 kΩ bij 100 °C: 138,51 Ω wordt 138,31 Ω → ca. 0,5 °C te laag.
 - Transmitter TT-201, 0–150 °C: T = 75 °C → I = 4 + 16 · 75/150 = 12 mA.
