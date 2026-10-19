@@ -2,6 +2,19 @@
 
 Alle noemenswaardige wijzigingen in dit project. De stappen van de ontwikkeling (v0.0.1 tot en met v0.6.1) staan in de git-geschiedenis.
 
+## [1.1.0] - 2026-10-19
+
+Niveaumeting met drukverschil (LT-101) compleet.
+
+### Toegevoegd
+
+- **3-ventielblok in de simulator**: tekening van het vat met het niveau van nu, impulsleidingen, poot, kleppen en meetcel. HP-blokklep, LP-blokklep en egalisatieklep zijn klikbaar (ook als knoppen). Het model volgt de klepstanden: een kant van de cel achter een dichte blokklep houdt zijn druk vast, egalisatie open geeft dP = 0, en egalisatie open terwijl HP en LP open staan spoelt een natte poot leeg (een droge poot loopt vol product), blijvend tot "natte poot vullen" of "LP-leiding aftappen". "HP-leiding ontluchten" verhelpt een gasbel.
+- **Oefening in bedrijf nemen en uit bedrijf nemen**: de volgorde wordt gecontroleerd (`MODEL.ventielVolgorde`), met uitleg bij een fout: volle druk aan één kant van de cel, product door het blok (poot spoelt leeg), of een andere stap dan verwacht. Ook te starten vanuit hoofdstuk 10.
+- **Simulator LT-101**: profielen vullen en legen (vanaf het niveau van nu, met instelbare snelheid), schuif voor de druk in het vat, keuze van de poot. Elke niveaustoring heeft een eigen toonscenario (o.a. "vullen" bij een verstopte HP-leiding, "drukvat" bij een verstopte LP-leiding).
+- **Oefenen LT-101**: rekenopgaven LRV of URV bij een droge poot (niveau A) en URV bij een natte poot (niveau B); scenariovraag over een verstopte LP-leiding bij stijgende vatdruk.
+- **Lesboek hoofdstuk 10**: paragraaf "Veilig aftappen, ontluchten en vullen" (`h10-veilig`); storingsteksten over condensaat, de natte poot en gas in de HP-leiding noemen werkvergunning, PBM en overleg met de wachtchef.
+- **Tests**: klepstanden, leegspoelen tot vullen, volgorde in en uit bedrijf nemen, nieuwe opgaven.
+
 ## [1.1.0-beta] - 2026-10-19
 
 ### Toegevoegd

@@ -74,7 +74,7 @@ Tweede voorbeeldmeting (lesboek deel B, hoofdstuk 9 t/m 13): niveau in een vat m
 | Schakel | Wet | Formule |
 |---|---|---|
 | Vat | Hydrostatische druk | p = ρ · g · h (h = niveau boven de HP-aftakking)<br>Droge poot: dP = ρ · g · h<br>Natte poot: dP = ρ · g · h − ρref · g · H (H = afstand tussen de aftakkingen)<br>LT-101, water, 2 m: dP = 196,2 mbar<br>Dichtheidsfout: haangewezen = h · ρecht / ρingesteld |
-| Impulsleidingen + 3-ventielblok | Hydrostatische druk in de leidingen | Druk aan de cel = druk in het vat + vloeistofkolom in de leiding<br>Droge poot: pLP = pdamp; natte poot: pLP = pdamp + ρref · g · H<br>Condensaat in de droge poot: dP = ρ · g · h − ρc · g · hc (te laag)<br>Gasbel in de HP-leiding: dP = ρ · g · (h − L) (te laag)<br>Egalisatieklep open: pHP = pLP → dP = 0<br>Verstopte leiding: de druk achter de prop blijft staan |
+| Impulsleidingen + 3-ventielblok | Hydrostatische druk in de leidingen | Druk aan de cel = druk in het vat + vloeistofkolom in de leiding<br>Droge poot: pLP = pdamp; natte poot: pLP = pdamp + ρref · g · H<br>Condensaat in de droge poot: dP = ρ · g · h − ρc · g · hc (te laag)<br>Gasbel in de HP-leiding: dP = ρ · g · (h − L) (te laag)<br>Egalisatieklep open: pHP = pLP → dP = 0<br>Blokklep dicht: die kant van de cel houdt de druk van het moment van sluiten vast<br>Egalisatie open terwijl HP en LP open staan: natte poot spoelt leeg, droge poot loopt vol product (blijvend tot vullen of aftappen)<br>Verstopte leiding: de druk achter de prop blijft staan |
 | Meetcel | Capaciteit van een condensator | C = ε · A / d, ε = ε0 · εr (ε0 = 8,854·10⁻¹² F/m)<br>Membraan buigt x naar LP: CHP = ε·A/(d + x), CLP = ε·A/(d − x)<br>(CLP − CHP) / (CLP + CHP) = x / d, evenredig met dP<br>Piëzoresistief: brug van Wheatstone |
 | Transmitter (dP) | Lineaire schaling (geen worteltrekking) | I = 4 + 16 · (dP − LRV) / (URV − LRV) [mA]<br>LRV = ρingesteld · g · hmin − ρref · g · H, URV = ρingesteld · g · hmax − ρref · g · H (droge poot: zonder ρref-term)<br>Droge poot 0–4 m water: LRV = 0, URV = 392,4 mbar<br>Natte poot H = 3 m water: LRV = −294,3 mbar (elevatie), URV = 0<br>NAMUR NE 43: begrenzing 3,8 en 20,5 mA; storing ≤ 3,6 of ≥ 21 mA |
 
@@ -95,7 +95,7 @@ Tweede voorbeeldmeting (lesboek deel B, hoofdstuk 9 t/m 13): niveau in een vat m
 | Elevatie niet ingesteld (natte poot) | LRV = 0 i.p.v. −ρref · g · H → altijd ≤ 4 mA, begrensd op 3,8 mA: het vat lijkt leeg |
 | Vaste stroom na lustest | meting beweegt niet meer |
 
-Bediening 3-ventielblok: in bedrijf nemen = egalisatie open, HP open, egalisatie dicht, LP open; uit bedrijf in omgekeerde volgorde. Nooit de egalisatieklep openen terwijl HP en LP allebei open staan (natte poot spoelt leeg).
+Bediening 3-ventielblok: in bedrijf nemen = egalisatie open, HP open, egalisatie dicht, LP open; uit bedrijf in omgekeerde volgorde (LP dicht, egalisatie open, HP dicht, egalisatie dicht of open volgens de afspraken). Nooit de egalisatieklep openen terwijl HP en LP allebei open staan (natte poot spoelt leeg). Aftappen, ontluchten en vullen alleen met werkvergunning, juiste PBM en in overleg met de wachtchef.
 
 Rekenvoorbeelden:
 

@@ -134,6 +134,18 @@ const ONAFHANKELIJK_DP = {
     c.bouwsteen.PVmax = w.hmax;
   }).PV,
   natte_LRV: (w) => -MODEL.kolom(w.rhoRef, w.H),
+  droog_bereik: (w) => niveauketen((c) => {
+    c.proces.rho = w.rho;
+    c.proces.h = w.h;
+    c.instelling = { rho: w.rho, h_min: w.hmin, h_max: w.hmax };
+    Object.assign(c.transmitter, MODEL.dpBereik(c.vat, c.instelling));
+  }).dP,
+  // Vol vat bij een natte poot: het drukverschil aan de cel is de URV.
+  natte_URV: (w) => niveauketen((c) => {
+    c.vat = { poot: 'nat', H: w.H, rho_ref: w.rhoRef };
+    c.proces.rho = w.rho;
+    c.proces.h = w.H;
+  }).dP,
   natte_mA: (w) => niveauketen((c) => {
     c.vat = { poot: 'nat', H: w.H, rho_ref: 1000 };
     c.instelling.h_max = w.H;
@@ -152,9 +164,9 @@ const ONAFHANKELIJK_DP = {
   }
 };
 
-test('Niveau dP: A heeft 4 opgavetypes (met NAMUR), B 8; geen Pt100-types', () => {
-  assert.deepEqual([...OPGAVEN.typesVoor('A', 'dp')], ['namur', 'dp_mbar', 'dp_mA', 'mA_h']);
-  assert.equal(OPGAVEN.typesVoor('B', 'dp').length, 8);
+test('Niveau dP: A heeft 5 opgavetypes (met NAMUR), B 10; geen Pt100-types', () => {
+  assert.deepEqual([...OPGAVEN.typesVoor('A', 'dp')], ['namur', 'dp_mbar', 'droog_bereik', 'dp_mA', 'mA_h']);
+  assert.equal(OPGAVEN.typesVoor('B', 'dp').length, 10);
   for (const type of OPGAVEN.typesVoor('B', 'dp')) assert.notEqual(OPGAVEN.TYPES[type].meting, 'pt100', type);
 });
 

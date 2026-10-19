@@ -280,3 +280,104 @@ test('Meetcel met verschoven nulpunt: C en dP_m schuiven mee, ook bij open egali
   cfg.ventielblok.egalisatie = true;
   dichtbij(draai(cfg).dP_m, 15, 1e-9, 'nulpuntcontrole');
 });
+
+/* 3-ventielblok: klepstanden en volgorde van bedienen */
+
+test('Ventielblok: HP-blokklep dicht houdt de druk van dat moment vast aan de HP-kant van de cel', () => {
+  const cfg = niveauConfig();
+  let z = draai(cfg);
+  cfg.ventielblok.hp = false;
+  z = draai(cfg, 5, 0.5, z);
+  cfg.proces.h = 3;
+  z = draai(cfg, 5, 0.5, z);
+  dichtbij(z.dP, 196.2, 1e-9, 'dP blijft staan');
+  dichtbij(z.p_HP, MODEL.kolom(1000, 3), 1e-9, 'de leiding zelf volgt het niveau');
+  cfg.ventielblok.hp = true;
+  dichtbij(draai(cfg, 1, 0.5, z).dP, MODEL.kolom(1000, 3), 1e-9, 'weer open');
+});
+
+test('Ventielblok: egalisatie open met één blokklep dicht → dP 0, poot blijft goed', () => {
+  const cfg = nattePootConfig();
+  cfg.proces.h = 1.5;
+  cfg.ventielblok = { hp: true, lp: false, egalisatie: true };
+  const z = draai(cfg);
+  assert.equal(z.dP, 0);
+  assert.equal(z.pootLeeg, false);
+});
+
+test('Natte poot: egalisatie open terwijl HP en LP open staan → poot spoelt leeg, blijvend tot poot vullen', () => {
+  const cfg = nattePootConfig();
+  cfg.proces.h = 1.5;
+  let z = draai(cfg);
+  dichtbij(z.I, 12, 1e-9, 'gezond halfvol');
+  cfg.ventielblok.egalisatie = true;
+  z = draai(cfg, 1, 0.5, z);
+  assert.equal(z.dP, 0);
+  assert.equal(z.pootLeeg, true);
+  cfg.ventielblok.egalisatie = false;
+  z = draai(cfg, 5, 0.5, z);
+  assert.equal(z.pootLeeg, true, 'blijft leeg na dichtzetten');
+  dichtbij(z.dP, MODEL.kolom(1000, 1.5), 1e-9, 'geen referentiekolom meer');
+  assert.equal(z.I, 20.5, 'te hoog, begrensd');
+  z = draai(cfg, 5, 0.5, MODEL.herstelPoot(z));
+  assert.equal(z.pootLeeg, false);
+  dichtbij(z.I, 12, 1e-9, 'na poot vullen weer goed');
+});
+
+test('Droge poot: egalisatie open met HP en LP open → product in de LP-leiding, te laag tot aftappen', () => {
+  const cfg = niveauConfig();
+  cfg.ventielblok.egalisatie = true;
+  let z = draai(cfg, 1);
+  assert.equal(z.pootVol, true);
+  cfg.ventielblok.egalisatie = false;
+  z = draai(cfg, 5, 0.5, z);
+  dichtbij(z.dP, 196.2 - 392.4, 1e-9, 'kolom product van H = 4 m aan LP');
+  assert.equal(z.I, 3.8);
+  z = draai(cfg, 5, 0.5, MODEL.herstelPoot(z));
+  dichtbij(z.I, 12, 1e-9, 'na aftappen weer goed');
+});
+
+test('Volgorde in bedrijf nemen: egalisatie open, HP open, egalisatie dicht, LP open', () => {
+  const stap = (klep, open) => ({ klep, open });
+  const goed = [stap('egalisatie', true), stap('hp', true), stap('egalisatie', false), stap('lp', true)];
+  assert.deepEqual({ ...MODEL.ventielVolgorde('inBedrijf', goed.slice(0, 2)) }.fout, null);
+  assert.equal(MODEL.ventielVolgorde('inBedrijf', goed.slice(0, 3)).klaar, false);
+  const klaar = MODEL.ventielVolgorde('inBedrijf', goed);
+  assert.equal(klaar.klaar, true);
+  assert.equal(klaar.fout, null);
+  assert.deepEqual({ ...klaar.stand }, { hp: true, lp: true, egalisatie: false });
+  // Eerst HP open: volle druk aan één kant van de cel.
+  let r = MODEL.ventielVolgorde('inBedrijf', [stap('hp', true)]);
+  assert.equal(r.fout, 'eenzijdig');
+  assert.equal(r.stap, 0);
+  // LP open terwijl egalisatie nog open staat: alles open, de poot spoelt leeg.
+  r = MODEL.ventielVolgorde('inBedrijf', [stap('egalisatie', true), stap('hp', true), stap('lp', true)]);
+  assert.equal(r.fout, 'allesOpen');
+  assert.equal(r.stap, 2);
+  // Een andere, niet gevaarlijke stap: alleen de volgorde klopt niet.
+  r = MODEL.ventielVolgorde('inBedrijf', [stap('egalisatie', true), stap('lp', true)]);
+  assert.equal(r.fout, 'volgorde');
+});
+
+test('Volgorde uit bedrijf nemen: LP dicht, egalisatie open, HP dicht (egalisatie daarna dicht mag)', () => {
+  const stap = (klep, open) => ({ klep, open });
+  const goed = [stap('lp', false), stap('egalisatie', true), stap('hp', false)];
+  assert.equal(MODEL.ventielVolgorde('uitBedrijf', goed).klaar, true);
+  assert.equal(MODEL.ventielVolgorde('uitBedrijf', goed.concat(stap('egalisatie', false))).fout, null);
+  // Eerst de egalisatieklep open met HP en LP nog open: de poot spoelt leeg.
+  assert.equal(MODEL.ventielVolgorde('uitBedrijf', [stap('egalisatie', true)]).fout, 'allesOpen');
+  assert.equal(MODEL.ventielVolgorde('uitBedrijf', [stap('hp', false)]).fout, 'volgorde');
+});
+
+test('Ventielblok in de juiste volgorde bedienen: de natte poot blijft gevuld en de meting klopt', () => {
+  const cfg = nattePootConfig();
+  cfg.proces.h = 1.5;
+  cfg.ventielblok = { hp: false, lp: false, egalisatie: false };
+  let z = draai(cfg, 2);
+  for (const [klep, open] of MODEL.VENTIEL_PROCEDURES.inBedrijf.stappen) {
+    cfg.ventielblok[klep] = open;
+    z = draai(cfg, 2, 0.5, z);
+    assert.equal(z.pootLeeg, false, klep + ' ' + open);
+  }
+  dichtbij(z.I, 12, 1e-9, 'in bedrijf');
+});
