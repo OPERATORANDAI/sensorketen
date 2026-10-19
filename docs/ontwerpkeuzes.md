@@ -12,7 +12,7 @@ Schermtekst staat in `TEKST = { nl: {...}, en: {...} }` en wordt opgehaald met `
 
 ## 3. De keten als datamodel
 
-`CHAIN` is een geordende lijst schakels: sensor, bedrading, transmitter, lus, AI-kaart, AI-bouwsteen, faceplate. Elke schakel heeft dezelfde velden: `watHetDoet`, `wet` (`formule`, `uitleg`), `watGaatMis` en `storingen[]`.
+`CHAIN` is een geordende lijst schakels: sensor, bedrading, transmitter, lus, ingangskaart (AI), meetbouwsteen (AI), faceplate. Elke schakel heeft dezelfde velden: `watHetDoet`, `wet` (`formule`, `uitleg`), `watGaatMis` en `storingen[]`.
 
 ## 4. Verwisselbare sensor
 
@@ -28,7 +28,7 @@ Formules staan als platte tekst in de teksttabel, niet als afbeelding. `_{...}` 
 
 ## 7. Indeling van het schema
 
-Het schema loopt van links naar rechts door drie zones: veld (sensor, bedrading, transmitter), kast (lus, AI-kaart) en DCS (AI-bouwsteen, faceplate). De lus staat in de kast, omdat daar de voeding van de lus zit. Het schema gebruikt alleen de huisstijlvariabelen.
+Het schema loopt van links naar rechts door drie zones: veld (sensor, bedrading, transmitter), kast (lus, ingangskaart (AI)) en DCS (meetbouwsteen (AI), faceplate). De lus staat in de kast, omdat daar de voeding van de lus zit. Het schema gebruikt alleen de huisstijlvariabelen.
 
 ## 8. Huisstijl
 
@@ -38,7 +38,7 @@ Kleur, lettertype en afstanden komen als CSS-variabelen uit de eigen repository 
 
 De simulator rekent met `MODEL`, een blok pure functies zonder DOM in een eigen `<script id="model">` in `index.html`. Zo blijft de module één bestand, en kan `tests/model.test.js` precies dat blok uit `index.html` lezen en in node testen: er is maar één bron. Toeval (ruis bij twee aardpunten) komt als getal binnen via de aanroeper, zodat de functies voorspelbaar en testbaar blijven.
 
-De diagnose van de AI-kaart gebruikt ≤ 3,6 mA en ≥ 21 mA (NAMUR NE 43), zodat de downscale-storingsstroom van 3,6 mA zelf ook als storing telt.
+De diagnose van de ingangskaart (AI) gebruikt ≤ 3,6 mA en ≥ 21 mA (NAMUR NE 43), zodat de downscale-storingsstroom van 3,6 mA zelf ook als storing telt.
 
 ## 10. Simulator: vergelijken met een gezonde keten
 
@@ -78,7 +78,7 @@ Gouden vragen in `tests/vraagbaak.test.js` leggen vast welke paragraaf bij een v
 
 ## 15. Twee metingen, één staart
 
-LT-101 (niveau met dP) staat naast TT-201 (Pt100). Beide ketens delen alles vanaf de transmitter: lus, AI-kaart, AI-bouwsteen en faceplate. Daarom zijn er niet twee losse modules, maar één verzameling schakels (`SCHAKELS`) en per meting een lijst van schakel-id's (`KETENS`). In `MODEL` kiest `stap()` de schakels vóór de transmitter op `cfg.sensor.type`; de rest van de stap is gelijk.
+LT-101 (niveau met dP) staat naast TT-201 (Pt100). Beide ketens delen alles vanaf de transmitter: lus, ingangskaart (AI), meetbouwsteen (AI) en faceplate. Daarom zijn er niet twee losse modules, maar één verzameling schakels (`SCHAKELS`) en per meting een lijst van schakel-id's (`KETENS`). In `MODEL` kiest `stap()` de schakels vóór de transmitter op `cfg.sensor.type`; de rest van de stap is gelijk.
 
 De keuze bovenaan (`KEUZE`: meting en poot) geldt voor Schema, Simulator en Oefenen. Het lesboek en de vraagbaak tonen altijd beide delen: het lesboek is één boek met deel A en deel B, en de knoppen bij "Probeer het" zetten zelf de juiste meting en poot. Tekst die per meting verschilt, staat onder `m.<meting>.<deel>` en loopt via `mt()`.
 

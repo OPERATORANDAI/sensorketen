@@ -10,9 +10,11 @@ De module is bedoeld voor procesoperators in opleiding op VaPro A- en B-niveau. 
 2. bedrading (2-, 3- of 4-draads)
 3. transmitter
 4. lus (4–20 mA, 24 V)
-5. AI-kaart
-6. AI-bouwsteen in het DCS
+5. ingangskaart (AI)
+6. meetbouwsteen (AI) in het DCS
 7. faceplate
+
+AI staat in deze module voor Analog Input: analoge ingang, niet voor kunstmatige intelligentie. Het taalmodel van de vraagbaak heet gewoon "taalmodel".
 
 De tweede meting is LT-101: het niveau in een vat met water (0 tot 4 m), gemeten met een dP-transmitter, met een droge of een natte poot. Vóór de transmitter heeft die keten eigen schakels:
 
@@ -21,7 +23,7 @@ De tweede meting is LT-101: het niveau in een vat met water (0 tot 4 m), gemeten
 3. meetcel (capacitief)
 4. transmitter (mbar naar mA)
 
-Vanaf de transmitter is de keten gelijk aan die van TT-201: lus, AI-kaart, AI-bouwsteen en faceplate.
+Vanaf de transmitter is de keten gelijk aan die van TT-201: lus, ingangskaart (AI), meetbouwsteen (AI) en faceplate.
 
 Per schakel leer je wat hij doet, welke wet erachter zit, wat er in bedrijf misgaat en hoe je dat herkent. Als referentiesysteem dient Siemens SIMATIC PCS 7. De module gebruikt alleen generieke ISA-tags, zoals `TT-201` en `LT-101`, en hoort niet bij een bestaande installatie.
 

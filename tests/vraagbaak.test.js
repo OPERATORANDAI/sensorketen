@@ -89,7 +89,7 @@ test('"draadbreuk" vindt hoofdstuk 4 (lus) en 8 (storingzoeken)', () => {
   assert.ok(gevonden.includes(8), `top 5: ${gevonden}`);
 });
 
-test('"live zero" vindt de AI-kaart (hoofdstuk 5)', () => {
+test('"live zero" vindt de ingangskaart (hoofdstuk 5)', () => {
   const gevonden = hoofdstukken('live zero', 3);
   assert.ok(gevonden.includes(5), `top 3: ${gevonden}`);
 });
@@ -134,7 +134,9 @@ const GOUDEN_VRAGEN = [
   ['Waarom staat het niveau op 100% als de egalisatieklep open staat?', ['h10-praktijk', 'h10-voorbeeld', 'h13-tabel']],
   ['In welke volgorde bedien je het 3-ventielblok?', ['h10-bediening']],
   ['Wat is elevatie bij een natte poot?', ['h12-doet', 'h12-wet']],
-  ['Waarom wijst het niveau te laag aan als de dichtheid lager is?', ['h9-wet', 'h9-voorbeeld', 'h9-praktijk']]
+  ['Waarom wijst het niveau te laag aan als de dichtheid lager is?', ['h9-wet', 'h9-voorbeeld', 'h9-praktijk']],
+  // AI = analoge ingang: de vraag met het oude woord vindt de paragraaf over de ingangskaart.
+  ['Wat is een AI-kaart?', ['h5-doet']]
 ];
 
 for (const [vraag, ankers] of GOUDEN_VRAGEN) {

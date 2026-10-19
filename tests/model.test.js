@@ -311,7 +311,7 @@ test('Vocht in de aansluitkop: R van de sensor klopt, R gemeten te laag', () => 
   dichtbij(eind.T_m - 100, -0.5, 0.05, 'fout');
 });
 
-test('AI-kaart: geen voeding → 0 mA; kaart defect → ruw 32767, status slecht', () => {
+test('Ingangskaart (AI): geen voeding → 0 mA; kaart defect → ruw 32767, status slecht', () => {
   const cfg = schoneConfig();
   cfg.kaart.voeding = false;
   let eind = draai(cfg);

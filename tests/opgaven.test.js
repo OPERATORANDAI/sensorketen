@@ -99,7 +99,7 @@ test('Rlus: bij R_lus,max haalt de lus precies 22 mA', () => {
   }
 });
 
-test('NAMUR-indeling: storing precies waar de AI-kaart status slecht geeft', () => {
+test('NAMUR-indeling: storing precies waar de ingangskaart (AI) status slecht geeft', () => {
   const rnd = rng(7);
   const gezien = new Set();
   for (let i = 0; i < 200; i++) {

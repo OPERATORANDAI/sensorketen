@@ -2,6 +2,21 @@
 
 Alle noemenswaardige wijzigingen in dit project. De stappen van de ontwikkeling (v0.0.1 tot en met v0.6.1) staan in de git-geschiedenis.
 
+## [1.1.5] - 2026-10-19
+
+Naamgeving AI: AI is in deze module altijd Analog Input (analoge ingang), nooit kunstmatige intelligentie.
+
+### Gewijzigd
+
+- In alle schermtekst heet de AI-kaart nu "Ingangskaart (AI)" en de AI-bouwsteen "Meetbouwsteen (AI)" (het AI-kanaal: "ingangskanaal (AI)"). In het schema staan die namen op twee regels.
+- Bij het eerste gebruik in hoofdstuk 0, in hoofdstuk 5 en 6 en in de schakelteksten van de ingangskaart en de meetbouwsteen: "AI = Analog Input, analoge ingang (niet: kunstmatige intelligentie)". Hoofdstuk 5 noemt ook de gangbare naam AI-kaart.
+- Vraagbaak: het taalmodel heet "taalmodel"; de systeemregel zegt dat AI hier altijd analoge ingang betekent.
+- README, `docs/wetten.md` en `docs/ontwerpkeuzes.md` gebruiken dezelfde namen.
+
+### Toegevoegd
+
+- Gouden vraag "Wat is een AI-kaart?" → de paragraaf over de ingangskaart (`h5-doet`).
+
 ## [1.1.4] - 2026-10-19
 
 Toestand en actie gescheiden; nooit alleen kleur.
