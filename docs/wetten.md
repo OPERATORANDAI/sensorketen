@@ -6,9 +6,11 @@ Index van de natuurkundige en elektrotechnische wetten per schakel in de keten. 
 |---|---|---|
 | Sensor (Pt100) | Callendar-Van Dusen (IEC 60751) | T ≥ 0 °C: R = R0 · (1 + A·T + B·T²)<br>T < 0 °C: R = R0 · (1 + A·T + B·T² + C·(T − 100)·T³)<br>R0 = 100 Ω, A = 3,9083·10⁻³, B = −5,775·10⁻⁷, C = −4,183·10⁻¹² |
 | Sensor (Pt100) | Eigen opwarming (Joule) | P = I² · R |
+| Sensor (Pt100) | Parallelschakeling (vocht in het element) | 1/Rgemeten = 1/RPt100 + 1/Rlek → meting te laag |
 | Bedrading | Wet van Ohm | U = I · R<br>2-draads: Rgemeten = RPt100 + 2 · Rdraad<br>Fout ≈ 2 · Rdraad / 0,385 Ω/°C (gemiddelde over 0–100 °C)<br>1 Ω totaal (heen + terug) ≈ 2,6 °C te hoog; 1 Ω per ader ≈ 5,2 °C te hoog<br>3-draads: gecompenseerd bij gelijke aders; 4-draads: valt weg |
 | Bedrading | Parallelschakeling (lekweerstand door vocht) | 1/Rgemeten = 1/RPt100 + 1/Rlek → meting te laag |
 | Transmitter | Wet van Ohm, brug van Wheatstone (principe), lineaire schaling | R = U / I<br>I = 4 + 16 · (T − Tmin) / (Tmax − Tmin) [mA] |
+| Transmitter | Bereikfout (transmitter en DCS ongelijk) | Tx 0–200 °C, DCS 0–150 °C: PV_DCS = 150/200 · T = 0,75 · T |
 | Lus | Spanningswet van Kirchhoff | Uvoeding = Utx + I · Rlus<br>Voorwaarde bij 22 mA: Uvoeding ≥ Utx,min + I · Rlus |
 | Lus | Stroomwet van Kirchhoff (tweede aardpunt) | Itx = Ikaart + Iaarde → kaart meet niet meer de hele stroom |
 
@@ -36,5 +38,6 @@ Index van de natuurkundige en elektrotechnische wetten per schakel in de keten. 
 - Bedrading 2-draads: 1 Ω per ader = 2 Ω totaal → 2 / 0,385 ≈ 5,2 °C te hoog.
 - Lekweerstand 100 kΩ bij 100 °C: 138,51 Ω wordt 138,31 Ω → ca. 0,5 °C te laag.
 - Transmitter TT-201, 0–150 °C: T = 75 °C → I = 4 + 16 · 75/150 = 12 mA.
+- Bereikfout: transmitter 0–200 °C, DCS 0–150 °C, T = 100 °C → I = 12 mA → PV_DCS = 75 °C (25 °C te laag).
 - AI-bouwsteen TT-201: I = 12 mA → PV = 0 + 8/16 · 150 = 75 °C.
 - Lus: 24 V, Utx,min = 12 V → Rlus,max = (24 − 12) / 0,022 ≈ 545 Ω.

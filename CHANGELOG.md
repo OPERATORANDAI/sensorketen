@@ -11,6 +11,9 @@ Alle noemenswaardige wijzigingen in dit project.
 - Lus, storing draadbreuk: 0 mA ongeacht de upscale/downscale-instelling.
 - Lus, formule: stroomwet van Kirchhoff voor het parallelle stroompad toegevoegd.
 - `docs/wetten.md`: stroomwet van Kirchhoff en tabel draadbreuk vóór of in de lus.
+- Sensor, storing 4: beperkt tot vocht in het sensorelement; vocht in de aansluitkop staat bij bedrading.
+- Transmitter, storing bereikfout: rekenvoorbeeld PV_DCS = 0,75 · T (100 °C wordt 75 °C).
+- `docs/wetten.md`: parallelschakeling bij de sensor en de bereikfout bij de transmitter.
 
 ## [0.0.3] - 2026-10-19
 

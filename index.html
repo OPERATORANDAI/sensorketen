@@ -248,8 +248,8 @@ const TEKST = {
     'pt100.storing.2.tekst': 'De weerstand zakt naar bijna 0 Ω. Dat hoort bij geen enkele zinnige temperatuur. De transmitter meldt een sensorfout of de meting schiet ver onder het bereik.',
     'pt100.storing.3.titel': 'Slecht contact met de beschermhuls',
     'pt100.storing.3.tekst': 'De sensor zit niet tot op de bodem van de huls of de huls is vervuild. De meting reageert traag, loopt achter op het proces en meet bij hete processen te laag.',
-    'pt100.storing.4.titel': 'Vocht in de sensor of aansluitkop',
-    'pt100.storing.4.tekst': 'Er lekt stroom langs het element, alsof er een weerstand parallel staat. De gemeten weerstand wordt lager: de temperatuur lijkt lager en de meting wordt onrustig.',
+    'pt100.storing.4.titel': 'Vocht in het sensorelement',
+    'pt100.storing.4.tekst': 'Via een beschadigde mantel of afdichting dringt vocht in het element zelf. Er lekt stroom langs het platina, alsof er een weerstand parallel staat (1/R = 1/R_{Pt100} + 1/R_{lek}). De gemeten weerstand wordt lager: de temperatuur lijkt lager en de meting wordt onrustig. Vocht in de aansluitkop valt onder de bedrading.',
 
     /* Bedrading */
     'bedrading.watHetDoet': 'De bedrading verbindt de Pt100 met de transmitter. Er zijn drie schakelingen: 2-draads, 3-draads en 4-draads. Het verschil zit in de vraag of de weerstand van de koperdraden zelf wordt meegemeten. Zit de transmitter in de aansluitkop, dan zijn de draden kort. Staat de transmitter verderop, dan kunnen ze tientallen meters lang zijn.',
@@ -273,7 +273,7 @@ const TEKST = {
     'transmitter.wet.uitleg': 'Het meetprincipe is dat van de brug van Wheatstone: een onbekende weerstand bepalen door hem te vergelijken met bekende weerstanden, of door een bekende stroom erdoor te sturen en de spanning te meten. Omdat de Pt100-kromme niet helemaal recht is, rekent de transmitter eerst met Callendar-Van Dusen de echte temperatuur uit (lineariseren). Pas daarna schaalt hij lineair naar 4–20 mA. Dat het signaal bij 4 mA begint en niet bij 0 mA heet live zero: zo is “begin van het bereik” te onderscheiden van “geen signaal”.',
     'transmitter.watGaatMis': 'Bij transmitters zit de fout vaak niet in de hardware, maar in de instellingen.',
     'transmitter.storing.1.titel': 'Bereik anders dan in het DCS',
-    'transmitter.storing.1.tekst': 'De transmitter staat bijvoorbeeld op 0–200 °C, het DCS rekent met 0–150 °C. De waarde klopt alleen aan het begin van het bereik; hoe hoger de temperatuur, hoe groter de fout.',
+    'transmitter.storing.1.tekst': 'De transmitter staat bijvoorbeeld op 0–200 °C, het DCS rekent met 0–150 °C. De transmitter stuurt I = 4 + 16 · T/200, het DCS rekent PV = (I − 4)/16 · 150. Samen geeft dat PV_{DCS} = 150/200 · T = 0,75 · T: de waarde is te laag. Bij 100 °C ziet de operator 75 °C. De waarde klopt alleen aan het begin van het bereik; hoe hoger de temperatuur, hoe groter de fout.',
     'transmitter.storing.2.titel': 'Verkeerd sensortype ingesteld',
     'transmitter.storing.2.tekst': 'De transmitter staat bijvoorbeeld op Pt1000 terwijl er een Pt100 zit. De berekende temperatuur is volkomen verkeerd, of de transmitter meldt een sensorfout.',
     'transmitter.storing.3.titel': 'Drift',
