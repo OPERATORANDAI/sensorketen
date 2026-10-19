@@ -490,7 +490,8 @@ sub, sup { line-height: 0; }
 
 /* ---------- MODEL: rekenkern van de meetketen ----------
    Pure functies, geen DOM. tests/model.test.js laadt dit blok in node.
-   Eenheden: temperatuur °C, weerstand Ω, stroom mA, spanning V, tijd s. */
+   Eenheden: temperatuur °C, weerstand Ω, stroom mA, spanning V, tijd s;
+   bij niveau: druk mbar (overdruk), hoogte m, dichtheid kg/m³, capaciteit pF. */
 
 const MODEL = (() => {
   // IEC 60751, Callendar-Van Dusen
@@ -515,6 +516,10 @@ const MODEL = (() => {
   const RUW_MIN = -4864;
   const RUW_MAX = 32511;
   const RUW_STORING = 32767;
+
+  // Niveau (dP)
+  const G = 9.81;
+  const EPS0 = 8.854e-12;
 
   function begrens(x, min, max) {
     return Math.min(Math.max(x, min), max);
@@ -573,15 +578,87 @@ const MODEL = (() => {
   }
 
   /* 4. Transmitter: inverse CVD met het ingestelde sensortype, schalen naar 4–20 mA. */
+  // Uitgang, gelijk voor elke transmitter: vaste stroom, burnout of 4 + 16 · fractie binnen 3,8–20,5 mA.
+  function uitgang(fractie, sensorfout, tx) {
+    if (tx.vasteStroom !== null) return tx.vasteStroom;
+    if (sensorfout) return tx.burnout === 'upscale' ? I_BURNOUT_HOOG : I_BURNOUT_LAAG;
+    return begrens(4 + 16 * fractie, I_VERZADIGING_MIN, I_VERZADIGING_MAX);
+  }
+
   function transmitter(R_m, tx) {
     const T_ruw = cvdInvers(R_m, R0[tx.sensortype]);
     const sensorfout = !(T_ruw >= T_SENSOR_MIN && T_ruw <= T_SENSOR_MAX);
     const T_m = sensorfout ? NaN : T_ruw + (tx.drift || 0);
-    let I;
-    if (tx.vasteStroom !== null) I = tx.vasteStroom;
-    else if (sensorfout) I = tx.burnout === 'upscale' ? I_BURNOUT_HOOG : I_BURNOUT_LAAG;
-    else I = begrens(4 + 16 * (T_m - tx.Tmin) / (tx.Tmax - tx.Tmin), I_VERZADIGING_MIN, I_VERZADIGING_MAX);
+    const I = uitgang((T_m - tx.Tmin) / (tx.Tmax - tx.Tmin), sensorfout, tx);
     return { T_m, sensorfout, I };
+  }
+
+  /* N1. Vat: hydrostatische druk p = ρ · g · h, in mbar (1 mbar = 100 Pa). */
+  function kolom(rho, h) {
+    return rho * G * h / 100;
+  }
+
+  // Droge poot: LP-kant ziet alleen de damp. Natte poot: LP-leiding gevuld met ρ_ref over de
+  // afstand H tussen de aftakkingen, dus dP = ρ·g·h − ρ_ref·g·H.
+  function referentiekolom(vat) {
+    return vat.poot === 'nat' ? kolom(vat.rho_ref, vat.H) : 0;
+  }
+
+  // Bereik van de transmitter uit de ingestelde dichtheid (bij een natte poot negatief: elevatie).
+  function dpBereik(vat, inst) {
+    const ref = referentiekolom(vat);
+    return { LRV: kolom(inst.rho, inst.h_min) - ref, URV: kolom(inst.rho, inst.h_max) - ref };
+  }
+
+  // Hoogte die het DCS aanwijst bij een dP, gerekend met de ingestelde dichtheid.
+  // Andere echte dichtheid: h_ind = h · ρ_echt / ρ_ingesteld.
+  function hoogteIndicatie(dP, vat, inst) {
+    return (dP + referentiekolom(vat)) / kolom(inst.rho, 1);
+  }
+
+  /* N2. Impulsleidingen en ventielblok: druk aan de HP- en LP-kant van de meetcel.
+     De HP-aftakking zit onderin op de hoogte van de meetcel; h is het niveau boven die aftakking.
+     vorige levert de toestand voor verstopping (bevroren druk) en lek (opgebouwd verlies). */
+  function impulsleidingen(proces, vat, il, vb, vorige, dt) {
+    // Gasbel in het verticale deel van de HP-leiding: daar ontbreekt een vloeistofkolom.
+    let p_HP = proces.p_damp + kolom(proces.rho, proces.h) - kolom(proces.rho, il.gasbel);
+    let p_LP = proces.p_damp + (vat.poot === 'nat'
+      ? kolom(vat.rho_ref, vat.H * il.vulling)                        // natte poot (deels) leeg
+      : kolom(il.rho_cond, begrens(il.condensaat, 0, vat.H)));      // condensaat in de droge poot
+    // Lek naar buiten: de druk aan die kant zakt met een vaste snelheid, niet verder dan de atmosfeer.
+    const lekVerlies = il.lek.zijde ? vorige.lekVerlies + il.lek.snelheid * dt : 0;
+    const lekt = (p) => p - Math.min(lekVerlies, Math.max(p, 0));
+    if (il.lek.zijde === 'hp') p_HP = lekt(p_HP);
+    if (il.lek.zijde === 'lp') p_LP = lekt(p_LP);
+    // Verstopping: de meetcel houdt de druk van het moment van verstoppen vast.
+    const vast = (verstopt, oud, p) => (verstopt ? (Number.isFinite(oud) ? oud : p) : NaN);
+    const p_HP_vast = vast(il.hpVerstopt, vorige.p_HP_vast, p_HP);
+    const p_LP_vast = vast(il.lpVerstopt, vorige.p_LP_vast, p_LP);
+    if (il.hpVerstopt) p_HP = p_HP_vast;
+    if (il.lpVerstopt) p_LP = p_LP_vast;
+    // Egalisatieklep open: HP en LP verbonden, de meetcel ziet geen verschil.
+    const dP = vb.egalisatie ? 0 : p_HP - p_LP;
+    return { p_HP, p_LP, dP, p_HP_vast, p_LP_vast, lekVerlies };
+  }
+
+  /* N3. Meetcel, capacitief: C = ε · A / d. Het membraan buigt x = dP / dP_max · x_max door
+     (begrensd: bij overlast ligt het tegen de steun). (C_LP − C_HP) / (C_LP + C_HP) = x / d. */
+  function meetcel(dP, m) {
+    if (m.defect) return { x: NaN, C_HP: NaN, C_LP: NaN, dP_m: NaN, defect: true };
+    const x = begrens(dP / m.dP_max, -1, 1) * m.x_max;
+    const C = (spleet) => EPS0 * m.eps_r * m.A / spleet * 1e12;
+    const C_HP = C(m.d + x);
+    const C_LP = C(m.d - x);
+    const dP_m = (C_LP - C_HP) / (C_LP + C_HP) * m.d / m.x_max * m.dP_max;
+    return { x, C_HP, C_LP, dP_m, defect: false };
+  }
+
+  /* N4. dP-transmitter: lineair (geen worteltrekking), I = 4 + 16 · (dP − LRV) / (URV − LRV). */
+  function transmitterDp(cel, tx) {
+    const sensorfout = cel.defect;
+    const dP_m = sensorfout ? NaN : cel.dP_m + (tx.drift || 0);
+    const I = uitgang((dP_m - tx.LRV) / (tx.URV - tx.LRV), sensorfout, tx);
+    return { dP_m, sensorfout, I };
   }
 
   /* 5. Lus: spanningswet van Kirchhoff begrenst de stroom; breuk, kortsluiting, aardpunten.
@@ -654,24 +731,41 @@ const MODEL = (() => {
     return { PV, status, PV_f, laatsteGoed, alarmen: actief, gemeld };
   }
 
-  /* Eén tijdstap door de hele keten. */
-  function stap(vorige, cfg, dt, rnd = 0.5) {
+  /* Schakels vóór de transmitter, per sensor. Geven de waarden langs de keten en I_tx. */
+  function voorPt100(vorige, cfg, dt) {
     const T_sensor = huls(vorige.T_sensor, cfg.proces, cfg.huls, dt);
     const R = sensor(T_sensor, cfg.sensor);
     const R_m = bedrading(R, cfg.bedrading, cfg.transmitter.schakeling, vorige.t + dt);
     const tx = transmitter(R_m, cfg.transmitter);
-    const l = lus(tx.I, cfg.lus, rnd, cfg.kaart.voeding);
+    return { T_proces: cfg.proces.T, T_sensor, R, R_m, T_m: tx.T_m, sensorfout: tx.sensorfout, I_tx: tx.I };
+  }
+
+  function voorDpNiveau(vorige, cfg, dt) {
+    const il = impulsleidingen(cfg.proces, cfg.vat, cfg.impuls, cfg.ventielblok, vorige, dt);
+    const cel = meetcel(il.dP, cfg.meetcel);
+    const tx = transmitterDp(cel, cfg.transmitter);
+    return {
+      h_proces: cfg.proces.h,
+      ...il,
+      x: cel.x,
+      C_HP: cel.C_HP,
+      C_LP: cel.C_LP,
+      dP_m: tx.dP_m,
+      h_ind: hoogteIndicatie(tx.dP_m, cfg.vat, cfg.instelling),
+      sensorfout: tx.sensorfout,
+      I_tx: tx.I
+    };
+  }
+
+  /* Eén tijdstap door de hele keten. Vanaf de transmitter is de keten voor elke sensor gelijk. */
+  function stap(vorige, cfg, dt, rnd = 0.5) {
+    const voor = cfg.sensor.type === 'dp_niveau' ? voorDpNiveau(vorige, cfg, dt) : voorPt100(vorige, cfg, dt);
+    const l = lus(voor.I_tx, cfg.lus, rnd, cfg.kaart.voeding);
     const kaart = aiKaart(l.I, cfg.kaart);
     const bs = bouwsteen(kaart, vorige, cfg.bouwsteen, cfg.faceplate, dt);
     return {
       t: vorige.t + dt,
-      T_proces: cfg.proces.T,
-      T_sensor,
-      R,
-      R_m,
-      T_m: tx.T_m,
-      sensorfout: tx.sensorfout,
-      I_tx: tx.I,
+      ...voor,
       I: l.I,
       R_lus: l.R_lus,
       I_haalbaar: l.I_haalbaar,
@@ -683,9 +777,12 @@ const MODEL = (() => {
   }
 
   function begintoestand(cfg) {
+    const voor = cfg.sensor.type === 'dp_niveau'
+      ? { p_HP_vast: NaN, p_LP_vast: NaN, lekVerlies: 0 }
+      : { T_sensor: cfg.proces.T };
     return {
       t: 0,
-      T_sensor: cfg.proces.T,
+      ...voor,
       PV_f: NaN,
       laatsteGoed: NaN,
       alarmen: { HH: false, H: false, L: false, LL: false }
@@ -718,10 +815,42 @@ const MODEL = (() => {
     };
   }
 
+  // Voorbeeld LT-101: niveau met dP, water, 0–4 m. Droge of natte poot, PV in % of m.
+  // Vanaf de lus dezelfde instellingen als TT-201.
+  function standaardConfigNiveau({ poot = 'droog', eenheid = '%' } = {}) {
+    const basis = standaardConfig();
+    const vat = { poot, H: 4, rho_ref: 1000 };
+    const instelling = { rho: 1000, h_min: 0, h_max: 4 };
+    const PVmax = eenheid === 'm' ? instelling.h_max : 100;
+    const deel = (f) => f * PVmax;
+    return {
+      tag: 'LT-101',
+      proces: { h: 2, rho: 1000, p_damp: 0 },
+      vat,
+      instelling,
+      sensor: { type: 'dp_niveau' },
+      impuls: {
+        hpVerstopt: false, lpVerstopt: false, lek: { zijde: null, snelheid: 1 },
+        condensaat: 0, rho_cond: 1000, vulling: 1, gasbel: 0
+      },
+      ventielblok: { egalisatie: false },
+      meetcel: { eps_r: 2.7, A: 2e-4, d: 0.2e-3, x_max: 0.05e-3, dP_max: 1000, defect: false },
+      transmitter: { ...dpBereik(vat, instelling), burnout: 'downscale', vasteStroom: null, drift: 0 },
+      lus: basis.lus,
+      kaart: basis.kaart,
+      bouwsteen: {
+        ...basis.bouwsteen, eenheid, PVmin: 0, PVmax,
+        grenzen: { HH: deel(0.9), H: deel(0.8), L: deel(0.2), LL: deel(0.1), hysterese: deel(0.02) }
+      },
+      faceplate: basis.faceplate
+    };
+  }
+
   return Object.freeze({
     cvd, cvdInvers, huls, sensor, bedrading, transmitter, lus, aiKaart,
     schaal, filter, alarmen, bouwsteen, stap, begintoestand, standaardConfig,
-    RUW_NOMINAAL, RUW_MIN, RUW_MAX, RUW_STORING
+    kolom, dpBereik, hoogteIndicatie, impulsleidingen, meetcel, transmitterDp, standaardConfigNiveau,
+    RUW_NOMINAAL, RUW_MIN, RUW_MAX, RUW_STORING, G
   });
 })();
 </script>

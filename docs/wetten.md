@@ -66,3 +66,31 @@ Index van de natuurkundige en elektrotechnische wetten per schakel in de keten. 
 | Aansluitwijze ingesteld 2-draads bij 3/4 aangesloten | R_m = R + Ra + Rb |
 | Kaart defect | ruwe waarde 32767, status slecht |
 | Vocht in de aansluitkop met het weer | R_lek(t) = R_lek · (1 + 0,5 · sin(2π t / 120 s)) |
+
+## Niveau met dP (LT-101, rekenkern)
+
+Tweede voorbeeldmeting, nog alleen in `MODEL` (geen schermtekst): niveau in een vat met een drukverschiltransmitter. Schakels vóór de transmitter: vat → impulsleidingen + ventielblok → meetcel. Vanaf de transmitter is de keten gelijk aan die van TT-201. g = 9,81 m/s², 1 mbar = 100 Pa.
+
+| Schakel | Wet | Formule |
+|---|---|---|
+| Vat | Hydrostatische druk | p = ρ · g · h<br>Droge poot: dP = ρ · g · h<br>Natte poot: dP = ρ · g · h − ρref · g · H (H = afstand tussen de aftakkingen) |
+| Meetcel | Capaciteit van een condensator | C = ε · A / d; membraan buigt x: CHP = ε·A/(d + x), CLP = ε·A/(d − x)<br>(CLP − CHP) / (CLP + CHP) = x / d ~ dP |
+| Transmitter | Lineaire schaling (geen worteltrekking) | I = 4 + 16 · (dP − LRV) / (URV − LRV) [mA]<br>Natte poot: LRV negatief (elevatie) |
+| AI-bouwsteen | Dichtheidsfout | hind = h · ρecht / ρingesteld |
+
+| Storing | Effect in de rekenkern |
+|---|---|
+| HP-leiding verstopt | druk aan HP-kant bevriest → dP bevriest op de waarde van dat moment |
+| LP-leiding verstopt | druk aan LP-kant bevriest → niveau wordt gevolgd, maar een drukverandering in het vat lijkt niveau |
+| Impulsleiding lekt | druk aan die kant zakt met een vaste snelheid (niet onder atmosfeer) → dP drijft weg |
+| Droge poot loopt vol condensaat | extra kolom ρcond · g · hcond aan LP (hcond ≤ H) → te laag |
+| Natte poot loopt leeg | referentiekolom kleiner → te hoog |
+| Gas in HP-leiding | ontbrekende vloeistofkolom ρ · g · Lgas → te laag |
+| Dichtheid anders dan ingesteld | hind = h · ρecht / ρingesteld |
+| Egalisatieklep open | dP = 0 (droge poot: 4 mA, leeg; natte poot: 20 mA, vol) |
+
+Rekenvoorbeelden:
+
+- Droge poot, 2 m water: dP = 1000 · 9,81 · 2 = 19 620 Pa = 196,2 mbar; bereik 0–392,4 mbar (0–4 m) → I = 12 mA.
+- Natte poot, H = 3 m water: LRV = −294,3 mbar; leeg → −294,3 mbar = 4 mA; vol → 0 mbar = 20 mA.
+- Dichtheid 900 kg/m³, ingesteld 1000: 2 m wordt 1,8 m aangewezen (10 % te laag).

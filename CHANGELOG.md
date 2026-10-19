@@ -2,6 +2,19 @@
 
 Alle noemenswaardige wijzigingen in dit project. De stappen van de ontwikkeling (v0.0.1 tot en met v0.6.1) staan in de git-geschiedenis.
 
+## [1.1.0-alpha] - 2026-10-19
+
+### Toegevoegd
+
+- **Rekenkern niveau (dP)**, sensor `dp_niveau`, tag LT-101: vat (droge en natte poot) → impulsleidingen + ventielblok → capacitieve meetcel → lineaire dP-transmitter (LRV/URV in mbar, natte poot met elevatie). Vanaf de transmitter dezelfde keten als bij de Pt100. Nieuw in `MODEL`: `kolom`, `dpBereik`, `hoogteIndicatie`, `impulsleidingen`, `meetcel`, `transmitterDp`, `standaardConfigNiveau`.
+- **Storingen niveau**: HP- of LP-leiding verstopt, impulsleiding lekt, condensaat in de droge poot, natte poot loopt leeg, gas in de HP-leiding, dichtheid anders dan ingesteld, egalisatieklep open, meetcel defect.
+- **Tests**: `tests/niveau.test.js`.
+- `docs/wetten.md`: sectie niveau met dP.
+
+### Gewijzigd
+
+- `MODEL.stap()` kiest de schakels vóór de transmitter op `cfg.sensor.type`; voor de Pt100 blijft alles gelijk. De transmitteruitgang (vaste stroom, burnout, begrenzing) is één gedeelde functie.
+
 ## [1.0.0] - 2026-10-19
 
 Eerste volledige versie: de meetketen van een temperatuurmeting met een Pt100 (TT-201), van sensor tot faceplate.
