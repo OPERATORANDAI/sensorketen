@@ -2,6 +2,19 @@
 
 Alle noemenswaardige wijzigingen in dit project.
 
+## [0.0.5] - 2026-10-19
+
+### Toegevoegd
+
+- AI-kaart: rekenvoorbeeld shunt 250 Ω (4 mA = 1 V, 20 mA = 5 V).
+- AI-kaart: ruwe waarde PCS 7/S7 (0..27648 nominaal, oversturing tot 32511, ondersturing tot ca. −4864 ≈ 1,185 mA), doorgegeven aan de AI-bouwsteen.
+- AI-bouwsteen, formule: schaling vanuit de ruwe waarde.
+
+### Gewijzigd
+
+- Lus: R_shunt telt mee in R_lus; met 250 Ω blijft ca. 295 Ω over voor kabel en barrière.
+- `docs/wetten.md`: ruwe waarde, shunt en rekenvoorbeelden bijgewerkt.
+
 ## [0.0.4] - 2026-10-19
 
 ### Gewijzigd
