@@ -6,6 +6,7 @@ Deze regels gelden in elke sessie, zonder uitzondering.
 
 - Lees, zoek of kopieer NOOIT iets buiten `$HOME\sensorketen` (`C:\Users\wdewe\sensorketen`).
 - Is iets van buiten echt nodig? Stop en vraag het eerst, met het exacte pad. Ga pas verder na toestemming, en alleen voor dat ene pad.
+- Programma's zoals Edge, node en git mag je zonder vragen gebruiken, zolang ze alleen bestanden uit deze map of uit de eigen kladmap openen.
 
 ## Inhoud
 
