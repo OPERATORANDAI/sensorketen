@@ -31,7 +31,7 @@ Alle tekst, code en opbouw in deze repository is nieuw geschreven voor dit proje
 
 ## Status
 
-**Skelet.** De structuur, tabbladen, teksttabel en het datamodel van de keten staan klaar; er is nog geen inhoud.
+**In opbouw (v0.0.2).** Het tabblad Schema werkt: een klikbaar schema van de keten met inhoud per schakel voor de Pt100 (TT-201). Simulator, Lesboek en Oefenen zijn nog leeg.
 
 ## Documentatie
 

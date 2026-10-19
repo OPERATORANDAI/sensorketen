@@ -136,6 +136,55 @@ main { padding: var(--ruimte); }
 }
 .paneel h2 { margin-top: 0; font-size: 1.1rem; }
 .placeholder { color: var(--tekst-zacht); font-style: italic; }
+
+/* Schema */
+.schema-intro { margin-top: 0; color: var(--tekst-zacht); }
+.schema-wrap { overflow-x: auto; }
+.schema { display: block; width: 100%; min-width: 760px; height: auto; }
+.schema text { font-family: var(--lettertype); }
+.schema .zone rect { fill: var(--vlak-diep); stroke: var(--vlak-rand); stroke-width: var(--rand); }
+.schema .zone text { fill: var(--tekst-zacht); font-size: 15px; font-weight: 600; }
+.schema .verbinding { stroke: var(--schema-lijn); stroke-width: 2; fill: none; }
+.schema .pijlpunt { fill: var(--schema-lijn); }
+.schema .ballon circle { fill: var(--schema-vlak); stroke: var(--schema-rand); stroke-width: 1.5; }
+.schema .ballon text { fill: var(--meet); font-size: 12px; font-weight: 600; }
+.schema .schakel { cursor: pointer; outline: none; }
+.schema .schakel rect { fill: var(--schema-vlak); stroke: var(--schema-rand); stroke-width: var(--rand); }
+.schema .schakel:hover rect { stroke: var(--accent); }
+.schema .schakel:focus-visible rect { stroke: var(--accent); stroke-width: var(--rand-dik); }
+.schema .schakel[aria-pressed='true'] rect {
+  fill: var(--accent-zacht);
+  stroke: var(--schema-geselecteerd);
+  stroke-width: var(--rand-dik);
+}
+.schema .schakel text { fill: var(--tekst); font-size: 14px; font-weight: 600; pointer-events: none; }
+.schema .schakel text.sub { fill: var(--tekst-zacht); font-size: 12px; font-weight: 400; }
+
+/* Detailpaneel */
+.detail {
+  margin-top: var(--ruimte);
+  padding-top: var(--ruimte);
+  border-top: var(--rand) solid var(--vlak-rand);
+}
+.detail h3 { margin: 0; font-size: 1.15rem; }
+.detail .tagregel { margin: 0 0 var(--ruimte); color: var(--meet); font-weight: 600; }
+.detail h4 { margin: var(--ruimte) 0 calc(var(--ruimte) / 2); font-size: 1rem; }
+.detail p { max-width: 75ch; }
+.wetblok {
+  background: var(--wet-zacht);
+  border-left: var(--rand-dik) solid var(--wet);
+  border-radius: var(--radius);
+  padding: calc(var(--ruimte) / 2) var(--ruimte);
+}
+.formule { white-space: pre-wrap; font-weight: 600; color: var(--wet); }
+.storingen { list-style: none; margin: 0; padding: 0; display: grid; gap: calc(var(--ruimte) / 2); }
+.storingen li {
+  background: var(--storing-zacht);
+  border-left: var(--rand-dik) solid var(--storing);
+  border-radius: var(--radius);
+  padding: calc(var(--ruimte) / 2) var(--ruimte);
+}
+.storingen strong { display: block; color: var(--storing); }
 </style>
 </head>
 <body>
@@ -148,6 +197,7 @@ main { padding: var(--ruimte); }
 
 /* ---------- Teksttabel ---------- */
 
+// Formules gebruiken _{...} voor subscript en ^{...} voor superscript.
 const TEKST = {
   nl: {
     'app.titel': 'Sensorketen',
@@ -156,14 +206,130 @@ const TEKST = {
     'tab.lesboek': 'Lesboek',
     'tab.oefenen': 'Oefenen',
     'placeholder': 'Nog geen inhoud.',
+
+    'voorbeeld.tag': 'TT-201',
+    'voorbeeld.tag.letters': 'TT',
+    'voorbeeld.tag.nummer': '201',
+
+    'schema.intro': 'De meetketen van temperatuurmeting TT-201, van de sensor in het veld tot de faceplate op het operatorscherm. Klik op een schakel.',
+    'schema.aria': 'Schema van de meetketen: veld, kast en DCS, met zeven klikbare schakels.',
+    'zone.veld': 'Veld',
+    'zone.kast': 'Kast',
+    'zone.dcs': 'DCS',
+    'detail.leeg': 'Kies een schakel in het schema.',
+    'detail.voorbeeld': 'Voorbeeld:',
+    'kop.watHetDoet': 'Wat het doet',
+    'kop.wet': 'Welke wet erachter zit',
+    'kop.watGaatMis': 'Wat er in bedrijf misgaat',
+
     'schakel.sensor': 'Sensor',
     'schakel.bedrading': 'Bedrading',
+    'schakel.bedrading.sub': '2-, 3- of 4-draads',
     'schakel.transmitter': 'Transmitter',
+    'schakel.transmitter.sub': 'Ω → mA',
     'schakel.lus': 'Lus',
+    'schakel.lus.sub': '4–20 mA, 24 V',
     'schakel.ai_kaart': 'AI-kaart',
+    'schakel.ai_kaart.sub': 'mA → getal',
     'schakel.ai_bouwsteen': 'AI-bouwsteen',
+    'schakel.ai_bouwsteen.sub': 'getal → PV',
     'schakel.faceplate': 'Faceplate',
-    'sensor.pt100': 'Pt100'
+    'schakel.faceplate.sub': 'TT-201',
+
+    /* Sensor: Pt100 */
+    'sensor.pt100': 'Pt100',
+    'pt100.watHetDoet': 'Een Pt100 is een weerstand van platina. Hoe warmer hij wordt, hoe groter zijn weerstand. Bij 0 °C is de weerstand precies 100 Ω, bij 100 °C is hij 138,5 Ω. Gemiddeld is dat ongeveer 0,385 Ω per graad. De sensor zit meestal in een beschermhuls (thermowell) in de leiding of het vat. Een Pt100 geeft zelf geen signaal af: het is alleen een weerstand, die door de transmitter gemeten moet worden.',
+    'pt100.wet.formule': 'T ≥ 0 °C:  R = R_{0} · (1 + A·T + B·T^{2})\nT < 0 °C:  R = R_{0} · (1 + A·T + B·T^{2} + C·(T − 100)·T^{3})\nR_{0} = 100 Ω   A = 3,9083·10^{−3}   B = −5,775·10^{−7}   C = −4,183·10^{−12}   (T in °C)\nEigen opwarming:  P = I^{2} · R',
+    'pt100.wet.uitleg': 'Het verband tussen weerstand en temperatuur ligt vast in de norm IEC 60751, met de vergelijking van Callendar-Van Dusen. De term B·T² is klein: de kromme is bijna een rechte lijn, maar niet helemaal. Daarom moet de transmitter lineariseren. Onder 0 °C komt er een extra term met C bij. Om de weerstand te meten moet er een stroom door de sensor lopen. Die stroom warmt de sensor zelf een beetje op (P = I²·R): met 1 mA door 100 Ω is dat 0,1 mW. Hoe groter de meetstroom, hoe meer de sensor te warm meet.',
+    'pt100.watGaatMis': 'Een Pt100 gaat zelden plotseling kapot. Vaker meet hij langzaam verkeerd, of meet hij goed maar op de verkeerde plek.',
+    'pt100.storing.1.titel': 'Element of aansluitdraad gebroken',
+    'pt100.storing.1.tekst': 'De weerstand wordt oneindig groot. De transmitter ziet dat en stuurt de stroom naar een storingswaarde (onder 3,6 mA of boven 21 mA). Op de faceplate wordt de status slecht.',
+    'pt100.storing.2.titel': 'Kortsluiting in het element',
+    'pt100.storing.2.tekst': 'De weerstand zakt naar bijna 0 Ω. Dat hoort bij geen enkele zinnige temperatuur. De transmitter meldt een sensorfout of de meting schiet ver onder het bereik.',
+    'pt100.storing.3.titel': 'Slecht contact met de beschermhuls',
+    'pt100.storing.3.tekst': 'De sensor zit niet tot op de bodem van de huls of de huls is vervuild. De meting reageert traag, loopt achter op het proces en meet bij hete processen te laag.',
+    'pt100.storing.4.titel': 'Vocht in de sensor of aansluitkop',
+    'pt100.storing.4.tekst': 'Er lekt stroom langs het element, alsof er een weerstand parallel staat. De gemeten weerstand wordt lager: de temperatuur lijkt lager en de meting wordt onrustig.',
+
+    /* Bedrading */
+    'bedrading.watHetDoet': 'De bedrading verbindt de Pt100 met de transmitter. Er zijn drie schakelingen: 2-draads, 3-draads en 4-draads. Het verschil zit in de vraag of de weerstand van de koperdraden zelf wordt meegemeten. Zit de transmitter in de aansluitkop, dan zijn de draden kort. Staat de transmitter verderop, dan kunnen ze tientallen meters lang zijn.',
+    'bedrading.wet.formule': 'Wet van Ohm:  U = I · R\n2-draads:  R_{gemeten} = R_{Pt100} + 2 · R_{draad}\nFout ≈ 2 · R_{draad} / 0,385 Ω/°C   →   1 Ω extra ≈ 2,6 °C te hoog\n3-draads:  R_{draad} wordt gecompenseerd (bij gelijke draden)\n4-draads:  R_{draad} valt weg',
+    'bedrading.wet.uitleg': 'De transmitter stuurt een stroom door draden en sensor en meet de spanning. Bij 2-draads loopt die spanningsmeting over dezelfde draden als de stroom: de weerstand van de heen- en de terugdraad telt mee. Elke ohm extra leidingweerstand (heen en terug samen) laat de meting ongeveer 2,6 °C te hoog uitvallen (1 Ω gedeeld door 0,385 Ω/°C). Bij 3-draads meet de transmitter de weerstand van de draden apart en trekt die af. Dat werkt alleen als alle draden even lang en even dik zijn en alle klemmen goed zijn. Bij 4-draads lopen stroom en spanningsmeting over aparte draadparen. Door de meetdraden loopt bijna geen stroom, dus over die draden valt bijna geen spanning: de draadweerstand doet niet meer mee.',
+    'bedrading.watGaatMis': 'Storingen in de bedrading zitten vaak in klemmen en aansluitkoppen. Ze geven meestal een afwijking, geen harde storing.',
+    'bedrading.storing.1.titel': 'Losse of geoxideerde klem',
+    'bedrading.storing.1.tekst': 'Er komt overgangsweerstand bij. Bij 2-draads meet je te hoog. Bij 3-draads raakt de compensatie uit balans, omdat één draad meer weerstand heeft dan de andere. De meting is te hoog of verspringt, soms bij trillingen.',
+    'bedrading.storing.2.titel': 'Ongelijke draden bij 3-draads',
+    'bedrading.storing.2.tekst': 'Na een reparatie is één ader verlengd of vervangen door een ander type kabel. De compensatie gaat uit van gelijke draden en klopt niet meer: er blijft een vaste afwijking.',
+    'bedrading.storing.3.titel': 'Aansluitwijze komt niet overeen met de instelling',
+    'bedrading.storing.3.tekst': 'De sensor is als 2-draads aangesloten maar de transmitter staat op 3- of 4-draads, of andersom. Gevolg: een vaste afwijking of een sensorfout in de transmitter.',
+    'bedrading.storing.4.titel': 'Draadbreuk',
+    'bedrading.storing.4.tekst': 'De kring is open. De transmitter ziet geen geldige weerstand en stuurt een storingsstroom. Op de faceplate wordt de status slecht.',
+
+    /* Transmitter */
+    'transmitter.watHetDoet': 'De transmitter zet de weerstand van de Pt100 om in een stroom van 4 tot 20 mA. Hij stuurt een kleine meetstroom door de sensor, meet de spanning daarover en berekent zo de weerstand en de temperatuur. Daarna zet hij die temperatuur om naar het ingestelde bereik, bijvoorbeeld 0 tot 150 °C voor TT-201. Vaak zit de transmitter direct in de aansluitkop van de sensor.',
+    'transmitter.wet.formule': 'Weerstand meten:  R = U / I   (U = I · R)\nSchalen:  I = 4 + 16 · (T − T_{min}) / (T_{max} − T_{min})   [mA]\nTT-201, bereik 0–150 °C:  T = 75 °C  →  I = 4 + 16 · 75/150 = 12 mA',
+    'transmitter.wet.uitleg': 'Het meetprincipe is dat van de brug van Wheatstone: een onbekende weerstand bepalen door hem te vergelijken met bekende weerstanden, of door een bekende stroom erdoor te sturen en de spanning te meten. Omdat de Pt100-kromme niet helemaal recht is, rekent de transmitter eerst met Callendar-Van Dusen de echte temperatuur uit (lineariseren). Pas daarna schaalt hij lineair naar 4–20 mA. Dat het signaal bij 4 mA begint en niet bij 0 mA heet live zero: zo is “begin van het bereik” te onderscheiden van “geen signaal”.',
+    'transmitter.watGaatMis': 'Bij transmitters zit de fout vaak niet in de hardware, maar in de instellingen.',
+    'transmitter.storing.1.titel': 'Bereik anders dan in het DCS',
+    'transmitter.storing.1.tekst': 'De transmitter staat bijvoorbeeld op 0–200 °C, het DCS rekent met 0–150 °C. De waarde klopt alleen aan het begin van het bereik; hoe hoger de temperatuur, hoe groter de fout.',
+    'transmitter.storing.2.titel': 'Verkeerd sensortype ingesteld',
+    'transmitter.storing.2.tekst': 'De transmitter staat bijvoorbeeld op Pt1000 terwijl er een Pt100 zit. De berekende temperatuur is volkomen verkeerd, of de transmitter meldt een sensorfout.',
+    'transmitter.storing.3.titel': 'Drift',
+    'transmitter.storing.3.tekst': 'De elektronica veroudert of heeft last van de omgevingstemperatuur. De afwijking groeit langzaam en valt pas op bij kalibratie of bij vergelijking met een tweede meting.',
+    'transmitter.storing.4.titel': 'Vaste stroom blijven staan na een lustest',
+    'transmitter.storing.4.tekst': 'Bij een lustest is de uitgang op een vaste stroom gezet en daarna niet teruggezet. De meting beweegt niet meer mee met het proces.',
+
+    /* Lus */
+    'lus.watHetDoet': 'De lus is de stroomkring tussen transmitter en kast. Bij een 2-draads transmitter lopen voeding en signaal over dezelfde twee draden: de kast levert 24 V, de transmitter regelt hoeveel stroom er gaat lopen, tussen 4 en 20 mA. Omdat het signaal een stroom is, maakt de lengte van de kabel voor de waarde niet uit: in een gesloten kring is de stroom overal even groot.',
+    'lus.wet.formule': 'Spanningswet van Kirchhoff:  U_{voeding} = U_{tx} + I · R_{lus}\nVoorwaarde:  U_{voeding} ≥ U_{tx,min} + I · R_{lus}   (reken met I = 22 mA)\nR_{lus} = R_{kabel} + R_{ingang AI-kaart} (+ eventuele barrière)\nVoorbeeld: 24 V, U_{tx,min} = 12 V  →  R_{lus,max} = (24 − 12) / 0,022 ≈ 545 Ω',
+    'lus.wet.uitleg': 'De transmitter heeft een minimale spanning nodig om te werken (Utx,min, zie de datasheet). De rest van de voedingsspanning valt over de weerstanden in de lus: de kabel, de ingang van de AI-kaart en eventueel een barrière in een Ex-lus. Reken met 22 mA, de hoogste stroom die een transmitter bij een storing kan sturen. Is de lusweerstand te groot, dan houdt de transmitter bij hoge stroom te weinig spanning over en kan de stroom niet verder stijgen.',
+    'lus.watGaatMis': 'Lusstoringen zie je vaak aan de stroom zelf: te laag, te hoog of onrustig.',
+    'lus.storing.1.titel': 'Lusweerstand te groot',
+    'lus.storing.1.tekst': 'Door een lange kabel of een extra barrière houdt de transmitter bij hoge stroom te weinig spanning over. De meting blijft bovenin hangen terwijl de echte temperatuur verder oploopt, en een storingsstroom boven 21 mA komt niet aan.',
+    'lus.storing.2.titel': 'Draadbreuk',
+    'lus.storing.2.tekst': 'De stroom wordt 0 mA. De AI-kaart ziet minder dan 3,6 mA en meldt draadbreuk. Op de faceplate wordt de status slecht.',
+    'lus.storing.3.titel': 'Kortsluiting tussen de aders',
+    'lus.storing.3.tekst': 'De transmitter wordt overbrugd. De stroom loopt op tot de begrenzing van de kaart, boven 21 mA. De kaart meldt overbereik of kortsluiting.',
+    'lus.storing.4.titel': 'Aardfout of tweede aardpunt',
+    'lus.storing.4.tekst': 'Een deel van de stroom lekt weg via aarde, of er komt stoorstroom bij. De meting wordt onrustig of verschuift, vaak zonder duidelijke foutmelding.',
+
+    /* AI-kaart */
+    'ai_kaart.watHetDoet': 'De analoge ingangskaart (AI-kaart) in de kast meet de lusstroom en zet die om in een getal. Dat doet een ADC (analoog-digitaalomzetter). Vaak levert de kaart ook de 24 V voor de lus. In een PCS 7-installatie zit de kaart meestal in een decentraal I/O-station (ET 200) dat het getal via PROFIBUS of PROFINET naar het automatiseringssysteem stuurt. De kaart bewaakt ook of de stroom binnen de grenzen blijft.',
+    'ai_kaart.wet.formule': 'Stroom meten:  U = I · R_{shunt}\nNAMUR NE 43:\n  3,8 – 20,5 mA  →  geldige meetwaarde\n  < 3,6 mA of > 21 mA  →  storing\n  0 mA  →  draadbreuk (te herkennen dankzij live zero)',
+    'ai_kaart.wet.uitleg': 'De kaart stuurt de lusstroom door een kleine, nauwkeurige weerstand (shunt) en meet de spanning daarover. De ADC maakt van die spanning een getal. De aanbeveling NAMUR NE 43 legt vast welke stromen een geldige meting zijn en welke een storing. Een transmitter die zelf een fout ziet, stuurt bewust minder dan 3,6 mA of meer dan 21 mA, zodat het DCS weet dat de waarde niet te vertrouwen is. Tussen 3,6 en 3,8 mA en tussen 20,5 en 21 mA ligt een grijs gebied; hoe dat wordt behandeld, hangt af van de instellingen.',
+    'ai_kaart.watGaatMis': 'Fouten in de AI-kaart treffen vaak meer dan één meting tegelijk, of zitten in de parametrering.',
+    'ai_kaart.storing.1.titel': 'Kanaal verkeerd geparametreerd',
+    'ai_kaart.storing.1.tekst': 'Het kanaal staat bijvoorbeeld op 0–20 mA in plaats van 4–20 mA, of op 4-draads zodat de kaart geen voeding levert. Het gevolg is een verkeerde waarde, 0 mA, of draadbreukdetectie die niet werkt.',
+    'ai_kaart.storing.2.titel': 'Draadbreukdiagnose uitgeschakeld',
+    'ai_kaart.storing.2.tekst': 'Bij draadbreuk geeft het DCS een waarde onder het bereik, zonder storingsmelding. Wie niet op de status let, denkt dat het proces koud is.',
+    'ai_kaart.storing.3.titel': 'Kaart of voeding defect',
+    'ai_kaart.storing.3.tekst': 'Meerdere kanalen worden tegelijk slecht, en de kaart of het I/O-station geeft een diagnosemelding. Het probleem zit dan niet in het veld.',
+
+    /* AI-bouwsteen */
+    'ai_bouwsteen.watHetDoet': 'In het automatiseringssysteem (AS) maakt een bouwsteen van het getal van de kaart een procesmeting. In PCS 7 met de bibliotheek APL gebeurt dat met twee bouwstenen: een kanaaldriver (bijvoorbeeld Pcs7AnIn) leest het kanaal en de signaalstatus, en een bewakingsbouwsteen (bijvoorbeeld MonAnL) bewaakt de grenzen en geeft de alarmen. Samen leveren ze de PV (procesvariabele) met eenheid en status aan de faceplate.',
+    'ai_bouwsteen.wet.formule': 'Schaling:  PV = PV_{min} + (I − 4) / 16 · (PV_{max} − PV_{min})\nTT-201 (0–150 °C):  I = 12 mA  →  PV = 0 + 8/16 · 150 = 75 °C\nGrens H:  alarm komt bij PV ≥ H, gaat weg bij PV < H − hysterese\nGrens L:  alarm komt bij PV ≤ L, gaat weg bij PV > L + hysterese',
+    'ai_bouwsteen.wet.uitleg': 'De schaling is de omgekeerde stap van de transmitter. Daarom moeten PVmin en PVmax in het DCS precies gelijk zijn aan het bereik van de transmitter. Naast de waarde geeft de bouwsteen een signaalstatus door, zoals goed, onzeker, slecht of simulatie. De grenzen H en HH liggen boven de normale waarde, L en LL eronder (in APL heten ze alarm-, waarschuwings- en tolerantiegrenzen). De hysterese voorkomt dat een alarm steeds komt en gaat als de waarde rond de grens schommelt.',
+    'ai_bouwsteen.watGaatMis': 'Fouten in de bouwsteen zijn bijna altijd instellingsfouten. De meting zelf is dan goed, maar de verwerking niet.',
+    'ai_bouwsteen.storing.1.titel': 'Bereik niet gelijk aan de transmitter',
+    'ai_bouwsteen.storing.1.tekst': 'Na vervanging of herconfiguratie van de transmitter is het bereik in het DCS niet aangepast. De PV wijkt af, meer naarmate de waarde hoger is.',
+    'ai_bouwsteen.storing.2.titel': 'Hysterese te klein',
+    'ai_bouwsteen.storing.2.tekst': 'Een onrustige meting rond de grens laat het alarm steeds komen en gaan. De alarmlijst loopt vol en echte alarmen vallen niet meer op.',
+    'ai_bouwsteen.storing.3.titel': 'Grenzen verkeerd ingesteld',
+    'ai_bouwsteen.storing.3.tekst': 'HH ligt onder H, of een grens ligt buiten het meetbereik. Het alarm komt in de verkeerde volgorde of nooit.',
+    'ai_bouwsteen.storing.4.titel': 'Signaalstatus niet gebruikt',
+    'ai_bouwsteen.storing.4.tekst': 'Een regelaar of beveiliging rekent door met een waarde die de status slecht heeft. De installatie reageert op een getal dat geen meting meer is.',
+
+    /* Faceplate */
+    'faceplate.watHetDoet': 'De faceplate is het venster waarmee de operator de meting bekijkt en bedient. Je ziet de tag (TT-201) met omschrijving, de PV met eenheid, een balk met de grenzen, de signaalstatus en de alarmen. Met de juiste rechten kun je vanuit de faceplate grenzen aanpassen, de meting simuleren of alarmen tijdelijk onderdrukken.',
+    'faceplate.wet.formule': 'Balk:  % = (PV − PV_{min}) / (PV_{max} − PV_{min}) · 100\nWeergave:  PV [eenheid] + signaalstatus + grenzen (HH, H, L, LL)',
+    'faceplate.wet.uitleg': 'Achter de faceplate zit geen natuurwet, wel een afspraak: je ziet wat de bouwsteen doorgeeft, niet meer en niet minder. De balk toont de PV als percentage van het bereik. De status vertelt hoe je het getal moet lezen: bij slecht of simulatie is het geen echte meting.',
+    'faceplate.watGaatMis': 'Op de faceplate komen alle fouten uit de keten samen. Daarnaast ontstaan hier fouten door bediening.',
+    'faceplate.storing.1.titel': 'Simulatie blijft aan staan',
+    'faceplate.storing.1.tekst': 'De faceplate toont een ingestelde waarde in plaats van de meting. Het proces kan weglopen zonder dat het getal verandert. Let op het simulatiesymbool.',
+    'faceplate.storing.2.titel': 'Alarm onderdrukt en vergeten',
+    'faceplate.storing.2.tekst': 'De grens wordt overschreden, maar er komt geen melding. De onderdrukking staat aangegeven in de faceplate; in de alarmlijst zie je niets.',
+    'faceplate.storing.3.titel': 'Slechte status niet opgemerkt',
+    'faceplate.storing.3.tekst': 'Bij een storing houdt de bouwsteen, afhankelijk van de instelling, de laatste waarde vast of geeft hij een vervangwaarde. Het getal ziet er normaal uit maar leeft niet meer. Een kaarsrechte lijn in de trend en de statusweergave verraden het.'
   },
   en: {}
 };
@@ -179,27 +345,32 @@ function t(sleutel) {
 
 /* ---------- Datamodel ---------- */
 
-function legeInhoud() {
+// Velden bevatten sleutels in TEKST, niet de tekst zelf.
+function inhoud(prefix, aantalStoringen) {
+  const storingen = [];
+  for (let n = 1; n <= aantalStoringen; n++) {
+    storingen.push({ titel: prefix + '.storing.' + n + '.titel', tekst: prefix + '.storing.' + n + '.tekst' });
+  }
   return {
-    watHetDoet: '',
-    wet: { formule: '', uitleg: '' },
-    watGaatMis: '',
-    storingen: []
+    watHetDoet: prefix + '.watHetDoet',
+    wet: { formule: prefix + '.wet.formule', uitleg: prefix + '.wet.uitleg' },
+    watGaatMis: prefix + '.watGaatMis',
+    storingen
   };
 }
 
 const SENSORS = {
-  pt100: { naam: 'sensor.pt100', ...legeInhoud() }
+  pt100: { naam: 'sensor.pt100', ...inhoud('pt100', 4) }
 };
 
 const CHAIN = [
-  { id: 'sensor', naam: 'schakel.sensor', sensor: 'pt100' },
-  { id: 'bedrading', naam: 'schakel.bedrading', ...legeInhoud() },
-  { id: 'transmitter', naam: 'schakel.transmitter', ...legeInhoud() },
-  { id: 'lus', naam: 'schakel.lus', ...legeInhoud() },
-  { id: 'ai_kaart', naam: 'schakel.ai_kaart', ...legeInhoud() },
-  { id: 'ai_bouwsteen', naam: 'schakel.ai_bouwsteen', ...legeInhoud() },
-  { id: 'faceplate', naam: 'schakel.faceplate', ...legeInhoud() }
+  { id: 'sensor', zone: 'veld', naam: 'schakel.sensor', sensor: 'pt100' },
+  { id: 'bedrading', zone: 'veld', naam: 'schakel.bedrading', sub: 'schakel.bedrading.sub', ...inhoud('bedrading', 4) },
+  { id: 'transmitter', zone: 'veld', naam: 'schakel.transmitter', sub: 'schakel.transmitter.sub', ...inhoud('transmitter', 4) },
+  { id: 'lus', zone: 'kast', naam: 'schakel.lus', sub: 'schakel.lus.sub', ...inhoud('lus', 4) },
+  { id: 'ai_kaart', zone: 'kast', naam: 'schakel.ai_kaart', sub: 'schakel.ai_kaart.sub', ...inhoud('ai_kaart', 3) },
+  { id: 'ai_bouwsteen', zone: 'dcs', naam: 'schakel.ai_bouwsteen', sub: 'schakel.ai_bouwsteen.sub', ...inhoud('ai_bouwsteen', 4) },
+  { id: 'faceplate', zone: 'dcs', naam: 'schakel.faceplate', sub: 'schakel.faceplate.sub', ...inhoud('faceplate', 3) }
 ];
 
 // De sensorschakel haalt zijn inhoud uit SENSORS, zodat de sensor verwisselbaar is.
@@ -207,9 +378,174 @@ function schakelInhoud(schakel) {
   return schakel.sensor ? SENSORS[schakel.sensor] : schakel;
 }
 
+function schakelSub(schakel) {
+  return schakel.sensor ? SENSORS[schakel.sensor].naam : schakel.sub;
+}
+
+/* ---------- Schema ---------- */
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+const ZONES = [
+  { id: 'veld', x: 8, b: 424 },
+  { id: 'kast', x: 440, b: 284 },
+  { id: 'dcs', x: 732, b: 280 }
+];
+const KNOOP = { b: 116, h: 76, y: 130, stap: 140, marge: 12 };
+
+let gekozenSchakel = null;
+
+function svg(tag, attributen, ouder) {
+  const el = document.createElementNS(SVG_NS, tag);
+  for (const [naam, waarde] of Object.entries(attributen)) el.setAttribute(naam, waarde);
+  if (ouder) ouder.append(el);
+  return el;
+}
+
+// Zet _{...} en ^{...} om in sub- en superscript; de rest blijft platte tekst.
+function formuleNaarDom(tekst) {
+  const p = document.createElement('p');
+  p.className = 'formule';
+  const patroon = /([_^])\{([^}]*)\}/g;
+  let positie = 0;
+  let m;
+  while ((m = patroon.exec(tekst))) {
+    p.append(tekst.slice(positie, m.index));
+    const el = document.createElement(m[1] === '_' ? 'sub' : 'sup');
+    el.textContent = m[2];
+    p.append(el);
+    positie = patroon.lastIndex;
+  }
+  p.append(tekst.slice(positie));
+  return p;
+}
+
+function knoopPositie(schakel) {
+  const zone = ZONES.find((z) => z.id === schakel.zone);
+  const index = CHAIN.filter((s) => s.zone === schakel.zone).indexOf(schakel);
+  return { x: zone.x + KNOOP.marge + index * KNOOP.stap, y: KNOOP.y };
+}
+
+function bouwSchema(paneel) {
+  const intro = document.createElement('p');
+  intro.className = 'schema-intro';
+  intro.textContent = t('schema.intro');
+
+  const wrap = document.createElement('div');
+  wrap.className = 'schema-wrap';
+  const tekening = svg('svg', { class: 'schema', viewBox: '0 28 1020 224', role: 'group', 'aria-label': t('schema.aria') }, wrap);
+
+  const defs = svg('defs', {}, tekening);
+  const pijl = svg('marker', { id: 'pijl', viewBox: '0 0 10 10', refX: '9', refY: '5', markerWidth: '7', markerHeight: '7', orient: 'auto' }, defs);
+  svg('path', { d: 'M0,0 L10,5 L0,10 z', class: 'pijlpunt' }, pijl);
+
+  for (const zone of ZONES) {
+    const g = svg('g', { class: 'zone' }, tekening);
+    svg('rect', { x: zone.x, y: 40, width: zone.b, height: 200, rx: 6 }, g);
+    svg('text', { x: zone.x + 12, y: 64 }, g).textContent = t('zone.' + zone.id);
+  }
+
+  // Verbindingen tussen opeenvolgende schakels.
+  const midden = KNOOP.y + KNOOP.h / 2;
+  for (let i = 0; i < CHAIN.length - 1; i++) {
+    const van = knoopPositie(CHAIN[i]);
+    const naar = knoopPositie(CHAIN[i + 1]);
+    svg('line', { class: 'verbinding', x1: van.x + KNOOP.b, y1: midden, x2: naar.x - 2, y2: midden, 'marker-end': 'url(#pijl)' }, tekening);
+  }
+
+  // ISA-ballon met de tag boven de transmitter.
+  const tx = knoopPositie(CHAIN.find((s) => s.id === 'transmitter'));
+  const ballon = svg('g', { class: 'ballon', 'aria-hidden': 'true' }, tekening);
+  const cx = tx.x + KNOOP.b / 2;
+  svg('line', { class: 'verbinding', x1: cx, y1: 108, x2: cx, y2: KNOOP.y }, ballon);
+  svg('circle', { cx, cy: 86, r: 22 }, ballon);
+  svg('text', { x: cx, y: 82, 'text-anchor': 'middle' }, ballon).textContent = t('voorbeeld.tag.letters');
+  svg('text', { x: cx, y: 98, 'text-anchor': 'middle' }, ballon).textContent = t('voorbeeld.tag.nummer');
+
+  for (const schakel of CHAIN) {
+    const pos = knoopPositie(schakel);
+    const g = svg('g', {
+      class: 'schakel',
+      role: 'button',
+      tabindex: '0',
+      'data-schakel': schakel.id,
+      'aria-pressed': String(schakel.id === gekozenSchakel),
+      'aria-label': t(schakel.naam) + ', ' + t(schakelSub(schakel))
+    }, tekening);
+    svg('rect', { x: pos.x, y: pos.y, width: KNOOP.b, height: KNOOP.h, rx: 6 }, g);
+    svg('text', { x: pos.x + KNOOP.b / 2, y: pos.y + 32, 'text-anchor': 'middle' }, g).textContent = t(schakel.naam);
+    svg('text', { class: 'sub', x: pos.x + KNOOP.b / 2, y: pos.y + 54, 'text-anchor': 'middle' }, g).textContent = t(schakelSub(schakel));
+    g.addEventListener('click', () => kiesSchakel(schakel.id));
+    g.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        kiesSchakel(schakel.id);
+      }
+    });
+  }
+
+  const detail = document.createElement('div');
+  detail.className = 'detail';
+  detail.id = 'schakel-detail';
+  detail.setAttribute('aria-live', 'polite');
+
+  paneel.append(intro, wrap, detail);
+  toonDetail();
+}
+
+function kiesSchakel(id) {
+  gekozenSchakel = id;
+  for (const g of document.querySelectorAll('.schakel')) {
+    g.setAttribute('aria-pressed', String(g.dataset.schakel === id));
+  }
+  toonDetail();
+}
+
+function element(tag, tekst, klasse) {
+  const el = document.createElement(tag);
+  if (klasse) el.className = klasse;
+  if (tekst !== undefined) el.textContent = tekst;
+  return el;
+}
+
+function toonDetail() {
+  const detail = document.getElementById('schakel-detail');
+  if (!detail) return;
+  const schakel = CHAIN.find((s) => s.id === gekozenSchakel);
+  if (!schakel) {
+    detail.replaceChildren(element('p', t('detail.leeg'), 'placeholder'));
+    return;
+  }
+  const inh = schakelInhoud(schakel);
+  const titel = schakel.sensor ? t(schakel.naam) + ': ' + t(inh.naam) : t(schakel.naam);
+
+  const wetblok = element('div', undefined, 'wetblok');
+  wetblok.append(formuleNaarDom(t(inh.wet.formule)), element('p', t(inh.wet.uitleg)));
+
+  const lijst = element('ul', undefined, 'storingen');
+  for (const storing of inh.storingen) {
+    const li = element('li');
+    li.append(element('strong', t(storing.titel)), element('span', t(storing.tekst)));
+    lijst.append(li);
+  }
+
+  detail.replaceChildren(
+    element('h3', titel),
+    element('p', t('detail.voorbeeld') + ' ' + t('voorbeeld.tag'), 'tagregel'),
+    element('h4', t('kop.watHetDoet')),
+    element('p', t(inh.watHetDoet)),
+    element('h4', t('kop.wet')),
+    wetblok,
+    element('h4', t('kop.watGaatMis')),
+    element('p', t(inh.watGaatMis)),
+    lijst
+  );
+}
+
 /* ---------- Tabbladen ---------- */
 
 const TABS = ['schema', 'simulator', 'lesboek', 'oefenen'];
+const TABINHOUD = { schema: bouwSchema };
 
 function kiesTab(id) {
   for (const knop of document.querySelectorAll('.tab')) {
@@ -250,13 +586,10 @@ function bouwScherm() {
     paneel.dataset.tab = id;
     paneel.setAttribute('role', 'tabpanel');
     paneel.setAttribute('aria-labelledby', 'tab-' + id);
-    const kop = document.createElement('h2');
-    kop.textContent = t('tab.' + id);
-    const leeg = document.createElement('p');
-    leeg.className = 'placeholder';
-    leeg.textContent = t('placeholder');
-    paneel.append(kop, leeg);
+    paneel.append(element('h2', t('tab.' + id)));
     panelen.append(paneel);
+    if (TABINHOUD[id]) TABINHOUD[id](paneel);
+    else paneel.append(element('p', t('placeholder'), 'placeholder'));
   }
 
   kiesTab(TABS[0]);

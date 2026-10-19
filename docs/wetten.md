@@ -1,13 +1,28 @@
 # Wetten
 
-Index van de natuurkundige en elektrotechnische wetten per schakel in de keten.
+Index van de natuurkundige en elektrotechnische wetten per schakel in de keten. Voorbeeldmeting: TT-201, Pt100, bereik 0–150 °C.
 
 | Schakel | Wet | Formule |
 |---|---|---|
-| Sensor | | |
-| Bedrading | | |
-| Transmitter | | |
-| Lus | | |
-| AI-kaart | | |
-| AI-bouwsteen | | |
-| Faceplate | | |
+| Sensor (Pt100) | Callendar-Van Dusen (IEC 60751) | T ≥ 0 °C: R = R0 · (1 + A·T + B·T²)<br>T < 0 °C: R = R0 · (1 + A·T + B·T² + C·(T − 100)·T³)<br>R0 = 100 Ω, A = 3,9083·10⁻³, B = −5,775·10⁻⁷, C = −4,183·10⁻¹² |
+| Sensor (Pt100) | Eigen opwarming (Joule) | P = I² · R |
+| Bedrading | Wet van Ohm | U = I · R<br>2-draads: Rgemeten = RPt100 + 2 · Rdraad<br>Fout ≈ 2 · Rdraad / 0,385 Ω/°C (1 Ω ≈ 2,6 °C te hoog)<br>3-draads: gecompenseerd; 4-draads: valt weg |
+| Transmitter | Wet van Ohm, brug van Wheatstone (principe), lineaire schaling | R = U / I<br>I = 4 + 16 · (T − Tmin) / (Tmax − Tmin) [mA] |
+| Lus | Spanningswet van Kirchhoff | Uvoeding = Utx + I · Rlus<br>Voorwaarde bij 22 mA: Uvoeding ≥ Utx,min + I · Rlus |
+| AI-kaart | Wet van Ohm (shunt), NAMUR NE 43 | U = I · Rshunt<br>3,8–20,5 mA geldig; < 3,6 of > 21 mA storing; 0 mA draadbreuk |
+| AI-bouwsteen | Lineaire schaling, grenzen met hysterese | PV = PVmin + (I − 4) / 16 · (PVmax − PVmin)<br>H: komt bij PV ≥ H, gaat bij PV < H − hysterese |
+| Faceplate | Geen natuurwet; weergave-afspraak | % = (PV − PVmin) / (PVmax − PVmin) · 100 |
+
+## Kengetallen Pt100
+
+| Grootheid | Waarde |
+|---|---|
+| R bij 0 °C | 100 Ω |
+| R bij 100 °C | 138,5 Ω |
+| Gemiddelde gevoeligheid 0–100 °C | ≈ 0,385 Ω/°C |
+
+## Rekenvoorbeelden
+
+- Transmitter TT-201, 0–150 °C: T = 75 °C → I = 4 + 16 · 75/150 = 12 mA.
+- AI-bouwsteen TT-201: I = 12 mA → PV = 0 + 8/16 · 150 = 75 °C.
+- Lus: 24 V, Utx,min = 12 V → Rlus,max = (24 − 12) / 0,022 ≈ 545 Ω.
