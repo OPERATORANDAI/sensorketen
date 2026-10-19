@@ -2,6 +2,19 @@
 
 Alle noemenswaardige wijzigingen in dit project. De stappen van de ontwikkeling (v0.0.1 tot en met v0.6.1) staan in de git-geschiedenis.
 
+## [1.1.2] - 2026-10-19
+
+### Gewijzigd
+
+- **Kaarten in de simulator**: label en waarde blijven altijd binnen de kaart. Past het niet naast elkaar, dan schuift de waarde rechts onder het label; cijfers met tabular-nums, niets wordt afgekapt. Acht kaarten (LT-101) staan tot 1400 px in vier kolommen.
+- **Drempel "wijkt af"**: 0,5 % van het bereik van die soort meetwaarde in de gezonde keten (`MODEL.bereiken`), in plaats van vaste marges per veld.
+- **Impulsleidingen-kaart**: toont de drukken aan de cel (HP cel, LP cel) naast dP cel, zodat dP = HP − LP op de kaart altijd klopt. De drukken in de leidingen staan in de tekening van het ventielblok.
+- **Ventielblok terug in bedrijf**: "Alle storingen uit, ventielblok in bedrijf" zet ook de kleppen in de stand voor bedrijf, stopt een klepoefening en herstelt een leeggespoelde of volgelopen poot. "Opnieuw beginnen" zet de kleppen in bedrijf, behalve tijdens een klepoefening. Staat het ventielblok niet in bedrijf, dan staat dat in een melding bij de tekening.
+
+### Toegevoegd
+
+- **Tests**: `tests/simulator.test.js` draait het rekendeel van de simulator in node: een gezonde keten kleurt bij geen enkel profiel, een procesverschil ter grootte van de ruis kleurt niets, en elke storing kleurt met zijn toonscenario minstens één kaart. In `tests/niveau.test.js`: zonder storing dP = HP − LP, en de bereiken voor de drempel.
+
 ## [1.1.0] - 2026-10-19
 
 Niveaumeting met drukverschil (LT-101) compleet.

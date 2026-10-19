@@ -381,3 +381,32 @@ test('Ventielblok in de juiste volgorde bedienen: de natte poot blijft gevuld en
   }
   dichtbij(z.I, 12, 1e-9, 'in bedrijf');
 });
+
+test('Zonder storing, ventielblok in bedrijf: dP = HP − LP en de cel ziet de leidingdrukken (ook met ruis)', () => {
+  for (const poot of ['droog', 'nat']) {
+    const cfg = niveauConfig({ poot });
+    let z = MODEL.begintoestand(cfg);
+    for (let i = 0; i < 400; i++) {
+      cfg.proces.h = 2 + 0.01 * Math.sin(i * 1.7);
+      cfg.proces.p_damp = 50 * Math.sin(i / 30);
+      z = MODEL.stap(z, cfg, 0.5);
+      assert.equal(z.dP, z.p_HP - z.p_LP, poot + ' stap ' + i);
+      assert.equal(z.celHP, z.p_HP);
+      assert.equal(z.celLP, z.p_LP);
+    }
+  }
+});
+
+test('Bereiken voor de drempel "wijkt af": Pt100 150 °C en 57,3 Ω, niveau 392,4 mbar', () => {
+  const pt = MODEL.bereiken(MODEL.standaardConfig());
+  dichtbij(pt.T, 150, 1e-9, 'T');
+  dichtbij(pt.R, MODEL.cvd(150) - 100, 1e-9, 'R');
+  assert.equal(pt.mA, 16);
+  assert.equal(pt.ruw, MODEL.RUW_NOMINAAL);
+  dichtbij(pt.PV, 150, 1e-9, 'PV');
+  const dp = MODEL.bereiken(MODEL.standaardConfigNiveau({ eenheid: 'm' }));
+  dichtbij(dp.druk, 392.4, 1e-9, 'druk');
+  dichtbij(dp.PV, 4, 1e-9, 'PV m');
+  assert.ok(dp.C > 2 && dp.C < 3, 'C ' + dp.C);
+  dichtbij(MODEL.bereiken(MODEL.standaardConfigNiveau({ poot: 'nat' })).druk, 392.4, 1e-9, 'druk natte poot');
+});

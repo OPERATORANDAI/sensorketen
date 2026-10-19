@@ -270,6 +270,10 @@ sub, sup { line-height: 0; }
 .sim-tijd { color: var(--tekst-zacht); font-variant-numeric: tabular-nums; }
 
 .sim-keten { display: grid; grid-template-columns: repeat(var(--kolommen, 7), minmax(0, 1fr)); gap: calc(var(--ruimte) / 2); }
+/* Acht kaarten (LT-101) passen pas op een breed scherm naast elkaar. */
+@media (max-width: 1400px) {
+  .sim-keten[data-aantal='8'] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
 .meetkaart {
   font: inherit;
   color: inherit;
@@ -285,10 +289,11 @@ sub, sup { line-height: 0; }
   min-width: 0;
 }
 .meetkaart:hover { border-color: var(--accent); }
-.meetkaart .naam { font-weight: 600; }
-.meetkaart .regel { display: flex; justify-content: space-between; gap: 6px; font-size: 0.875rem; }
-.meetkaart .regel span:first-child { color: var(--tekst-zacht); }
-.meetkaart .regel span:last-child { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
+.meetkaart .naam { font-weight: 600; overflow-wrap: anywhere; hyphens: auto; }
+/* Label en waarde naast elkaar als het past; anders schuift de waarde rechts onder het label. */
+.meetkaart .regel { display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: 6px; font-size: 0.875rem; min-width: 0; }
+.meetkaart .regel span:first-child { color: var(--tekst-zacht); min-width: 0; overflow-wrap: anywhere; }
+.meetkaart .regel span:last-child { margin-left: auto; font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
 .meetkaart .badge { display: none; font-size: 0.75rem; font-weight: 600; color: var(--storing); }
 .meetkaart.afwijkend { background: var(--storing-zacht); border-color: var(--storing); box-shadow: inset 0 0 0 1px var(--storing); }
 .meetkaart.afwijkend .badge { display: block; }
@@ -535,7 +540,7 @@ sub, sup { line-height: 0; }
   .sim-bediening, .sim-midden { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 560px) {
-  .sim-keten { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sim-keten, .sim-keten[data-aantal='8'] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .sim-storingen { grid-template-columns: minmax(0, 1fr); }
 }
 </style>
@@ -919,6 +924,21 @@ const MODEL = (() => {
     };
   }
 
+  /* Bereik per soort meetwaarde in een keten, voor de drempel "wijkt af" in de simulator.
+     T en R bij de Pt100, druk en C bij niveau; mA, ruw en PV bij beide. */
+  function bereiken(cfg) {
+    const b = { mA: 16, ruw: RUW_NOMINAAL, PV: Math.abs(cfg.bouwsteen.PVmax - cfg.bouwsteen.PVmin) };
+    const tx = cfg.transmitter;
+    if (cfg.sensor.type === 'dp_niveau') {
+      b.druk = Math.abs(tx.URV - tx.LRV);
+      b.C = Math.abs(meetcel(tx.URV, cfg.meetcel).C_LP - meetcel(tx.LRV, cfg.meetcel).C_LP);
+    } else {
+      b.T = Math.abs(tx.Tmax - tx.Tmin);
+      b.R = Math.abs(cvd(tx.Tmax, R0[tx.sensortype]) - cvd(tx.Tmin, R0[tx.sensortype]));
+    }
+    return b;
+  }
+
   // Voorbeeld TT-201: Pt100, 3-draads, bereik 0–150 °C.
   function standaardConfig() {
     return {
@@ -978,7 +998,7 @@ const MODEL = (() => {
 
   return Object.freeze({
     cvd, cvdInvers, huls, sensor, bedrading, transmitter, lus, aiKaart,
-    schaal, filter, alarmen, bouwsteen, stap, begintoestand, standaardConfig,
+    schaal, filter, alarmen, bouwsteen, stap, begintoestand, standaardConfig, bereiken,
     kolom, dpBereik, hoogteIndicatie, impulsleidingen, meetcel, transmitterDp, standaardConfigNiveau,
     herstelPoot, ventielVolgorde, VENTIEL_PROCEDURES,
     RUW_NOMINAAL, RUW_MIN, RUW_MAX, RUW_STORING, G
@@ -1668,8 +1688,8 @@ const TEKST = {
     'meet.PV': 'PV',
     'meet.h_proces': 'h vat',
     'meet.dP_vat': 'dP vat',
-    'meet.p_HP': 'p HP',
-    'meet.p_LP': 'p LP',
+    'meet.celHP': 'HP cel',
+    'meet.celLP': 'LP cel',
     'meet.dP': 'dP cel',
     'meet.C_HP': 'C HP',
     'meet.C_LP': 'C LP',
@@ -1712,7 +1732,7 @@ const TEKST = {
 
     'sim.storingen': 'Storingen',
     'sim.storingen.uitleg': 'Zet een of meer storingen aan. De parameters kun je tijdens het draaien aanpassen.',
-    'sim.storingen.allesUit': 'Alle storingen uit',
+    'sim.storingen.allesUit': 'Alle storingen uit, ventielblok in bedrijf',
     'param.k': 'hulsfout k',
     'param.tau': 'τ huls',
     'param.R_lek': 'lekweerstand',
@@ -1766,6 +1786,7 @@ const TEKST = {
     'kb.pootVullen': 'Natte poot vullen',
     'kb.aftappen': 'LP-leiding aftappen',
     'kb.ontluchten': 'HP-leiding ontluchten',
+    'kb.nietInBedrijf': 'Het ventielblok staat niet in de stand voor bedrijf (HP en LP open, egalisatieklep dicht): de cel ziet niet het drukverschil van het vat.',
     'kb.pootLeeg': 'De natte poot is leeggelopen. De meting is te hoog tot je de poot opnieuw vult.',
     'kb.pootVol': 'Er staat product in de droge poot. De meting is te laag tot je de LP-leiding aftapt.',
     'kb.veilig': 'Aftappen, ontluchten en vullen: alleen met werkvergunning, de juiste PBM en in overleg met de wachtchef. Het product kan heet, giftig of onder druk zijn.',
@@ -2577,16 +2598,16 @@ const SIM_DT = 0.5;        // s simulatietijd per stap
 const SIM_TIK = 500;       // ms echte tijd per tik
 const SIM_TREND = 300;     // s zichtbaar in de trend
 // Het proces per meting: temperatuur in °C (TT-201) of niveau in m (LT-101).
-// laag = onderkant van de helling, sprong en schommeling = standaard amplitude, marge = afwijking van de PV.
+// laag = onderkant van de helling, sprong en schommeling = standaard amplitude.
 const PROCES = {
   pt100: {
     eenheid: 'eenheid.C', min: -20, max: 180, stap: 1, instelDecimalen: 0, decimalen: 1,
-    standaard: 75, laag: 20, sprong: 25, schommeling: 1.5, ruis: 0.3, marge: 0.3, simWaarde: 70,
+    standaard: 75, laag: 20, sprong: 25, schommeling: 1.5, ruis: 0.3, simWaarde: 70,
     profielen: ['vast', 'helling', 'sprong', 'schommeling']
   },
   dp: {
     eenheid: 'eenheid.m', min: 0, max: 4.5, stap: 0.05, instelDecimalen: 2, decimalen: 2,
-    standaard: 2, laag: 0.4, sprong: 0.5, schommeling: 0.05, ruis: 0.01, marge: 0.01, simWaarde: 1.5,
+    standaard: 2, laag: 0.4, sprong: 0.5, schommeling: 0.05, ruis: 0.01, simWaarde: 1.5,
     profielen: ['vast', 'vullen', 'legen', 'helling', 'sprong', 'schommeling'],
     vulsnelheid: 0.5   // m/min
   }
@@ -2831,7 +2852,7 @@ const MEETPUNTEN = {
   bedrading: [['R_m', 'eenheid.ohm', 2]],
   transmitter: [['T_m', 'eenheid.C', 1], ['I_tx', 'eenheid.mA', 2]],
   vat: [['h_proces', 'eenheid.m', 2], ['dP_vat', 'eenheid.mbar', 1]],
-  impulsleidingen: [['p_HP', 'eenheid.mbar', 1], ['p_LP', 'eenheid.mbar', 1], ['dP', 'eenheid.mbar', 1]],
+  impulsleidingen: [['celHP', 'eenheid.mbar', 1], ['celLP', 'eenheid.mbar', 1], ['dP', 'eenheid.mbar', 1]],
   meetcel: [['C_HP', 'eenheid.pF', 2], ['C_LP', 'eenheid.pF', 2]],
   dp_transmitter: [['dP_m', 'eenheid.mbar', 1], ['I_tx', 'eenheid.mA', 2]],
   lus: [['I', 'eenheid.mA', 2]],
@@ -2840,19 +2861,22 @@ const MEETPUNTEN = {
   faceplate: [['PV', 'pv'], ['status', null]]
 };
 
-// Vergelijking met een gezonde keten: [veld, marge]; marge null = marge van de PV bij de gekozen meting.
+// Vergelijking met een gezonde keten: [veld, soort]. Een getal wijkt af als het verschil groter is dan
+// 0,5 % van het bereik van die soort in de gezonde keten (MODEL.bereiken); soort null = precies gelijk.
+// Zo kleurt ruis nooit, ook niet als beide ketens een verschil ter grootte van de ruis zouden zien.
+const AFWIJKING_FRACTIE = 0.005;
 const AFWIJKING = {
-  sensor: [['T_sensor', 0.3], ['R', 0.1]],
-  bedrading: [['R_m', 0.1]],
-  transmitter: [['T_m', 0.3], ['I_tx', 0.05]],
-  vat: [['dP_vat', 0.5]],
-  impulsleidingen: [['p_HP', 0.5], ['p_LP', 0.5], ['dP', 0.5]],
-  meetcel: [['C_HP', 0.02], ['C_LP', 0.02]],
-  dp_transmitter: [['dP_m', 0.5], ['I_tx', 0.05]],
-  lus: [['I', 0.05], ['aardfoutmelding', 0]],
-  ai_kaart: [['ruw', 30], ['kaartStatus', 0]],
-  ai_bouwsteen: [['PV', null], ['status', 0], ['alarmen', 0]],
-  faceplate: [['PV', null], ['status', 0], ['gemeld', 0]]
+  sensor: [['T_sensor', 'T'], ['R', 'R']],
+  bedrading: [['R_m', 'R']],
+  transmitter: [['T_m', 'T'], ['I_tx', 'mA']],
+  vat: [['dP_vat', 'druk']],
+  impulsleidingen: [['celHP', 'druk'], ['celLP', 'druk'], ['dP', 'druk']],
+  meetcel: [['C_HP', 'C'], ['C_LP', 'C']],
+  dp_transmitter: [['dP_m', 'druk'], ['I_tx', 'mA']],
+  lus: [['I', 'mA'], ['aardfoutmelding', null]],
+  ai_kaart: [['ruw', 'ruw'], ['kaartStatus', null]],
+  ai_bouwsteen: [['PV', 'PV'], ['status', null], ['alarmen', null]],
+  faceplate: [['PV', 'PV'], ['status', null], ['gemeld', null]]
 };
 
 const MELDINGEN = ['HH', 'H', 'L', 'LL', 'meting', 'aardfout'];
@@ -3043,9 +3067,10 @@ function verschilt(a, b, marge) {
   return Math.abs(a - b) > marge;
 }
 
-function wijktAf(id) {
-  if (id === 'faceplate' && SIM.cfg.faceplate.onderdrukt) return true;
-  return AFWIJKING[id].some(([veld, marge]) => verschilt(SIM.toestand[veld], SIM.gezond[veld], marge === null ? proces().marge : marge));
+// z en gezond: toestand van de keten en van de gezonde keten; bereik uit de gezonde configuratie.
+function wijktAf(id, z = SIM.toestand, gezond = SIM.gezond, bereik = MODEL.bereiken(simConfig(false))) {
+  if (id === 'faceplate' && z === SIM.toestand && SIM.cfg.faceplate.onderdrukt) return true;
+  return AFWIJKING[id].some(([veld, soort]) => verschilt(z[veld], gezond[veld], soort ? AFWIJKING_FRACTIE * bereik[soort] : 0));
 }
 
 function getal(x, decimalen) {
@@ -3200,7 +3225,12 @@ function bouwSimulator(paneel) {
   d.tijd = element('span', undefined, 'sim-tijd');
   const knoppen = element('div', undefined, 'knoppenrij');
   knoppen.append(veld('sim.profiel', profiel), d.pauze, element('span', t('sim.snelheid'), 'veld-label'), snelheden,
-    knop(t('sim.opnieuw'), () => { simOpnieuw(); toonSimulator(); }));
+    knop(t('sim.opnieuw'), () => {
+      // Opnieuw beginnen zet ook het ventielblok weer in bedrijf, behalve tijdens een oefening met de kleppen.
+      if (!SIM.ventielOefening) SIM.kleppen = { ...KLEPPEN_IN_BEDRIJF };
+      simOpnieuw();
+      toonSimulator();
+    }));
   const tijdRegel = element('div', undefined, 'veld');
   tijdRegel.append(element('span', t('sim.tijd'), 'veld-label'), d.tijd);
   d.scenario = element('p', undefined, 'sim-scenario');
@@ -3213,6 +3243,7 @@ function bouwSimulator(paneel) {
   const ketenBlok = blok('sim.keten');
   const rij = element('div', undefined, 'sim-keten');
   rij.style.setProperty('--kolommen', String(keten().length));
+  rij.dataset.aantal = String(keten().length);
   for (const schakel of keten()) {
     const kaart = element('button', undefined, 'meetkaart');
     kaart.type = 'button';
@@ -3379,9 +3410,15 @@ function bouwStoringenlijst() {
     }
     kolommen.append(set);
   }
+  // Alles uit: ook het ventielblok in bedrijf en een leeggespoelde of volgelopen poot weer goed.
   const allesUit = knop(t('sim.storingen.allesUit'), () => {
     for (const staat of Object.values(SIM.storingen)) staat.aan = false;
+    SIM.kleppen = { ...KLEPPEN_IN_BEDRIJF };
+    SIM.ventielOefening = null;
+    if (SIM.toestand) SIM.toestand = MODEL.herstelPoot(SIM.toestand);
+    SIM.cfg = simConfig(true);
     bouwStoringenlijst();
+    toonSimulator();
   });
   blokEl.append(kolommen, element('p'), allesUit);
   blokEl.hidden = Boolean(SIM.oefening);
@@ -3562,8 +3599,10 @@ function toonVentielblok(d) {
     kb.knoppen[klep].textContent = t('kb.klep.' + klep) + ': ' + stand;
     kb.knoppen[klep].setAttribute('aria-pressed', String(open));
   }
-  kb.poottoestand.textContent = z.pootLeeg ? t('kb.pootLeeg') : z.pootVol ? t('kb.pootVol') : '';
-  kb.poottoestand.hidden = !z.pootLeeg && !z.pootVol;
+  const nietInBedrijf = KLEP_VOLGORDE.some((klep) => klepOpen(klep) !== KLEPPEN_IN_BEDRIJF[klep]);
+  kb.poottoestand.textContent = [nietInBedrijf ? t('kb.nietInBedrijf') : '', z.pootLeeg ? t('kb.pootLeeg') : z.pootVol ? t('kb.pootVol') : '']
+    .filter(Boolean).join(' ');
+  kb.poottoestand.hidden = !nietInBedrijf && !z.pootLeeg && !z.pootVol;
   const melding = SIM.melding && SIM.melding.tot > Date.now() && SIM.melding.sleutel.startsWith('kb.');
   kb.melding.hidden = !melding;
   kb.melding.textContent = melding ? t(SIM.melding.sleutel) : '';

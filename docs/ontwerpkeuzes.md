@@ -42,7 +42,7 @@ De diagnose van de AI-kaart gebruikt ≤ 3,6 mA en ≥ 21 mA (NAMUR NE 43), zoda
 
 ## 10. Simulator: vergelijken met een gezonde keten
 
-Naast de keten met storingen draait een tweede, gezonde keten mee met dezelfde procestemperatuur en dezelfde ruis. Een meetpunt kleurt als zijn waarde buiten een kleine marge afwijkt van de gezonde keten. Daardoor kleuren ook alle schakels ná een storing: de eerste gekleurde schakel wijst de plek aan. In de oefenstand staat het kleuren uit, zodat de cursist zelf moet meten en redeneren.
+Naast de keten met storingen draait een tweede, gezonde keten mee met dezelfde procestemperatuur en dezelfde ruis. Een meetpunt kleurt als zijn waarde meer dan 0,5 % van het bereik van die soort meetwaarde afwijkt van de gezonde keten (`MODEL.bereiken`: graden en ohm over het bereik van de transmitter, 16 mA, 27648 voor de ruwe waarde, het PV-bereik, het drukbereik LRV–URV en de bijbehorende capaciteit). Een drempel relatief aan het bereik werkt voor °C, m, mbar en pF op dezelfde manier, en ligt ruim boven de ruis: zelfs een procesverschil ter grootte van de ruis kleurt niets (`tests/simulator.test.js`). Statussen en alarmen moeten precies gelijk zijn. Daardoor kleuren ook alle schakels ná een storing: de eerste gekleurde schakel wijst de plek aan. In de oefenstand staat het kleuren uit, zodat de cursist zelf moet meten en redeneren.
 
 Elke storing uit de lesinhoud heeft in `SIM_STORINGEN` een functie die de MODEL-configuratie aanpast. Storingen die op zichzelf geen meetbaar symptoom geven (draadbreukdiagnose uit, signaalstatus niet gebruikt) of die hetzelfde symptoom geven als een andere storing (slechte status niet opgemerkt), doen niet mee in de oefenstand.
 
