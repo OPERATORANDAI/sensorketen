@@ -2,6 +2,22 @@
 
 Alle noemenswaardige wijzigingen in dit project.
 
+## [0.6.0] - 2026-10-19
+
+### Toegevoegd
+
+- Tabblad Vraagbaak: vraag stellen, zoeken in het lesboek, antwoord via Ollama (indien bereikbaar) met bronnummers en klikbare bronnen.
+- Blok `ZOEKEN` (`<script id="zoeken">`): lesboek geknipt in fragmenten van ca. 80–150 woorden binnen een paragraaf; BM25 (k1 1,2, b 0,75); Nederlandse normalisatie (kleine letters, accenten weg, stopwoorden, eenvoudige stam); deelwoorden vanaf 4 tekens met half gewicht; synoniemen mA/milliampère, Pt100/weerstandsthermometer, DCS/PCS.
+- Ollama: model uit `/api/tags` (standaard het eerste qwen-model), `/api/chat` met stream aan en `think: false`, top 5 fragmenten als bronnen.
+- Terugval zonder Ollama (of bij een CORS-fout): alleen zoekresultaten, plus uitleg over Ollama starten en `OLLAMA_ORIGINS`.
+- `tests/vraagbaak.test.js`: normalisatie, stam, knippen, BM25-formule, ranking (“draadbreuk”, “live zero”), deelwoorden en synoniemen (50 tests in totaal).
+
+### Gewijzigd
+
+- Lesboek: “live zero” bij de AI-kaart, “draadbreuk” in hoofdstuk 8 expliciet benoemd.
+- `lesboekLijst()`: bij “Probeer het” alleen de uitleg, niet de knoplabels.
+- Algemene CSS-regel `[hidden] { display: none !important }`.
+
 ## [0.5.0] - 2026-10-19
 
 ### Toegevoegd

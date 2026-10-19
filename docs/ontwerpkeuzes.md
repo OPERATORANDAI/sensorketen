@@ -67,3 +67,9 @@ Rekenopgaven komen uit `OPGAVEN`, een eigen scriptblok zonder DOM, net als `MODE
 Sjablonen in de teksttabel gebruiken `{{naam}}` voor getallen, zodat ze niet botsen met `_{…}` en `^{…}` voor sub- en superscript.
 
 De score staat in `localStorage` (sleutel `sensorketen.oefenen`). Lezen en schrijven gebeuren in try/catch: zonder opslag werkt alles, alleen wordt de score dan niet bewaard.
+
+## 14. Vraagbaak: lokaal zoeken, taalmodel optioneel
+
+De vraagbaak werkt altijd, ook zonder taalmodel: `ZOEKEN` (een eigen scriptblok zonder DOM) knipt `lesboekLijst()` in fragmenten van ca. 80–150 woorden op zinsgrenzen, binnen één paragraaf, en rangschikt met BM25. Elk fragment houdt het anker van zijn paragraaf, zodat een bron altijd naar de juiste plek in het lesboek springt.
+
+Draait Ollama op `localhost:11434`, dan krijgt het model de vijf beste fragmenten als genummerde bronnen en de opdracht om alleen daaruit te antwoorden, met bronnummers. Het antwoord komt gestreamd binnen; `[n]` wordt een knop naar bron n. Een mislukte verbinding en een CORS-fout zien er voor de browser hetzelfde uit; in beide gevallen valt de vraagbaak terug op alleen de zoekresultaten met uitleg over `OLLAMA_ORIGINS`. De pagina zelf laadt nog steeds niets van buiten: de enige verbinding is die met Ollama op de eigen computer, en alleen als die er is.

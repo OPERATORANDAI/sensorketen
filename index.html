@@ -87,6 +87,7 @@
 }
 
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 
 body {
   margin: 0;
@@ -420,6 +421,43 @@ sub, sup { line-height: 0; }
 .knop.fout, .knop.fout:disabled { background: var(--storing-zacht); border-color: var(--storing); color: var(--tekst); box-shadow: inset 0 0 0 1px var(--storing); }
 .knop:disabled { cursor: default; opacity: 0.85; }
 .knop.link { background: none; border: 0; padding: 0; color: var(--accent); text-decoration: underline; text-align: left; }
+
+/* Vraagbaak */
+.vb-vraagblok { display: grid; gap: calc(var(--ruimte) / 2); }
+.vb-vraagblok h3 { margin: 0; }
+.vb-vraagblok p { margin: 0; }
+.vb-vraagblok p:empty { display: none; }
+.vb-vraagrij { display: flex; gap: calc(var(--ruimte) / 2); }
+.vb-invoer {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  color: var(--tekst);
+  background: var(--vlak);
+  border: var(--rand) solid var(--vlak-rand);
+  border-radius: var(--radius);
+  padding: 6px 10px;
+}
+.vb-invoer:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.vb-status { font-weight: 600; }
+.vb-status[data-status='ok'] { color: var(--wet); }
+.vb-status[data-status='geen'], .vb-status[data-status='geenModel'] { color: var(--aanname); }
+.vb-hulp summary { cursor: pointer; color: var(--accent); }
+.vb-hulp pre {
+  white-space: pre-wrap;
+  font-family: var(--lettertype);
+  font-size: 0.9rem;
+  background: var(--vlak-diep);
+  border-radius: var(--radius);
+  padding: calc(var(--ruimte) / 2) var(--ruimte);
+  margin: calc(var(--ruimte) / 2) 0 0;
+}
+.vb-antwoord { white-space: pre-wrap; max-width: 75ch; }
+.vb-antwoord p { margin: 0 0 calc(var(--ruimte) / 2); }
+.vb-terugval { color: var(--aanname); font-weight: 600; white-space: normal; }
+.knop.vb-ref { font-size: 0.8rem; padding: 0 4px; vertical-align: baseline; }
+.vb-bronnen { margin: 0; padding-left: 1.6em; display: grid; gap: calc(var(--ruimte) / 2); max-width: 75ch; }
+.vb-bronnen p { margin: 2px 0 0; color: var(--tekst-zacht); font-size: 0.9rem; }
 
 @media (max-width: 1100px) {
   .sim-keten { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -893,6 +931,172 @@ const OPGAVEN = (() => {
 })();
 </script>
 
+<script id="zoeken">
+'use strict';
+
+/* ---------- ZOEKEN: lokaal zoeken in het lesboek (BM25) ----------
+   Pure functies, geen DOM. tests/vraagbaak.test.js test normalisatie, knippen en ranking. */
+
+const ZOEKEN = (() => {
+  const K1 = 1.2;
+  const B = 0.75;
+  const DEELGEWICHT = 0.5;      // zoekterm als deel van een langer woord (breuk ~ draadbreuk)
+  const MIN_DEEL = 4;           // vanaf zoveel tekens telt een deelwoord mee
+  const MIN_WOORDEN = 80;
+  const MAX_WOORDEN = 150;
+
+  const STOPWOORDEN = new Set((
+    'de het een en of van in op te aan bij met voor door naar uit om over tot als dan dat die dit deze er ' +
+    'is zijn was wordt worden word ben bent heb hebt heeft kan kun kunt moet mag niet geen ook nog wel ' +
+    'je jij u ik we wij ze zij hij hem hun haar mijn wat wie waar hoe waarom wanneer welke welk ' +
+    'zo dus maar want al alle meer veel heel'
+  ).split(' '));
+
+  // Synoniemen: elke groep telt als één begrip. Woorden worden bij het opstarten genormaliseerd.
+  const SYNONIEMEN_BRON = [
+    ['mA', 'milliampère'],
+    ['Pt100', 'weerstandsthermometer'],
+    ['DCS', 'PCS']
+  ];
+
+  function normaliseer(tekst) {
+    return tekst
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[̀-ͯ]/g, '')
+      .replace(/[^a-z0-9]+/g, ' ')
+      .trim();
+  }
+
+  // Eenvoudige Nederlandse stam: één uitgang eraf (-en, anders -s, anders -e).
+  function stam(woord) {
+    if (woord.length > 4 && woord.endsWith('en')) return woord.slice(0, -2);
+    if (woord.length > 3 && woord.endsWith('s')) return woord.slice(0, -1);
+    if (woord.length > 3 && woord.endsWith('e')) return woord.slice(0, -1);
+    return woord;
+  }
+
+  function termen(tekst) {
+    const uit = [];
+    for (const woord of normaliseer(tekst).split(' ')) {
+      if (woord && !STOPWOORDEN.has(woord)) uit.push(stam(woord));
+    }
+    return uit;
+  }
+
+  const SYNONIEMEN = new Map();
+  for (const groep of SYNONIEMEN_BRON) {
+    const genormaliseerd = groep.map((w) => termen(w)[0]);
+    for (const w of genormaliseerd) SYNONIEMEN.set(w, genormaliseerd.filter((x) => x !== w));
+  }
+
+  function woorden(tekst) {
+    return tekst.split(/\s+/).filter(Boolean).length;
+  }
+
+  // Knipt lesboekparagrafen in fragmenten van ca. 80–150 woorden, op zinsgrenzen en nooit over
+  // een paragraafgrens heen. titels: hoofdstuknummer → titel (telt mee bij het zoeken).
+  function knipFragmenten(lijst, titels = {}) {
+    const fragmenten = [];
+    for (const par of lijst) {
+      const zinnen = par.tekst.split(/(?<=[.!?:])\s+|\n+/).map((z) => z.trim()).filter(Boolean);
+      const stukken = [];
+      let huidig = [];
+      let aantal = 0;
+      for (const zin of zinnen) {
+        const n = woorden(zin);
+        if (aantal >= MIN_WOORDEN || (aantal > 0 && aantal + n > MAX_WOORDEN)) {
+          stukken.push(huidig);
+          huidig = [];
+          aantal = 0;
+        }
+        huidig.push(zin);
+        aantal += n;
+      }
+      if (huidig.length) {
+        // Een te kort staartje gaat bij het vorige stuk, als dat binnen de grens blijft.
+        const vorige = stukken[stukken.length - 1];
+        if (vorige && aantal < MIN_WOORDEN && woorden(vorige.join(' ')) + aantal <= MAX_WOORDEN) vorige.push(...huidig);
+        else stukken.push(huidig);
+      }
+      stukken.forEach((stuk, i) => {
+        fragmenten.push({
+          id: par.id + '#' + (i + 1),
+          anker: par.id,
+          hoofdstuk: par.hoofdstuk,
+          titel: titels[par.hoofdstuk] || '',
+          kop: par.kop,
+          tekst: stuk.join(' ')
+        });
+      });
+    }
+    return fragmenten;
+  }
+
+  function maakIndex(fragmenten) {
+    const docs = fragmenten.map((fragment) => {
+      const tf = new Map();
+      const lijst = termen(fragment.titel + ' ' + fragment.kop + ' ' + fragment.tekst);
+      for (const term of lijst) tf.set(term, (tf.get(term) || 0) + 1);
+      return { fragment, tf, lengte: lijst.length };
+    });
+    const df = new Map();
+    for (const doc of docs) for (const term of doc.tf.keys()) df.set(term, (df.get(term) || 0) + 1);
+    const gemiddeld = docs.reduce((s, d) => s + d.lengte, 0) / Math.max(docs.length, 1);
+    return { docs, df, gemiddeld, woordenlijst: [...df.keys()] };
+  }
+
+  function idf(index, n) {
+    const N = index.docs.length;
+    return Math.log(1 + (N - n + 0.5) / (n + 0.5));
+  }
+
+  function bm25(index, doc, tf, dfTerm) {
+    const norm = 1 - B + B * doc.lengte / index.gemiddeld;
+    return idf(index, dfTerm) * tf * (K1 + 1) / (tf + K1 * norm);
+  }
+
+  // Zoekt de n beste fragmenten. Per zoekterm: exacte term en synoniemen met volle weging,
+  // langere woorden die de term bevatten samen als één term met DEELGEWICHT.
+  function zoek(index, vraag, n = 5) {
+    const scores = new Map();
+    const tel = (doc, punten) => scores.set(doc, (scores.get(doc) || 0) + punten);
+    for (const q of new Set(termen(vraag))) {
+      const exact = [q, ...(SYNONIEMEN.get(q) || [])];
+      for (const term of exact) {
+        const dfTerm = index.df.get(term);
+        if (!dfTerm) continue;
+        for (const doc of index.docs) {
+          const tf = doc.tf.get(term);
+          if (tf) tel(doc, bm25(index, doc, tf, dfTerm));
+        }
+      }
+      if (q.length >= MIN_DEEL) {
+        const langer = index.woordenlijst.filter((w) => w !== q && w.length > q.length && w.includes(q) && !exact.includes(w));
+        if (langer.length) {
+          let dfDeel = 0;
+          const tfDeel = new Map();
+          for (const doc of index.docs) {
+            const tf = langer.reduce((s, w) => s + (doc.tf.get(w) || 0), 0);
+            if (tf) {
+              tfDeel.set(doc, tf);
+              dfDeel += 1;
+            }
+          }
+          for (const [doc, tf] of tfDeel) tel(doc, DEELGEWICHT * bm25(index, doc, tf, dfDeel));
+        }
+      }
+    }
+    return [...scores.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, n)
+      .map(([doc, score]) => ({ ...doc.fragment, score }));
+  }
+
+  return Object.freeze({ normaliseer, stam, termen, knipFragmenten, maakIndex, zoek, idf, K1, B, MIN_WOORDEN, MAX_WOORDEN });
+})();
+</script>
+
 <script>
 'use strict';
 
@@ -906,6 +1110,7 @@ const TEKST = {
     'tab.simulator': 'Simulator',
     'tab.lesboek': 'Lesboek',
     'tab.oefenen': 'Oefenen',
+    'tab.vraagbaak': 'Vraagbaak',
     'placeholder': 'Nog geen inhoud.',
 
     'voorbeeld.tag': 'TT-201',
@@ -1136,7 +1341,7 @@ const TEKST = {
     /* Lesboek: hoofdstuk 5 */
     'lb.h5.titel': 'De AI-kaart: van stroom naar getal',
     'lb.h5.doet': 'De AI-kaart (analoge ingangskaart) zit in de kast. Hij meet de stroom uit de lus en maakt er een getal van. De stroom gaat door een nauwkeurige meetweerstand, de shunt. Over de shunt ontstaat een spanning. Een ADC (analoog-digitaalomzetter) zet die spanning om in een geheel getal: de ruwe waarde.\n\nIn een PCS 7-installatie zit de kaart meestal in een decentraal I/O-station (ET 200). Dat stuurt de ruwe waarde via PROFIBUS of PROFINET naar het automatiseringssysteem. Vaak levert de kaart ook de 24 V voor de lus.\n\nDe kaart bewaakt de stroom. Volgens NAMUR NE 43 is 3,8 tot 20,5 mA een geldige meting. Bij 3,6 mA of minder, of bij 21 mA of meer, is er een storing. Dan zet de kaart de signaalstatus op slecht, zodat het DCS weet dat het getal niet te vertrouwen is.',
-    'lb.h5.stappen': 'De lusstroom loopt door de shunt: U = I · R_{shunt}.\nDe ADC meet die spanning en maakt er een getal van.\nBij S7 en 4–20 mA hoort 4 mA bij 0 en 20 mA bij 27648.\nBoven 20 mA loopt de ruwe waarde door tot 32511 (oversturing).\nOnder 4 mA loopt hij door tot ongeveer −4864 (ondersturing).\nZo kan de kaart ook storingsstromen doorgeven en herkennen.\nStaat de draadbreukdiagnose aan, dan geeft de kaart bij 0 mA de status slecht.',
+    'lb.h5.stappen': 'De lusstroom loopt door de shunt: U = I · R_{shunt}.\nDe ADC meet die spanning en maakt er een getal van.\nBij S7 en 4–20 mA hoort 4 mA bij 0 en 20 mA bij 27648.\nBoven 20 mA loopt de ruwe waarde door tot 32511 (oversturing).\nOnder 4 mA loopt hij door tot ongeveer −4864 (ondersturing).\nZo kan de kaart ook storingsstromen doorgeven en herkennen.\nStaat de draadbreukdiagnose aan, dan geeft de kaart bij 0 mA de status slecht. Dat kan dankzij live zero: een geldige meting begint bij 4 mA, dus 0 mA is nooit een echte meetwaarde.',
     'lb.h5.voorbeeld': 'TT-201 op 75 °C: I = 12 mA.\nSpanning over een shunt van 250 Ω: U = 0,012 · 250 = 3 V\nRuwe waarde: (12 − 4) / 16 · 27648 = 13824\n4 mA → 0;  20 mA → 27648;  3,6 mA → −691;  22 mA → 31104\nDiagnose: 3,6 mA ligt op de storingsgrens, dus status slecht.',
     'lb.h5.praktijk': 'Fouten in de AI-kaart zijn vaak instellingsfouten. Staat een kanaal op 0–20 mA in plaats van 4–20 mA, dan is de waarde te hoog en werkt de draadbreukherkenning niet goed. Staat de draadbreukdiagnose uit, dan krijg je bij een breuk geen melding, alleen een waarde onder het bereik. Is de kaart zelf of zijn voeding defect, dan worden meestal meerdere metingen tegelijk slecht, met een diagnosemelding van de kaart. Dan zit het probleem niet in het veld.',
 
@@ -1164,9 +1369,9 @@ const TEKST = {
     'lb.h8.voorbeeld': 'Melding: TT-201 toont 80,2 °C. Een tweede meting in hetzelfde vat geeft 75 °C.\nVerwacht bij 75 °C:  R ≈ 128,99 Ω,  I = 12,00 mA,  ruw = 13824,  PV = 75,0 °C\nGemeten in de lus:  I = 12,56 mA  →  T = (12,56 − 4) / 16 · 150 ≈ 80,2 °C. De stroom is al te hoog: de fout zit vóór de kaart.\nIn het DCS:  ruw = 14789  →  I = 4 + 14789 / 27648 · 16 ≈ 12,56 mA. Dat past bij de lusstroom: kaart en bouwsteen rekenen goed.\nBij de sensor, losgenomen van de bedrading:  R = 128,99 Ω. Dat past bij 75 °C: de sensor is goed.\nAan de transmitterklemmen (3-draads):  de meetader heeft 2 Ω meer weerstand dan de compensatieader.\nConclusie: een slechte klem op de meetader. 2 / 0,385 ≈ 5,2 °C te hoog.',
     'lb.h8.praktijk': 'Elk meetpunt vraagt zijn eigen gereedschap en zijn eigen manier van kijken. Hieronder staat per meetpunt wat je meet en hoe je het leest, en in welke richting je het best kunt zoeken.',
     'lb.h8.ohm.kop': 'Meten in ohm bij de sensor',
-    'lb.h8.ohm.tekst': 'Bij de sensor meet je weerstand. Neem de sensor los van de transmitter, anders stoort de meetstroom van de transmitter je meting. Meet met een goede multimeter of een kalibrator. Vergelijk met de verwachte waarde: ongeveer 100 + 0,385 · T ohm, of precies met de formule.\n\nMeet je oneindig (open), dan is het element of een draad gebroken. Meet je bijna 0 Ω, dan is er kortsluiting. Meet je te weinig, dan kan er vocht in het element zitten. Meet bij 3- en 4-draads ook de aders onderling: ze horen ongeveer even veel weerstand te hebben. Een verschil wijst op een slechte klem of een ongelijke ader.\n\nLet op: de meting valt weg zolang de sensor los is. Stem dat vooraf af met de operator en volg de afspraken van je installatie.',
+    'lb.h8.ohm.tekst': 'Bij de sensor meet je weerstand. Neem de sensor los van de transmitter, anders stoort de meetstroom van de transmitter je meting. Meet met een goede multimeter of een kalibrator. Vergelijk met de verwachte waarde: ongeveer 100 + 0,385 · T ohm, of precies met de formule.\n\nMeet je oneindig (open), dan is er een draadbreuk: het element of een aansluitdraad is gebroken. Meet je bijna 0 Ω, dan is er kortsluiting. Meet je te weinig, dan kan er vocht in het element zitten. Meet bij 3- en 4-draads ook de aders onderling: ze horen ongeveer even veel weerstand te hebben. Een verschil wijst op een slechte klem of een ongelijke ader.\n\nLet op: de meting valt weg zolang de sensor los is. Stem dat vooraf af met de operator en volg de afspraken van je installatie.',
     'lb.h8.ma.kop': 'Meten in milliampère in de lus',
-    'lb.h8.ma.tekst': 'In de lus meet je stroom. Dat kan in serie met een multimeter, via een testaansluiting als die er is, of met een stroomtang voor milliampères. In serie meten onderbreekt de lus even. De stroom is overal in de lus even groot, dus het maakt niet uit waar je meet.\n\nReken de stroom om naar temperatuur: T = T_{min} + (I − 4) / 16 · (T_{max} − T_{min}). Lees de stroom met NAMUR NE 43. Tussen 3,8 en 20,5 mA is het een meting. Staat de stroom precies op 3,8 of 20,5 mA, dan begrenst de transmitter: het proces ligt buiten het bereik. Op 3,6 of 22 mA meldt de transmitter zelf een fout. 0 mA betekent dat de kring open is of geen voeding heeft. 25 mA of meer wijst op kortsluiting.\n\nBlijft de stroom bij een hoge temperatuur onder de verwachte waarde hangen, meet dan ook de spanning op de transmitterklemmen. Is die lager dan U_{tx,min}, dan is de lusweerstand te groot.',
+    'lb.h8.ma.tekst': 'In de lus meet je stroom. Dat kan in serie met een multimeter, via een testaansluiting als die er is, of met een stroomtang voor milliampères. In serie meten onderbreekt de lus even. De stroom is overal in de lus even groot, dus het maakt niet uit waar je meet.\n\nReken de stroom om naar temperatuur: T = T_{min} + (I − 4) / 16 · (T_{max} − T_{min}). Lees de stroom met NAMUR NE 43. Tussen 3,8 en 20,5 mA is het een meting. Staat de stroom precies op 3,8 of 20,5 mA, dan begrenst de transmitter: het proces ligt buiten het bereik. Op 3,6 of 22 mA meldt de transmitter zelf een fout. 0 mA betekent dat de kring open is, bijvoorbeeld door een draadbreuk in de lus, of dat er geen voeding is. 25 mA of meer wijst op kortsluiting.\n\nBlijft de stroom bij een hoge temperatuur onder de verwachte waarde hangen, meet dan ook de spanning op de transmitterklemmen. Is die lager dan U_{tx,min}, dan is de lusweerstand te groot.',
     'lb.h8.dcs.kop': 'Ruwe waarde en PV in het DCS',
     'lb.h8.dcs.tekst': 'In het DCS kijk je naar drie dingen: de ruwe waarde, de PV en de status. Reken de ruwe waarde om naar stroom: I = 4 + ruw / 27648 · 16. Past die bij de stroom die je in de lus meet, dan doet de AI-kaart het goed.\n\nReken dan de PV uit: PV = PV_{min} + ruw / 27648 · (PV_{max} − PV_{min}). Wijkt de PV af terwijl de ruwe waarde klopt, dan zit de fout in de bouwsteen: het bereik, het filter of de grenzen.\n\nKijk ook naar de status (goed, slecht of simulatie) en naar een eventuele onderdrukking. Dit deel kun je allemaal bekijken zonder iets los te maken.',
     'lb.h8.richting.kop': 'Van veld naar DCS, of andersom',
@@ -1269,6 +1474,35 @@ const TEKST = {
     'sv.storingsstroom.vraag': 'TT-201 geeft status slecht. In de lus meet je 3,6 mA. Waar zoek je eerst?',
     'sv.storingsstroom.opties': 'In de lus: een draadbreuk tussen transmitter en kast\nVóór de transmitter: in de sensor of de bedrading\nIn de AI-kaart\nIn de bouwsteen',
     'sv.storingsstroom.uitleg': '3,6 mA is een storingsstroom. De transmitter werkt dus nog en meldt zelf een fout (downscale). De oorzaak zit vóór de transmitter: in de sensor of de bedrading.\n\nBij een breuk in de lus zelf zou de stroom 0 mA zijn, ongeacht de instelling van de transmitter.',
+
+    /* Vraagbaak */
+    'vb.intro': 'Stel een vraag over de meetketen. De vraagbaak zoekt in het lesboek. Draait Ollama op deze computer, dan schrijft een taalmodel een antwoord dat alleen die gevonden stukken gebruikt, met bronnummers.',
+    'vb.vraag': 'Jouw vraag',
+    'vb.vraag.voorbeeld': 'Bijvoorbeeld: waarom geeft een draadbreuk in de lus 0 mA?',
+    'vb.vraagKnop': 'Vraag',
+    'vb.voorbeelden': 'Probeer:',
+    'vb.voorbeeld.1': 'Wat is live zero?',
+    'vb.voorbeeld.2': 'Waarom geeft een draadbreuk in de lus 0 mA?',
+    'vb.voorbeeld.3': 'Hoe meet ik de lusstroom veilig?',
+    'vb.model': 'Model',
+    'vb.opnieuw': 'Opnieuw verbinden',
+    'vb.status.bezig': 'Verbinden met Ollama…',
+    'vb.status.ok': 'Ollama is verbonden.',
+    'vb.status.geen': 'Ollama is niet bereikbaar. Je krijgt alleen zoekresultaten uit het lesboek.',
+    'vb.status.geenModel': 'Ollama draait, maar er is nog geen model. Haal er een op, bijvoorbeeld met: ollama pull qwen3',
+    'vb.antwoord': 'Antwoord',
+    'vb.schrijft': 'Het taalmodel schrijft…',
+    'vb.leeg': 'Vul eerst een vraag in.',
+    'vb.geenTreffers': 'Niets gevonden in het lesboek. Probeer andere woorden.',
+    'vb.terugval': 'Ollama is niet bereikbaar, dus er is geen geschreven antwoord. Hieronder staan de stukken uit het lesboek die het best bij je vraag passen.',
+    'vb.fout': 'Ollama gaf een fout: {{fout}}. Hieronder staan de zoekresultaten.',
+    'vb.bronnen': 'Bronnen',
+    'vb.zoekresultaten': 'Gevonden in het lesboek',
+    'vb.bron': '{{hoofdstuk}} {{nr}}, {{kop}}',
+    'vb.hulp.kop': 'Zo zet je Ollama aan',
+    'vb.hulp': '1. Installeer Ollama en haal een model op, bijvoorbeeld: ollama pull qwen3\n2. Deze module draait als bestand (file://). Ollama moet verzoeken van zo’n bestand toestaan. Zet daarvoor de omgevingsvariabele OLLAMA_ORIGINS op *.\n   Eenmalig, in PowerShell (sluit eerst de Ollama-app in het systeemvak):  $env:OLLAMA_ORIGINS="*"; ollama serve\n   Blijvend:  setx OLLAMA_ORIGINS "*"  en start Ollama daarna opnieuw.\n3. Klik op “Opnieuw verbinden”.\nLet op: met * mag elke webpagina op deze computer Ollama gebruiken. Zet het terug als je klaar bent.',
+    'vb.systeem': 'Je bent de vraagbaak van een trainingsmodule over de meetketen van een temperatuurmeting, van sensor tot faceplate. Antwoord in het Nederlands, op VaPro A/B-niveau: korte zinnen en eenvoudige woorden. Gebruik ALLEEN de meegegeven bronnen. Zet achter elke bewering het nummer van de bron tussen vierkante haken, zoals [1] of [2]. Staat het antwoord niet in de bronnen, zeg dan eerlijk dat het lesboek daar geen antwoord op geeft. Verzin geen getallen, tags of installaties.',
+    'vb.gebruiker': 'Vraag: {{vraag}}\n\nBronnen:\n{{bronnen}}',
 
     /* Sensor: Pt100 */
     'sensor.pt100': 'Pt100',
@@ -2497,7 +2731,7 @@ function lesboekParagrafen(h) {
       knoppen: inh.storingen.map((s) => ({ label: t(s.titel), actie: () => probeerInSimulator(s.titel.replace(/\.titel$/, '')) }))
     };
   } else if (h.probeer === 'oefen') {
-    probeer = { type: 'probeer', uitleg: t('lb.probeer.oefen'), knoppen: [{ label: t('lb.probeer.oefenKnop'), actie: probeerOefening }] };
+    probeer = { type: 'probeer', uitleg: t('lb.probeer.oefen'), knoppen: [{ label: t('lb.probeer.oefenKnop'), actie: () => probeerOefening() }] };
   } else {
     probeer = { type: 'probeer', uitleg: t('lb.probeer.simulator'), knoppen: [{ label: t('lb.probeer.simulatorKnop'), actie: () => probeerInSimulator(null) }] };
   }
@@ -2527,7 +2761,8 @@ function blokTekst(blok) {
     case 'tabel':
       return blok.rijen.map((r) => r.join(': ')).join('\n');
     case 'probeer':
-      return [blok.uitleg, ...blok.knoppen.map((k) => k.label)].join('\n');
+      // Alleen de uitleg: de knoplabels zijn storingstitels die al in "In de praktijk" staan.
+      return blok.uitleg;
     default:
       return '';
   }
@@ -3005,10 +3240,252 @@ function toonVraag() {
   d.vraag.replaceChildren(...delen);
 }
 
+/* ---------- Vraagbaak ---------- */
+
+const VB = {
+  url: 'http://localhost:11434',
+  bronnenMax: 5,
+  bibliotheek: null,
+  index: null,
+  status: 'bezig',      // bezig | ok | geen | geenModel
+  modellen: [],
+  model: null,
+  vraagNr: 0,
+  afbreken: null,
+  dom: null
+};
+
+function vraagbaakIndex() {
+  if (!VB.index) {
+    const titels = Object.fromEntries(LESBOEK.map((h) => [h.nr, t('lb.h' + h.nr + '.titel')]));
+    VB.bibliotheek = ZOEKEN.knipFragmenten(lesboekLijst(), titels);
+    VB.index = ZOEKEN.maakIndex(VB.bibliotheek);
+  }
+  return VB.index;
+}
+
+// Ollama zoeken. Een CORS-fout en "draait niet" zien er voor de browser hetzelfde uit: een mislukte fetch.
+async function verbindOllama() {
+  VB.status = 'bezig';
+  toonOllamaStatus();
+  const stop = new AbortController();
+  const wacht = setTimeout(() => stop.abort(), 2500);
+  try {
+    const antwoord = await fetch(VB.url + '/api/tags', { signal: stop.signal });
+    if (!antwoord.ok) throw new Error(String(antwoord.status));
+    const data = await antwoord.json();
+    VB.modellen = (data.models || []).map((m) => m.name).filter(Boolean);
+    VB.model = VB.modellen.find((m) => /qwen/i.test(m)) || VB.modellen[0] || null;
+    VB.status = VB.model ? 'ok' : 'geenModel';
+  } catch (e) {
+    VB.modellen = [];
+    VB.model = null;
+    VB.status = 'geen';
+  } finally {
+    clearTimeout(wacht);
+  }
+  toonOllamaStatus();
+}
+
+function toonOllamaStatus() {
+  const d = VB.dom;
+  if (!d) return;
+  d.status.textContent = t('vb.status.' + VB.status);
+  d.status.dataset.status = VB.status;
+  d.modelKeuze.replaceChildren(...VB.modellen.map((naam) => {
+    const o = element('option', naam);
+    o.value = naam;
+    return o;
+  }));
+  if (VB.model) d.modelKeuze.value = VB.model;
+  d.modelVeld.hidden = VB.status !== 'ok';
+  d.hulp.hidden = VB.status === 'ok';
+}
+
+function bronLabel(f) {
+  return vul(t('vb.bron'), { hoofdstuk: t('lb.hoofdstuk'), nr: f.hoofdstuk, kop: f.titel + ' · ' + f.kop });
+}
+
+function openBron(f) {
+  kiesTab('lesboek');
+  const doel = document.getElementById(f.anker);
+  if (doel) doel.scrollIntoView({ block: 'start' });
+}
+
+// Antwoordtekst met [n] als klikbare verwijzing naar bron n.
+function toonAntwoordTekst(vak, tekst, bronnen) {
+  vak.replaceChildren();
+  const delen = tekst.replace(/\*\*/g, '').split(/(\[\d+\])/);
+  for (const deel of delen) {
+    const m = deel.match(/^\[(\d+)\]$/);
+    const bron = m && bronnen[Number(m[1]) - 1];
+    if (bron) {
+      const ref = knop(deel, () => openBron(bron), 'vb-ref');
+      ref.title = bronLabel(bron);
+      vak.append(ref);
+    } else {
+      vak.append(deel);
+    }
+  }
+}
+
+// Uittreksel van 45 woorden dat net vóór de eerste treffer begint.
+function uittreksel(tekst, vraag) {
+  const gezocht = ZOEKEN.termen(vraag);
+  const woorden = tekst.split(/\s+/);
+  const treffer = woorden.findIndex((w) => {
+    const term = ZOEKEN.termen(w)[0];
+    return term && gezocht.some((q) => term === q || (q.length >= 4 && term.includes(q)));
+  });
+  const begin = Math.max(0, treffer - 10);
+  const eind = Math.min(woorden.length, begin + 45);
+  return (begin > 0 ? '… ' : '') + woorden.slice(begin, eind).join(' ') + (eind < woorden.length ? ' …' : '');
+}
+
+function toonBronnen(bronnen, kopSleutel, vraag) {
+  const d = VB.dom;
+  if (!bronnen.length) {
+    d.bronnen.replaceChildren(element('p', t('vb.geenTreffers'), 'placeholder'));
+    return;
+  }
+  const lijst = element('ol', undefined, 'vb-bronnen');
+  for (const f of bronnen) {
+    const li = element('li');
+    const kop = knop(bronLabel(f), () => openBron(f), 'link');
+    li.append(kop, metIndices(element('p'), uittreksel(f.tekst, vraag)));
+    lijst.append(li);
+  }
+  d.bronnen.replaceChildren(element('h4', t(kopSleutel)), lijst);
+}
+
+async function stelVraag(vraag) {
+  const d = VB.dom;
+  vraag = vraag.trim();
+  if (!vraag) {
+    d.melding.textContent = t('vb.leeg');
+    return;
+  }
+  d.melding.textContent = '';
+  const nr = ++VB.vraagNr;
+  if (VB.afbreken) VB.afbreken.abort();
+  const bronnen = ZOEKEN.zoek(vraagbaakIndex(), vraag, VB.bronnenMax);
+
+  d.antwoordBlok.hidden = false;
+  if (!bronnen.length) {
+    d.antwoord.replaceChildren();
+    toonBronnen(bronnen, 'vb.zoekresultaten', vraag);
+    return;
+  }
+  if (VB.status !== 'ok') {
+    d.antwoord.replaceChildren(element('p', t('vb.terugval'), 'vb-terugval'));
+    toonBronnen(bronnen, 'vb.zoekresultaten', vraag);
+    return;
+  }
+
+  d.antwoord.replaceChildren(element('p', t('vb.schrijft'), 'placeholder'));
+  toonBronnen(bronnen, 'vb.bronnen', vraag);
+  const bronTekst = bronnen
+    .map((f, i) => '[' + (i + 1) + '] (' + bronLabel(f) + ') ' + platteTekst(f.tekst))
+    .join('\n\n');
+  const berichten = [
+    { role: 'system', content: t('vb.systeem') },
+    { role: 'user', content: vul(t('vb.gebruiker'), { vraag, bronnen: bronTekst }) }
+  ];
+  VB.afbreken = new AbortController();
+  let tekst = '';
+  try {
+    const antwoord = await fetch(VB.url + '/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: VB.model, messages: berichten, stream: true, think: false }),
+      signal: VB.afbreken.signal
+    });
+    if (!antwoord.ok || !antwoord.body) throw new Error('HTTP ' + antwoord.status);
+    const lezer = antwoord.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    for (;;) {
+      const { value, done } = await lezer.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      let einde;
+      while ((einde = buffer.indexOf('\n')) >= 0) {
+        const regel = buffer.slice(0, einde).trim();
+        buffer = buffer.slice(einde + 1);
+        if (!regel) continue;
+        const data = JSON.parse(regel);
+        if (data.error) throw new Error(data.error);
+        if (data.message && data.message.content) tekst += data.message.content;
+      }
+      if (nr === VB.vraagNr) toonAntwoordTekst(d.antwoord, tekst, bronnen);
+    }
+    if (nr === VB.vraagNr) toonAntwoordTekst(d.antwoord, tekst.trim(), bronnen);
+  } catch (e) {
+    if (e.name === 'AbortError' || nr !== VB.vraagNr) return;
+    // Wegvallen tijdens het schrijven: terug naar alleen zoekresultaten.
+    VB.status = 'geen';
+    toonOllamaStatus();
+    d.antwoord.replaceChildren(element('p', vul(t('vb.fout'), { fout: e.message }), 'vb-terugval'));
+    toonBronnen(bronnen, 'vb.zoekresultaten', vraag);
+  }
+}
+
+function bouwVraagbaak(paneel) {
+  const d = {};
+  VB.dom = d;
+  const vb = element('div', undefined, 'sim');
+  vb.append(element('p', t('vb.intro'), 'sim-intro'));
+
+  const vraagBlok = element('section', undefined, 'sim-blok vb-vraagblok');
+  const invoer = document.createElement('input');
+  invoer.type = 'text';
+  invoer.className = 'vb-invoer';
+  invoer.placeholder = t('vb.vraag.voorbeeld');
+  invoer.setAttribute('aria-label', t('vb.vraag'));
+  invoer.addEventListener('keydown', (e) => { if (e.key === 'Enter') stelVraag(invoer.value); });
+  const rij = element('div', undefined, 'vb-vraagrij');
+  rij.append(invoer, knop(t('vb.vraagKnop'), () => stelVraag(invoer.value), 'primair'));
+  const voorbeelden = element('div', undefined, 'knoppenrij');
+  voorbeelden.append(element('span', t('vb.voorbeelden'), 'veld-label'));
+  for (const n of [1, 2, 3]) {
+    voorbeelden.append(knop(t('vb.voorbeeld.' + n), () => {
+      invoer.value = t('vb.voorbeeld.' + n);
+      stelVraag(invoer.value);
+    }, 'klein'));
+  }
+  d.melding = element('p', undefined, 'oef-oordeel fout');
+  d.melding.setAttribute('role', 'status');
+
+  d.status = element('span', undefined, 'vb-status');
+  d.modelKeuze = document.createElement('select');
+  d.modelKeuze.addEventListener('change', () => { VB.model = d.modelKeuze.value; });
+  d.modelVeld = veld('vb.model', d.modelKeuze);
+  const statusRij = element('div', undefined, 'knoppenrij');
+  statusRij.append(d.status, d.modelVeld, knop(t('vb.opnieuw'), verbindOllama));
+  d.hulp = document.createElement('details');
+  d.hulp.className = 'vb-hulp';
+  d.hulp.append(element('summary', t('vb.hulp.kop')), element('pre', t('vb.hulp')));
+  vraagBlok.append(element('h3', t('vb.vraag')), rij, voorbeelden, d.melding, statusRij, d.hulp);
+
+  d.antwoordBlok = element('section', undefined, 'sim-blok');
+  d.antwoord = element('div', undefined, 'vb-antwoord');
+  d.antwoord.setAttribute('aria-live', 'polite');
+  d.bronnen = element('div');
+  d.antwoordBlok.append(element('h3', t('vb.antwoord')), d.antwoord, d.bronnen);
+  d.antwoordBlok.hidden = true;
+
+  vb.append(vraagBlok, d.antwoordBlok);
+  paneel.append(vb);
+  toonOllamaStatus();
+  verbindOllama();
+}
+
 /* ---------- Tabbladen ---------- */
 
-const TABS = ['schema', 'simulator', 'lesboek', 'oefenen'];
-const TABINHOUD = { schema: bouwSchema, simulator: bouwSimulator, lesboek: bouwLesboek, oefenen: bouwOefenen };
+const TABS = ['schema', 'simulator', 'lesboek', 'oefenen', 'vraagbaak'];
+const TABINHOUD = {
+  schema: bouwSchema, simulator: bouwSimulator, lesboek: bouwLesboek, oefenen: bouwOefenen, vraagbaak: bouwVraagbaak
+};
 
 function kiesTab(id) {
   for (const knop of document.querySelectorAll('.tab')) {
