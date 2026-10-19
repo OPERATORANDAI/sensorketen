@@ -253,17 +253,19 @@ const TEKST = {
 
     /* Bedrading */
     'bedrading.watHetDoet': 'De bedrading verbindt de Pt100 met de transmitter. Er zijn drie schakelingen: 2-draads, 3-draads en 4-draads. Het verschil zit in de vraag of de weerstand van de koperdraden zelf wordt meegemeten. Zit de transmitter in de aansluitkop, dan zijn de draden kort. Staat de transmitter verderop, dan kunnen ze tientallen meters lang zijn.',
-    'bedrading.wet.formule': 'Wet van Ohm:  U = I · R\n2-draads:  R_{gemeten} = R_{Pt100} + 2 · R_{draad}\nFout ≈ 2 · R_{draad} / 0,385 Ω/°C   →   1 Ω extra ≈ 2,6 °C te hoog\n3-draads:  R_{draad} wordt gecompenseerd (bij gelijke draden)\n4-draads:  R_{draad} valt weg',
-    'bedrading.wet.uitleg': 'De transmitter stuurt een stroom door draden en sensor en meet de spanning. Bij 2-draads loopt die spanningsmeting over dezelfde draden als de stroom: de weerstand van de heen- en de terugdraad telt mee. Elke ohm extra leidingweerstand (heen en terug samen) laat de meting ongeveer 2,6 °C te hoog uitvallen (1 Ω gedeeld door 0,385 Ω/°C). Bij 3-draads meet de transmitter de weerstand van de draden apart en trekt die af. Dat werkt alleen als alle draden even lang en even dik zijn en alle klemmen goed zijn. Bij 4-draads lopen stroom en spanningsmeting over aparte draadparen. Door de meetdraden loopt bijna geen stroom, dus over die draden valt bijna geen spanning: de draadweerstand doet niet meer mee.',
+    'bedrading.wet.formule': 'Wet van Ohm:  U = I · R\n2-draads:  R_{gemeten} = R_{Pt100} + 2 · R_{draad}\nFout ≈ 2 · R_{draad} / 0,385 Ω/°C   (0,385 Ω/°C = gemiddelde over 0–100 °C)\n  1 Ω totaal (heen + terug)  →  ca. 2,6 °C te hoog\n  1 Ω per ader (2 Ω totaal)  →  ca. 5,2 °C te hoog\n3-draads:  R_{draad} wordt gecompenseerd (bij gelijke aders)\n4-draads:  R_{draad} valt weg\nLekweerstand (vocht):  1/R_{gemeten} = 1/R_{Pt100} + 1/R_{lek}',
+    'bedrading.wet.uitleg': 'De transmitter stuurt een stroom door draden en sensor en meet de spanning. Bij 2-draads loopt die spanningsmeting over dezelfde draden als de stroom: de weerstand van de heen- en de terugdraad telt mee. Let op wat je optelt: 1 Ω totaal (heen en terug samen) geeft ongeveer 2,6 °C te hoog; 1 Ω per ader is 2 Ω totaal en geeft ongeveer 5,2 °C te hoog. Die getallen rekenen met 0,385 Ω/°C, de gemiddelde gevoeligheid van een Pt100 tussen 0 en 100 °C. Bij hogere temperaturen is de gevoeligheid iets kleiner en wordt de fout in graden iets groter. Bij 3-draads meet de transmitter de weerstand van de draden apart en trekt die af. Dat werkt alleen als alle draden even lang en even dik zijn en alle klemmen goed zijn. Bij 4-draads lopen stroom en spanningsmeting over aparte draadparen. Door de meetdraden loopt bijna geen stroom, dus over die draden valt bijna geen spanning: de draadweerstand doet niet meer mee. Vocht of vuil in de aansluitkop werkt andersom: het vormt een lekweerstand parallel aan de sensor, waardoor de gemeten weerstand kleiner wordt dan die van de Pt100 alleen.',
     'bedrading.watGaatMis': 'Storingen in de bedrading zitten vaak in klemmen en aansluitkoppen. Ze geven meestal een afwijking, geen harde storing.',
     'bedrading.storing.1.titel': 'Losse of geoxideerde klem',
-    'bedrading.storing.1.tekst': 'Er komt overgangsweerstand bij. Bij 2-draads meet je te hoog. Bij 3-draads raakt de compensatie uit balans, omdat één draad meer weerstand heeft dan de andere. De meting is te hoog of verspringt, soms bij trillingen.',
+    'bedrading.storing.1.tekst': 'Er komt overgangsweerstand bij. Bij 2-draads meet je altijd te hoog. Bij 3-draads raakt de compensatie uit balans: afhankelijk van welke ader de extra weerstand heeft, valt de meting te hoog of te laag uit. De meting kan ook verspringen, bijvoorbeeld bij trillingen.',
     'bedrading.storing.2.titel': 'Ongelijke draden bij 3-draads',
     'bedrading.storing.2.tekst': 'Na een reparatie is één ader verlengd of vervangen door een ander type kabel. De compensatie gaat uit van gelijke draden en klopt niet meer: er blijft een vaste afwijking.',
     'bedrading.storing.3.titel': 'Aansluitwijze komt niet overeen met de instelling',
     'bedrading.storing.3.tekst': 'De sensor is als 2-draads aangesloten maar de transmitter staat op 3- of 4-draads, of andersom. Gevolg: een vaste afwijking of een sensorfout in de transmitter.',
     'bedrading.storing.4.titel': 'Draadbreuk',
-    'bedrading.storing.4.tekst': 'De kring is open. De transmitter ziet geen geldige weerstand en stuurt een storingsstroom. Op de faceplate wordt de status slecht.',
+    'bedrading.storing.4.tekst': 'De kring is open. De transmitter ziet geen geldige weerstand en stuurt een storingsstroom. Die is instelbaar: upscale (boven 21 mA, de PV gaat naar het maximum) of downscale (onder 3,6 mA, de PV gaat naar het minimum). Op de faceplate wordt de status slecht.',
+    'bedrading.storing.5.titel': 'Vocht of vervuiling in de aansluitkop',
+    'bedrading.storing.5.tekst': 'Vocht of vuil vormt een lekweerstand parallel aan de sensor: 1/R = 1/R_{Pt100} + 1/R_{lek}. De gemeten weerstand wordt kleiner, dus de meting valt te laag uit. Een lekweerstand van 100 kΩ scheelt bij 100 °C al ongeveer 0,5 °C. Omdat de lekweerstand met de vochtigheid verandert, schommelt de afwijking vaak met het weer.',
 
     /* Transmitter */
     'transmitter.watHetDoet': 'De transmitter zet de weerstand van de Pt100 om in een stroom van 4 tot 20 mA. Hij stuurt een kleine meetstroom door de sensor, meet de spanning daarover en berekent zo de weerstand en de temperatuur. Daarna zet hij die temperatuur om naar het ingestelde bereik, bijvoorbeeld 0 tot 150 °C voor TT-201. Vaak zit de transmitter direct in de aansluitkop van de sensor.',
@@ -365,7 +367,7 @@ const SENSORS = {
 
 const CHAIN = [
   { id: 'sensor', zone: 'veld', naam: 'schakel.sensor', sensor: 'pt100' },
-  { id: 'bedrading', zone: 'veld', naam: 'schakel.bedrading', sub: 'schakel.bedrading.sub', ...inhoud('bedrading', 4) },
+  { id: 'bedrading', zone: 'veld', naam: 'schakel.bedrading', sub: 'schakel.bedrading.sub', ...inhoud('bedrading', 5) },
   { id: 'transmitter', zone: 'veld', naam: 'schakel.transmitter', sub: 'schakel.transmitter.sub', ...inhoud('transmitter', 4) },
   { id: 'lus', zone: 'kast', naam: 'schakel.lus', sub: 'schakel.lus.sub', ...inhoud('lus', 4) },
   { id: 'ai_kaart', zone: 'kast', naam: 'schakel.ai_kaart', sub: 'schakel.ai_kaart.sub', ...inhoud('ai_kaart', 3) },
@@ -403,21 +405,23 @@ function svg(tag, attributen, ouder) {
 }
 
 // Zet _{...} en ^{...} om in sub- en superscript; de rest blijft platte tekst.
-function formuleNaarDom(tekst) {
-  const p = document.createElement('p');
-  p.className = 'formule';
+function metIndices(el, tekst) {
   const patroon = /([_^])\{([^}]*)\}/g;
   let positie = 0;
   let m;
   while ((m = patroon.exec(tekst))) {
-    p.append(tekst.slice(positie, m.index));
-    const el = document.createElement(m[1] === '_' ? 'sub' : 'sup');
-    el.textContent = m[2];
-    p.append(el);
+    el.append(tekst.slice(positie, m.index));
+    const index = document.createElement(m[1] === '_' ? 'sub' : 'sup');
+    index.textContent = m[2];
+    el.append(index);
     positie = patroon.lastIndex;
   }
-  p.append(tekst.slice(positie));
-  return p;
+  el.append(tekst.slice(positie));
+  return el;
+}
+
+function formuleNaarDom(tekst) {
+  return metIndices(element('p', undefined, 'formule'), tekst);
 }
 
 function knoopPositie(schakel) {
@@ -525,7 +529,7 @@ function toonDetail() {
   const lijst = element('ul', undefined, 'storingen');
   for (const storing of inh.storingen) {
     const li = element('li');
-    li.append(element('strong', t(storing.titel)), element('span', t(storing.tekst)));
+    li.append(element('strong', t(storing.titel)), metIndices(element('span'), t(storing.tekst)));
     lijst.append(li);
   }
 

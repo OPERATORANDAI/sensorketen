@@ -2,6 +2,19 @@
 
 Alle noemenswaardige wijzigingen in dit project.
 
+## [0.0.3] - 2026-10-19
+
+### Gewijzigd
+
+- Bedrading, formule: onderscheid 1 Ω totaal (≈ 2,6 °C) en 1 Ω per ader (≈ 5,2 °C); 0,385 Ω/°C benoemd als gemiddelde over 0–100 °C; lekweerstand toegevoegd.
+- Bedrading, storing losse klem: bij 3-draads te hoog óf te laag, afhankelijk van de ader.
+- Bedrading, storing draadbreuk: storingsstroom upscale (> 21 mA) of downscale (< 3,6 mA).
+- Storingsteksten tonen nu ook sub- en superscript.
+
+### Toegevoegd
+
+- Bedrading, storing 5: vocht of vervuiling in de aansluitkop (lekweerstand parallel aan de sensor).
+
 ## [0.0.2] - 2026-10-19
 
 ### Toegevoegd
