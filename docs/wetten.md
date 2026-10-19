@@ -22,7 +22,7 @@ Index van de natuurkundige en elektrotechnische wetten per schakel in de keten. 
 |---|---|---|
 | Vóór de transmitter (sensorbedrading) | Storingsstroom: upscale > 21 mA of downscale < 3,6 mA | Ja |
 | In de lus (transmitter–kast) | Altijd 0 mA | Nee |
-| AI-kaart | Wet van Ohm (shunt), NAMUR NE 43 | U = I · Rshunt (250 Ω: 4 mA → 1 V, 20 mA → 5 V)<br>3,8–20,5 mA geldig; < 3,6 of > 21 mA storing; 0 mA draadbreuk |
+| AI-kaart | Wet van Ohm (shunt), NAMUR NE 43 | U = I · Rshunt (250 Ω: 4 mA → 1 V, 20 mA → 5 V)<br>3,8–20,5 mA geldig; ≤ 3,6 of ≥ 21 mA storing; 0 mA draadbreuk |
 | AI-kaart | ADC, ruwe waarde (PCS 7/S7 als voorbeeld) | ruw = (I − 4) / 16 · 27648<br>4 mA → 0, 20 mA → 27648; oversturing tot 32511 (≈ 22,8 mA); ondersturing tot ≈ −4864 (≈ 1,185 mA) |
 | AI-bouwsteen | Lineaire schaling, grenzen met hysterese | PV = PVmin + (I − 4) / 16 · (PVmax − PVmin)<br>H: komt bij PV ≥ H, gaat bij PV < H − hysterese<br>APL: HH/LL = AH/AL (alarm), H/L = WH/WL (waarschuwing), TH/TL (tolerantie) |
 | AI-bouwsteen | Eerste-orde filter (sprongantwoord) | y(t) = 1 − e^(−t/τ); na τ 63 %, na 3τ 95 %, na 5τ 99 % |

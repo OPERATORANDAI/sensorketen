@@ -859,7 +859,7 @@ const OPGAVEN = (() => {
       maak(rnd) {
         const U = 24;
         const Umin = kies(rnd, [10, 10.5, 11, 12, 12.5, 13]);
-        const shunt = kies(rnd, [100, 250]);
+        const shunt = 250;
         const Rmax = (U - Umin) / 0.022;
         return {
           waarden: { U, Umin, shunt, Uover: rond(U - Umin, 1), kabel: Math.round(Rmax - shunt) },
@@ -1567,7 +1567,7 @@ const TEKST = {
 
     /* AI-kaart */
     'ai_kaart.watHetDoet': 'De analoge ingangskaart (AI-kaart) in de kast meet de lusstroom en zet die om in een getal. Dat doet een ADC (analoog-digitaalomzetter). Vaak levert de kaart ook de 24 V voor de lus. In een PCS 7-installatie zit de kaart meestal in een decentraal I/O-station (ET 200) dat het getal via PROFIBUS of PROFINET naar het automatiseringssysteem stuurt. De kaart bewaakt ook of de stroom binnen de grenzen blijft.',
-    'ai_kaart.wet.formule': 'Stroom meten:  U = I · R_{shunt}\nVoorbeeld R_{shunt} = 250 Ω:  4 mA → 1 V,  20 mA → 5 V\nRuwe waarde (S7, 4–20 mA):  ruw = (I − 4) / 16 · 27648\n  4 mA → 0,  20 mA → 27648   (nominaal bereik)\n  oversturing tot 32511 (ca. 22,8 mA)\n  ondersturing tot ca. −4864 (ca. 1,185 mA)\nNAMUR NE 43:\n  3,8 – 20,5 mA  →  geldige meetwaarde\n  < 3,6 mA of > 21 mA  →  storing\n  0 mA  →  draadbreuk (te herkennen dankzij live zero)',
+    'ai_kaart.wet.formule': 'Stroom meten:  U = I · R_{shunt}\nVoorbeeld R_{shunt} = 250 Ω:  4 mA → 1 V,  20 mA → 5 V\nRuwe waarde (S7, 4–20 mA):  ruw = (I − 4) / 16 · 27648\n  4 mA → 0,  20 mA → 27648   (nominaal bereik)\n  oversturing tot 32511 (ca. 22,8 mA)\n  ondersturing tot ca. −4864 (ca. 1,185 mA)\nNAMUR NE 43:\n  3,8 – 20,5 mA  →  geldige meetwaarde\n  ≤ 3,6 mA of ≥ 21 mA  →  storing\n  0 mA  →  draadbreuk (te herkennen dankzij live zero)',
     'ai_kaart.wet.uitleg': 'De kaart stuurt de lusstroom door een nauwkeurige meetweerstand (shunt) en meet de spanning daarover. Met een shunt van 250 Ω hoort 4 mA bij 1 V en 20 mA bij 5 V. De ADC maakt van die spanning een ruwe waarde, een geheel getal. In PCS 7/S7 hoort bij 4–20 mA de waarde 0 bij 4 mA en 27648 bij 20 mA. Daarboven ligt oversturing tot 32511 (ca. 22,8 mA), daaronder ondersturing tot ongeveer −4864 (ca. 1,185 mA). Zo kan de kaart ook stromen buiten 4–20 mA doorgeven, wat nodig is om storingsstromen te herkennen. Dit getal gaat naar de AI-bouwsteen, die het schaalt naar de PV. De aanbeveling NAMUR NE 43 legt vast welke stromen een geldige meting zijn en welke een storing. Een transmitter die zelf een fout ziet, stuurt bewust minder dan 3,6 mA of meer dan 21 mA, zodat het DCS weet dat de waarde niet te vertrouwen is. Tussen 3,6 en 3,8 mA en tussen 20,5 en 21 mA ligt een grijs gebied; hoe dat wordt behandeld, hangt af van de instellingen.',
     'ai_kaart.watGaatMis': 'Fouten in de AI-kaart treffen vaak meer dan één meting tegelijk, of zitten in de parametrering.',
     'ai_kaart.storing.1.titel': 'Kanaal verkeerd geparametreerd',
