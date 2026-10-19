@@ -2,6 +2,18 @@
 
 Alle noemenswaardige wijzigingen in dit project.
 
+## [0.4.1] - 2026-10-19
+
+### Toegevoegd
+
+- Hoofdstuk 8: paragraaf “Veilig meten” bovenaan (lus openen geeft 0 mA en kan een regelaar of beveiliging laten reageren; overleg met de wachtchef, regelaar op hand, werkvergunning, Ex-goedgekeurde meter, bij voorkeur meten zonder de lus te openen).
+- Tabel “Wat je ziet en waar het zit”: verzadiging op 3,8/20,5 mA tegenover storing op 3,6/22 mA, PV die achterloopt (huls of filter), stroom onrustig of verschoven (aardfout).
+
+### Gewijzigd
+
+- “Meten in milliampère”: onderscheid tussen verzadiging en storingsstroom.
+- “Wat het doet” in hoofdstuk 8: de alinea over veilig werken is verhuisd naar “Veilig meten”.
+
 ## [0.4.0] - 2026-10-19
 
 ### Toegevoegd
