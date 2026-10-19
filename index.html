@@ -1372,6 +1372,8 @@ const TEKST = {
     'lb.h8.ohm.tekst': 'Bij de sensor meet je weerstand. Neem de sensor los van de transmitter, anders stoort de meetstroom van de transmitter je meting. Meet met een goede multimeter of een kalibrator. Vergelijk met de verwachte waarde: ongeveer 100 + 0,385 · T ohm, of precies met de formule.\n\nMeet je oneindig (open), dan is er een draadbreuk: het element of een aansluitdraad is gebroken. Meet je bijna 0 Ω, dan is er kortsluiting. Meet je te weinig, dan kan er vocht in het element zitten. Meet bij 3- en 4-draads ook de aders onderling: ze horen ongeveer even veel weerstand te hebben. Een verschil wijst op een slechte klem of een ongelijke ader.\n\nLet op: de meting valt weg zolang de sensor los is. Stem dat vooraf af met de operator en volg de afspraken van je installatie.',
     'lb.h8.ma.kop': 'Meten in milliampère in de lus',
     'lb.h8.ma.tekst': 'In de lus meet je stroom. Dat kan in serie met een multimeter, via een testaansluiting als die er is, of met een stroomtang voor milliampères. In serie meten onderbreekt de lus even. De stroom is overal in de lus even groot, dus het maakt niet uit waar je meet.\n\nReken de stroom om naar temperatuur: T = T_{min} + (I − 4) / 16 · (T_{max} − T_{min}). Lees de stroom met NAMUR NE 43. Tussen 3,8 en 20,5 mA is het een meting. Staat de stroom precies op 3,8 of 20,5 mA, dan begrenst de transmitter: het proces ligt buiten het bereik. Op 3,6 of 22 mA meldt de transmitter zelf een fout. 0 mA betekent dat de kring open is, bijvoorbeeld door een draadbreuk in de lus, of dat er geen voeding is. 25 mA of meer wijst op kortsluiting.\n\nBlijft de stroom bij een hoge temperatuur onder de verwachte waarde hangen, meet dan ook de spanning op de transmitterklemmen. Is die lager dan U_{tx,min}, dan is de lusweerstand te groot.',
+    'lb.h8.breuk.kop': 'Draadbreuk: 0 mA of storingsstroom?',
+    'lb.h8.breuk.tekst': 'Een draadbreuk geeft niet altijd dezelfde stroom. Het hangt af van de plek. Breekt een draad vóór de transmitter, in de sensor of de sensorbedrading, dan heeft de transmitter nog voeding en werkt hij gewoon. Hij ziet een open sensor en stuurt bewust een storingsstroom: downscale 3,6 mA of upscale 22 mA, afhankelijk van zijn instelling. Breekt een draad in de lus zelf, tussen transmitter en AI-kaart, dan is de stroomkring open. De transmitter krijgt dan geen voeding meer en er loopt 0 mA, wat de instelling van de transmitter ook is. In beide gevallen wordt de status slecht, zolang de diagnose van de AI-kaart aan staat. Aan de stroom zie je dus aan welke kant van de transmitter de breuk zit: 3,6 of 22 mA betekent vóór de transmitter, 0 mA betekent in de lus.',
     'lb.h8.dcs.kop': 'Ruwe waarde en PV in het DCS',
     'lb.h8.dcs.tekst': 'In het DCS kijk je naar drie dingen: de ruwe waarde, de PV en de status. Reken de ruwe waarde om naar stroom: I = 4 + ruw / 27648 · 16. Past die bij de stroom die je in de lus meet, dan doet de AI-kaart het goed.\n\nReken dan de PV uit: PV = PV_{min} + ruw / 27648 · (PV_{max} − PV_{min}). Wijkt de PV af terwijl de ruwe waarde klopt, dan zit de fout in de bouwsteen: het bereik, het filter of de grenzen.\n\nKijk ook naar de status (goed, slecht of simulatie) en naar een eventuele onderdrukking. Dit deel kun je allemaal bekijken zonder iets los te maken.',
     'lb.h8.richting.kop': 'Van veld naar DCS, of andersom',
@@ -1501,7 +1503,7 @@ const TEKST = {
     'vb.bron': '{{hoofdstuk}} {{nr}}, {{kop}}',
     'vb.hulp.kop': 'Zo zet je Ollama aan',
     'vb.hulp': '1. Installeer Ollama en haal een model op, bijvoorbeeld: ollama pull qwen3\n2. Deze module draait als bestand (file://). Ollama moet verzoeken van zo’n bestand toestaan. Zet daarvoor de omgevingsvariabele OLLAMA_ORIGINS op *.\n   Eenmalig, in PowerShell (sluit eerst de Ollama-app in het systeemvak):  $env:OLLAMA_ORIGINS="*"; ollama serve\n   Blijvend:  setx OLLAMA_ORIGINS "*"  en start Ollama daarna opnieuw.\n3. Klik op “Opnieuw verbinden”.\nLet op: met * mag elke webpagina op deze computer Ollama gebruiken. Zet het terug als je klaar bent.',
-    'vb.systeem': 'Je bent de vraagbaak van een trainingsmodule over de meetketen van een temperatuurmeting, van sensor tot faceplate. Antwoord in het Nederlands, op VaPro A/B-niveau: korte zinnen en eenvoudige woorden. Gebruik ALLEEN de meegegeven bronnen. Zet achter elke bewering het nummer van de bron tussen vierkante haken, zoals [1] of [2]. Staat het antwoord niet in de bronnen, zeg dan eerlijk dat het lesboek daar geen antwoord op geeft. Verzin geen getallen, tags of installaties.',
+    'vb.systeem': 'Je bent de vraagbaak van een trainingsmodule over de meetketen van een temperatuurmeting, van sensor tot faceplate.\nRegels:\n- Antwoord in het Nederlands, op VaPro A/B-niveau: korte zinnen en eenvoudige woorden.\n- Schrijf lopende tekst van 3 tot 6 zinnen. Geen opsommingen en geen kopjes.\n- Gebruik ALLEEN de meegegeven bronnen. Trek geen conclusies die niet in de bronnen staan.\n- Zet achter elke bewering het nummer van de bron tussen vierkante haken, zoals [1] of [2].\n- Schrijf “altijd” of “nooit” alleen als de bron dat zelf zegt.\n- Spreek jezelf niet tegen. Zeggen twee bronnen iets anders, noem dan beide met hun nummer.\n- Gaat de vraag over een stroom in mA, gebruik dan de indeling uit de bronnen: geldige meting (3,8 tot 20,5 mA), storing (3,6 mA of minder, 21 mA of meer), en verzadiging als de transmitter op 3,8 of 20,5 mA begrenst. Doe dat alleen als de bronnen die getallen geven.\n- Staat het antwoord niet in de bronnen, zeg dan eerlijk dat het lesboek daar geen antwoord op geeft.\n- Verzin geen getallen, tags of installaties.',
     'vb.gebruiker': 'Vraag: {{vraag}}\n\nBronnen:\n{{bronnen}}',
 
     /* Sensor: Pt100 */
@@ -2676,7 +2678,7 @@ const LESBOEK = [
   { nr: 5, schakel: 'ai_kaart' },
   { nr: 6, schakel: 'ai_bouwsteen' },
   { nr: 7, schakel: 'faceplate' },
-  { nr: 8, formule: 'lb.h8.formule', vooraf: ['veilig'], extra: ['ohm', 'ma', 'dcs', 'richting', 'tabel'], probeer: 'oefen' }
+  { nr: 8, formule: 'lb.h8.formule', vooraf: ['veilig'], extra: ['ohm', 'ma', 'breuk', 'dcs', 'richting', 'tabel'], probeer: 'oefen' }
 ];
 
 function regels(tekst) {
@@ -3244,7 +3246,7 @@ function toonVraag() {
 
 const VB = {
   url: 'http://localhost:11434',
-  bronnenMax: 5,
+  bronnenMax: 8,
   bibliotheek: null,
   index: null,
   status: 'bezig',      // bezig | ok | geen | geenModel

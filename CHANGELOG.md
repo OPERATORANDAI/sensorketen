@@ -2,6 +2,18 @@
 
 Alle noemenswaardige wijzigingen in dit project.
 
+## [0.6.1] - 2026-10-19
+
+### Toegevoegd
+
+- Lesboek hoofdstuk 8: paragraaf “Draadbreuk: 0 mA of storingsstroom?” (`h8-breuk`): breuk vóór de transmitter geeft een storingsstroom (downscale 3,6 of upscale 22 mA), breuk in de lus geeft 0 mA.
+- Acht gouden vragen in `tests/vraagbaak.test.js`: per vraag de paragraaf die in de top 5 moet staan (59 tests in totaal).
+
+### Gewijzigd
+
+- Vraagbaak: 8 fragmenten als bronnen in plaats van 5.
+- Systeemprompt: geen conclusies buiten de bronnen, “altijd/nooit” alleen als de bron dat zegt, niet jezelf tegenspreken, lopende tekst van 3–6 zinnen, NAMUR-indeling waar de bronnen die geven.
+
 ## [0.6.0] - 2026-10-19
 
 ### Toegevoegd

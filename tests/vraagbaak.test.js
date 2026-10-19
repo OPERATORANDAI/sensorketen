@@ -118,3 +118,29 @@ test('Synoniemen: milliampère ~ mA, DCS ~ PCS 7, Pt100 ~ weerstandsthermometer'
   assert.equal(ZOEKEN.zoek(mini, 'DCS', 1)[0].id, 'pcs');
   assert.equal(ZOEKEN.zoek(mini, 'weerstandsthermometer', 1)[0].id, 'pt');
 });
+
+// Gouden vragen: per vraag de paragraaf (fragment-anker) die in de top 5 moet staan.
+// Het anker is stabiel; het volgnummer achter # kan verschuiven als een paragraaf langer of korter wordt.
+const GOUDEN_VRAGEN = [
+  ['Waarom geeft een draadbreuk soms 0 mA en soms 3,6 mA?', ['h8-breuk']],
+  ['Wat is live zero?', ['h3-wet', 'h5-wet']],
+  ['Hoe meet ik de lusstroom veilig?', ['h8-veilig']],
+  ['Hoeveel graden fout geeft 1 ohm draadweerstand bij 2-draads?', ['h2-wet', 'h2-voorbeeld']],
+  ['Wat betekent een stroom van 20,5 mA?', ['h8-ma']],
+  ['Waarom loopt de PV achter op het proces?', ['h8-tabel']],
+  ['Wat gebeurt er bij een tweede aardpunt?', ['h4-wet', 'h4-praktijk']],
+  ['Hoe groot mag de lusweerstand maximaal zijn?', ['h4-wet']]
+];
+
+for (const [vraag, ankers] of GOUDEN_VRAGEN) {
+  test(`Gouden vraag: "${vraag}" → ${ankers.join(' of ')} in de top 5`, () => {
+    const top = ZOEKEN.zoek(index, vraag, 5);
+    assert.ok(top.some((r) => ankers.includes(r.anker)), `top 5: ${top.map((r) => r.id).join(', ')}`);
+  });
+}
+
+test('De paragraaf over draadbreuk (h8-breuk) staat in het lesboek en is één fragment', () => {
+  const stukken = fragmenten.filter((f) => f.anker === 'h8-breuk');
+  assert.equal(stukken.length, 1);
+  for (const woord of ['3,6', '22', '0 mA', 'downscale', 'upscale', 'status slecht']) assert.ok(stukken[0].tekst.includes(woord), woord);
+});
