@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title></title>
+<style>
+/* Huisstijl: CSS-variabelen overgenomen uit vetzuurkolom (kleur, lettertype, afstanden). */
+:root {
+  --achtergrond: #f4f6f8;
+  --vlak: #ffffff;
+  --vlak-rand: #d3dae1;
+  --vlak-diep: #e9edf1;
+  --tekst: #1b2733;
+  --tekst-zacht: #4a5a6a;
+  --tekst-omgekeerd: #ffffff;
+  --accent: #1f5f8b;
+  --accent-zacht: #d7e6f0;
+  --accent-rand: #17486a;
+  --wet: #2d6a4f;
+  --wet-zacht: #dcefe4;
+  --storing: #9b2c2c;
+  --storing-zacht: #f7dede;
+  --aanname: #5b4b8a;
+  --aanname-zacht: #e7e2f3;
+  --meet: #0b4f8a;
+  --schema-lijn: #56697c;
+  --schema-vlak: #ffffff;
+  --schema-rand: #3d4f61;
+  --schema-geselecteerd: #1f5f8b;
+  --lettertype: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --radius: 6px;
+  --rand: 1px;
+  --rand-dik: 3px;
+  --ruimte: 16px;
+  color-scheme: light;
+}
+:root[data-thema='donker'] {
+  --achtergrond: #11181f;
+  --vlak: #1a242e;
+  --vlak-rand: #33424f;
+  --vlak-diep: #141d25;
+  --tekst: #e8eef4;
+  --tekst-zacht: #a9bacb;
+  --tekst-omgekeerd: #11181f;
+  --accent: #6fb2dd;
+  --accent-zacht: #1c3444;
+  --accent-rand: #8cc6ea;
+  --wet: #7fc9a4;
+  --wet-zacht: #16302a;
+  --storing: #eb8f8f;
+  --storing-zacht: #351a1a;
+  --aanname: #b5a6e0;
+  --aanname-zacht: #241f36;
+  --meet: #9fd3f5;
+  --schema-lijn: #90a4b8;
+  --schema-vlak: #1a242e;
+  --schema-rand: #a9bacb;
+  --schema-geselecteerd: #6fb2dd;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-thema='licht']) {
+    --achtergrond: #11181f;
+    --vlak: #1a242e;
+    --vlak-rand: #33424f;
+    --vlak-diep: #141d25;
+    --tekst: #e8eef4;
+    --tekst-zacht: #a9bacb;
+    --tekst-omgekeerd: #11181f;
+    --accent: #6fb2dd;
+    --accent-zacht: #1c3444;
+    --accent-rand: #8cc6ea;
+    --wet: #7fc9a4;
+    --wet-zacht: #16302a;
+    --storing: #eb8f8f;
+    --storing-zacht: #351a1a;
+    --aanname: #b5a6e0;
+    --aanname-zacht: #241f36;
+    --meet: #9fd3f5;
+    --schema-lijn: #90a4b8;
+    --schema-vlak: #1a242e;
+    --schema-rand: #a9bacb;
+    --schema-geselecteerd: #6fb2dd;
+    color-scheme: dark;
+  }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--achtergrond);
+  color: var(--tekst);
+  font-family: var(--lettertype);
+  line-height: 1.55;
+}
+
+.kop {
+  background: var(--accent);
+  color: var(--tekst-omgekeerd);
+  padding: calc(var(--ruimte) * 0.75) var(--ruimte);
+}
+.kop h1 { margin: 0; font-size: 1.25rem; }
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--ruimte) / 4);
+  padding: calc(var(--ruimte) / 2) var(--ruimte) 0;
+  border-bottom: var(--rand) solid var(--vlak-rand);
+  background: var(--vlak);
+}
+.tab {
+  font: inherit;
+  color: var(--tekst-zacht);
+  background: none;
+  border: 0;
+  border-bottom: var(--rand-dik) solid transparent;
+  padding: calc(var(--ruimte) / 2) var(--ruimte);
+  cursor: pointer;
+}
+.tab[aria-selected='true'] {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+.tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+main { padding: var(--ruimte); }
+
+.paneel {
+  background: var(--vlak);
+  border: var(--rand) solid var(--vlak-rand);
+  border-radius: var(--radius);
+  padding: var(--ruimte);
+}
+.paneel h2 { margin-top: 0; font-size: 1.1rem; }
+.placeholder { color: var(--tekst-zacht); font-style: italic; }
+</style>
+</head>
+<body>
+<header class="kop"><h1 id="app-titel"></h1></header>
+<nav class="tabs" id="tabs" role="tablist"></nav>
+<main id="panelen"></main>
+
+<script>
+'use strict';
+
+/* ---------- Teksttabel ---------- */
+
+const TEKST = {
+  nl: {
+    'app.titel': 'Sensorketen',
+    'tab.schema': 'Schema',
+    'tab.simulator': 'Simulator',
+    'tab.lesboek': 'Lesboek',
+    'tab.oefenen': 'Oefenen',
+    'placeholder': 'Nog geen inhoud.',
+    'schakel.sensor': 'Sensor',
+    'schakel.bedrading': 'Bedrading',
+    'schakel.transmitter': 'Transmitter',
+    'schakel.lus': 'Lus',
+    'schakel.ai_kaart': 'AI-kaart',
+    'schakel.ai_bouwsteen': 'AI-bouwsteen',
+    'schakel.faceplate': 'Faceplate',
+    'sensor.pt100': 'Pt100'
+  },
+  en: {}
+};
+
+let taal = 'nl';
+
+function t(sleutel) {
+  const tabel = TEKST[taal] || {};
+  if (sleutel in tabel) return tabel[sleutel];
+  if (sleutel in TEKST.nl) return TEKST.nl[sleutel];
+  return sleutel;
+}
+
+/* ---------- Datamodel ---------- */
+
+function legeInhoud() {
+  return {
+    watHetDoet: '',
+    wet: { formule: '', uitleg: '' },
+    watGaatMis: '',
+    storingen: []
+  };
+}
+
+const SENSORS = {
+  pt100: { naam: 'sensor.pt100', ...legeInhoud() }
+};
+
+const CHAIN = [
+  { id: 'sensor', naam: 'schakel.sensor', sensor: 'pt100' },
+  { id: 'bedrading', naam: 'schakel.bedrading', ...legeInhoud() },
+  { id: 'transmitter', naam: 'schakel.transmitter', ...legeInhoud() },
+  { id: 'lus', naam: 'schakel.lus', ...legeInhoud() },
+  { id: 'ai_kaart', naam: 'schakel.ai_kaart', ...legeInhoud() },
+  { id: 'ai_bouwsteen', naam: 'schakel.ai_bouwsteen', ...legeInhoud() },
+  { id: 'faceplate', naam: 'schakel.faceplate', ...legeInhoud() }
+];
+
+// De sensorschakel haalt zijn inhoud uit SENSORS, zodat de sensor verwisselbaar is.
+function schakelInhoud(schakel) {
+  return schakel.sensor ? SENSORS[schakel.sensor] : schakel;
+}
+
+/* ---------- Tabbladen ---------- */
+
+const TABS = ['schema', 'simulator', 'lesboek', 'oefenen'];
+
+function kiesTab(id) {
+  for (const knop of document.querySelectorAll('.tab')) {
+    const actief = knop.dataset.tab === id;
+    knop.setAttribute('aria-selected', String(actief));
+    knop.tabIndex = actief ? 0 : -1;
+  }
+  for (const paneel of document.querySelectorAll('.paneel')) {
+    paneel.hidden = paneel.dataset.tab !== id;
+  }
+}
+
+function bouwScherm() {
+  document.documentElement.lang = taal;
+  document.title = t('app.titel');
+  document.getElementById('app-titel').textContent = t('app.titel');
+
+  const tabs = document.getElementById('tabs');
+  const panelen = document.getElementById('panelen');
+  tabs.replaceChildren();
+  panelen.replaceChildren();
+
+  for (const id of TABS) {
+    const knop = document.createElement('button');
+    knop.className = 'tab';
+    knop.type = 'button';
+    knop.id = 'tab-' + id;
+    knop.dataset.tab = id;
+    knop.setAttribute('role', 'tab');
+    knop.setAttribute('aria-controls', 'paneel-' + id);
+    knop.textContent = t('tab.' + id);
+    knop.addEventListener('click', () => kiesTab(id));
+    tabs.append(knop);
+
+    const paneel = document.createElement('section');
+    paneel.className = 'paneel';
+    paneel.id = 'paneel-' + id;
+    paneel.dataset.tab = id;
+    paneel.setAttribute('role', 'tabpanel');
+    paneel.setAttribute('aria-labelledby', 'tab-' + id);
+    const kop = document.createElement('h2');
+    kop.textContent = t('tab.' + id);
+    const leeg = document.createElement('p');
+    leeg.className = 'placeholder';
+    leeg.textContent = t('placeholder');
+    paneel.append(kop, leeg);
+    panelen.append(paneel);
+  }
+
+  kiesTab(TABS[0]);
+}
+
+// Pijltjestoetsen tussen tabbladen.
+document.getElementById('tabs').addEventListener('keydown', (e) => {
+  if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+  const huidig = TABS.indexOf(document.activeElement.dataset.tab);
+  if (huidig < 0) return;
+  const stap = e.key === 'ArrowRight' ? 1 : -1;
+  const volgende = TABS[(huidig + stap + TABS.length) % TABS.length];
+  kiesTab(volgende);
+  document.getElementById('tab-' + volgende).focus();
+});
+
+bouwScherm();
+</script>
+</body>
+</html>
