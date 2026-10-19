@@ -31,7 +31,7 @@ Alle tekst, code en opbouw in deze repository is nieuw geschreven voor dit proje
 
 ## Status
 
-**In opbouw (v0.2.0).** Het tabblad Schema werkt: een klikbaar schema van de keten met inhoud per schakel voor de Pt100 (TT-201). De rekenkern van de simulator (`MODEL`) staat er, met tests; de bediening van de simulator volgt. Lesboek en Oefenen zijn nog leeg.
+**In opbouw (v0.3.0).** Het tabblad Schema werkt: een klikbaar schema van de keten met inhoud per schakel voor de Pt100 (TT-201). Het tabblad Simulator werkt: procesbediening, meetpunten langs de keten met vergelijking tegen een gezonde keten, alle storingen uit de lesinhoud, een generieke faceplate, trend, alarmlijst en een oefenstand met verborgen storing. Lesboek en Oefenen zijn nog leeg.
 
 ## Tests
 

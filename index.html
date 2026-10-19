@@ -176,11 +176,11 @@ main { padding: var(--ruimte); }
   border-radius: var(--radius);
   padding: calc(var(--ruimte) / 2) var(--ruimte);
 }
-.detail .formule { max-width: none; white-space: pre-wrap; font-weight: 600; color: var(--wet); }
+.formule, .detail .formule { max-width: none; white-space: pre-wrap; font-weight: 600; color: var(--wet); }
 /* Een formuleregel die op een smal scherm afbreekt, loopt ingesprongen door. */
 .formuleregel { display: block; padding-left: 2em; text-indent: -2em; }
 /* Sub- en superscript zonder extra regelhoogte. */
-.detail sub, .detail sup { line-height: 0; }
+sub, sup { line-height: 0; }
 .storingen { list-style: none; margin: 0; padding: 0; display: grid; gap: calc(var(--ruimte) / 2); }
 .storingen li {
   background: var(--storing-zacht);
@@ -189,6 +189,165 @@ main { padding: var(--ruimte); }
   padding: calc(var(--ruimte) / 2) var(--ruimte);
 }
 .storingen strong { display: block; color: var(--storing); }
+
+/* Bedieningselementen */
+.knop {
+  font: inherit;
+  color: var(--tekst);
+  background: var(--vlak);
+  border: var(--rand) solid var(--vlak-rand);
+  border-radius: var(--radius);
+  padding: calc(var(--ruimte) / 4) calc(var(--ruimte) * 0.75);
+  cursor: pointer;
+}
+.knop:hover { border-color: var(--accent); }
+.knop[aria-pressed='true'], .knop.primair {
+  background: var(--accent);
+  border-color: var(--accent-rand);
+  color: var(--tekst-omgekeerd);
+}
+.knop:focus-visible, .meetkaart:focus-visible, .paneel input:focus-visible, .paneel select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.paneel input[type='number'], .paneel select {
+  font: inherit;
+  color: var(--tekst);
+  background: var(--vlak);
+  border: var(--rand) solid var(--vlak-rand);
+  border-radius: var(--radius);
+  padding: 2px 6px;
+  max-width: 100%;
+}
+.paneel input[type='number'] { width: 6.5em; }
+.paneel input[type='range'] { accent-color: var(--accent); width: 100%; }
+.veld { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.veld-label { color: var(--tekst-zacht); }
+.knoppenrij { display: flex; flex-wrap: wrap; gap: calc(var(--ruimte) / 2); align-items: center; }
+
+/* Simulator */
+.sim { display: grid; gap: var(--ruimte); }
+.sim-intro { margin: 0; color: var(--tekst-zacht); max-width: 90ch; }
+.sim-blok {
+  border: var(--rand) solid var(--vlak-rand);
+  border-radius: var(--radius);
+  padding: var(--ruimte);
+  min-width: 0;
+}
+.sim-blok h3 { margin: 0 0 calc(var(--ruimte) / 2); font-size: 1rem; }
+.sim-bediening { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--ruimte); align-items: start; }
+.sim-schuif { display: grid; gap: 4px; }
+.sim-schuif .waarde { font-size: 1.4rem; font-weight: 600; color: var(--meet); }
+.sim-hint { margin: calc(var(--ruimte) / 2) 0 0; color: var(--tekst-zacht); font-size: 0.875rem; }
+.sim-tijd { color: var(--tekst-zacht); font-variant-numeric: tabular-nums; }
+
+.sim-keten { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: calc(var(--ruimte) / 2); }
+.meetkaart {
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  background: var(--schema-vlak);
+  border: var(--rand) solid var(--schema-rand);
+  border-radius: var(--radius);
+  padding: calc(var(--ruimte) / 2);
+  cursor: pointer;
+  display: grid;
+  gap: 2px;
+  align-content: start;
+  min-width: 0;
+}
+.meetkaart:hover { border-color: var(--accent); }
+.meetkaart .naam { font-weight: 600; }
+.meetkaart .regel { display: flex; justify-content: space-between; gap: 6px; font-size: 0.875rem; }
+.meetkaart .regel span:first-child { color: var(--tekst-zacht); }
+.meetkaart .regel span:last-child { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
+.meetkaart .badge { display: none; font-size: 0.75rem; font-weight: 600; color: var(--storing); }
+.meetkaart.afwijkend { background: var(--storing-zacht); border-color: var(--storing); box-shadow: inset 0 0 0 1px var(--storing); }
+.meetkaart.afwijkend .badge { display: block; }
+
+.sim-midden { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: var(--ruimte); }
+
+/* Faceplate (generiek) */
+.fp { display: grid; gap: calc(var(--ruimte) / 2); }
+.fp-kop { display: flex; flex-wrap: wrap; gap: 0 calc(var(--ruimte) / 2); align-items: baseline; }
+.fp-tag { font-weight: 700; color: var(--meet); font-size: 1.1rem; }
+.fp-omschrijving { color: var(--tekst-zacht); font-size: 0.875rem; }
+.fp-pv { font-size: 2rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.fp-pv .eenheid { font-size: 1rem; font-weight: 400; color: var(--tekst-zacht); margin-left: 4px; }
+.fp-status { font-weight: 600; }
+.fp-status[data-status='goed'] { color: var(--wet); }
+.fp-status[data-status='slecht'] { color: var(--storing); }
+.fp-status[data-status='simulatie'] { color: var(--aanname); }
+.fp-balk { position: relative; height: 14px; background: var(--vlak-diep); border: var(--rand) solid var(--vlak-rand); border-radius: var(--radius); }
+.fp-vulling { position: absolute; left: 0; top: 0; bottom: 0; background: var(--meet); border-radius: var(--radius); }
+.fp-merk { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--storing); }
+.fp-merk.zacht { opacity: 0.55; }
+.fp-schaal { display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--tekst-zacht); }
+.fp-alarmen { display: flex; gap: 6px; }
+.fp-alarm {
+  min-width: 2.6em;
+  text-align: center;
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: var(--radius);
+  border: var(--rand) solid var(--vlak-rand);
+  background: var(--vlak-diep);
+  color: var(--tekst-zacht);
+}
+.fp-alarm.actief { background: var(--storing); border-color: var(--storing); color: var(--tekst-omgekeerd); }
+.fp-alarm.actief.onderdrukt { background: var(--storing-zacht); color: var(--storing); border-style: dashed; }
+.fp-onderdrukt { font-size: 0.875rem; color: var(--aanname); font-weight: 600; }
+
+/* Trend */
+.trend { display: block; width: 100%; height: auto; }
+.trend text { font-family: var(--lettertype); font-size: 11px; fill: var(--tekst-zacht); }
+.trend .raster { stroke: var(--vlak-rand); stroke-width: 1; }
+.trend .as { stroke: var(--schema-lijn); stroke-width: 1; }
+.trend .lijn-proces { stroke: var(--tekst-zacht); stroke-width: 1.5; fill: none; stroke-dasharray: 5 3; }
+.trend .lijn-pv { stroke: var(--accent); stroke-width: 2; fill: none; }
+.trend .grens { stroke: var(--storing); stroke-width: 1; stroke-dasharray: 3 3; opacity: 0.7; }
+.legenda { display: flex; flex-wrap: wrap; gap: var(--ruimte); font-size: 0.875rem; color: var(--tekst-zacht); margin-top: 4px; }
+.legenda span::before { content: ''; display: inline-block; width: 18px; height: 0; margin-right: 6px; vertical-align: middle; border-top: 2px solid; }
+.legenda .proces::before { border-top: 2px dashed var(--tekst-zacht); }
+.legenda .pv::before { border-color: var(--accent); }
+.legenda .grenzen::before { border-top: 1px dashed var(--storing); }
+
+/* Alarmlijst */
+.alarmlijst { max-height: 220px; overflow-y: auto; }
+.alarmlijst table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+.alarmlijst th, .alarmlijst td { text-align: left; padding: 3px 6px; border-bottom: var(--rand) solid var(--vlak-rand); }
+.alarmlijst th { color: var(--tekst-zacht); font-weight: 600; position: sticky; top: 0; background: var(--vlak); }
+.alarmlijst td:first-child { font-variant-numeric: tabular-nums; }
+.alarmlijst tr.komt td:nth-child(3) { color: var(--storing); font-weight: 600; }
+
+/* Storingen en oefenstand */
+.sim-storingen { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: var(--ruimte); }
+.sim-storingen fieldset { border: var(--rand) solid var(--vlak-rand); border-radius: var(--radius); margin: 0; padding: calc(var(--ruimte) / 2) var(--ruimte); min-width: 0; }
+.sim-storingen legend { font-weight: 600; padding: 0 4px; }
+.sim-storing { padding: 6px 0; border-top: var(--rand) solid var(--vlak-diep); }
+.sim-storing:first-of-type { border-top: 0; }
+.sim-storing > label { display: flex; gap: 8px; align-items: baseline; cursor: pointer; }
+.sim-storing .params { display: flex; flex-wrap: wrap; gap: 6px var(--ruimte); margin: 4px 0 0 1.6em; font-size: 0.875rem; }
+.sim-storing.aan > label { color: var(--storing); font-weight: 600; }
+.oefen { display: grid; gap: calc(var(--ruimte) / 2); }
+.oefen p { margin: 0; max-width: 80ch; }
+.oefen .wetblok p { margin: calc(var(--ruimte) / 2) 0; }
+.oefen-oordeel { font-weight: 700; }
+.oefen-oordeel.goed { color: var(--wet); }
+.oefen-oordeel.bijna { color: var(--aanname); }
+.oefen-oordeel.fout { color: var(--storing); }
+
+@media (max-width: 1100px) {
+  .sim-keten { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width: 900px) {
+  .sim-bediening, .sim-midden { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 560px) {
+  .sim-keten { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sim-storingen { grid-template-columns: minmax(0, 1fr); }
+}
 </style>
 </head>
 <body>
@@ -225,6 +384,7 @@ const MODEL = (() => {
   const RUW_NOMINAAL = 27648;
   const RUW_MIN = -4864;
   const RUW_MAX = 32511;
+  const RUW_STORING = 32767;
 
   function begrens(x, min, max) {
     return Math.min(Math.max(x, min), max);
@@ -266,34 +426,40 @@ const MODEL = (() => {
     return Number.isFinite(s.R_lek) ? 1 / (1 / R + 1 / s.R_lek) : R;
   }
 
-  /* 3. Bedrading: a = meetader, b = tweede ader (bij 3-draads de compensatieader). */
-  function bedrading(R, b) {
-    if (b.breuk) return Infinity;
+  /* 3. Bedrading: a = meetader, b = tweede ader (bij 3-draads de compensatieader).
+     ingesteld = aansluitwijze in de transmitter. Verwacht hij meer aders dan er zijn,
+     dan ziet hij een open kring; verwacht hij er minder, dan rekent hij de draden niet weg. */
+  function bedrading(R, b, ingesteld = b.schakeling) {
+    if (b.breuk || ingesteld > b.schakeling) return Infinity;
+    // Vocht in de aansluitkop: lekweerstand parallel aan de sensor.
+    const R_kop = Number.isFinite(b.R_lek) ? 1 / (1 / R + 1 / b.R_lek) : R;
     const Ra = b.Ra + (b.klem.ader === 'a' ? b.klem.R : 0);
     const Rb = b.Rb + (b.klem.ader === 'b' ? b.klem.R : 0);
-    if (b.schakeling === 2) return R + Ra + Rb;
-    if (b.schakeling === 3) return R + Ra - Rb;
-    return R;
+    if (ingesteld === 2) return R_kop + Ra + Rb;
+    if (ingesteld === 3) return R_kop + Ra - Rb;
+    return R_kop;
   }
 
   /* 4. Transmitter: inverse CVD met het ingestelde sensortype, schalen naar 4–20 mA. */
   function transmitter(R_m, tx) {
-    const T_m = cvdInvers(R_m, R0[tx.sensortype]);
-    const sensorfout = !(T_m >= T_SENSOR_MIN && T_m <= T_SENSOR_MAX);
+    const T_ruw = cvdInvers(R_m, R0[tx.sensortype]);
+    const sensorfout = !(T_ruw >= T_SENSOR_MIN && T_ruw <= T_SENSOR_MAX);
+    const T_m = sensorfout ? NaN : T_ruw + (tx.drift || 0);
     let I;
     if (tx.vasteStroom !== null) I = tx.vasteStroom;
     else if (sensorfout) I = tx.burnout === 'upscale' ? I_BURNOUT_HOOG : I_BURNOUT_LAAG;
     else I = begrens(4 + 16 * (T_m - tx.Tmin) / (tx.Tmax - tx.Tmin), I_VERZADIGING_MIN, I_VERZADIGING_MAX);
-    return { T_m: sensorfout ? NaN : T_m, sensorfout, I };
+    return { T_m, sensorfout, I };
   }
 
   /* 5. Lus: spanningswet van Kirchhoff begrenst de stroom; breuk, kortsluiting, aardpunten.
-     rnd is een getal in [0, 1) dat de aanroeper levert, zodat de functie puur blijft. */
-  function lus(I_tx, l, rnd) {
+     rnd is een getal in [0, 1) dat de aanroeper levert, zodat de functie puur blijft.
+     voeding = false: de kaart levert geen 24 V (kanaal als 4-draads ingesteld). */
+  function lus(I_tx, l, rnd, voeding = true) {
     const R_lus = l.R_kabel + l.R_shunt;
     const I_haalbaar = (l.U_voed - l.U_tx_min) / R_lus * 1000;
     const aardfoutmelding = l.aardpunten >= 1;
-    if (l.breuk) return { I: 0, R_lus, I_haalbaar, aardfoutmelding };
+    if (l.breuk || !voeding) return { I: 0, R_lus, I_haalbaar, aardfoutmelding };
     if (l.kortsluiting) return { I: I_KORTSLUITING, R_lus, I_haalbaar, aardfoutmelding };
     let I = Math.min(I_tx, I_haalbaar);
     // Eén aardpunt bij een zwevende voeding: geen gesloten kring, alleen een melding.
@@ -303,6 +469,7 @@ const MODEL = (() => {
 
   /* 6. AI-kaart: ADC naar ruwe waarde, diagnose volgens NE 43. */
   function aiKaart(I, k) {
+    if (k.defect) return { ruw: RUW_STORING, status: 'slecht' };
     const fractie = k.bereik === '0-20' ? I / 20 : (I - 4) / 16;
     const ruw = begrens(Math.round(fractie * RUW_NOMINAAL), RUW_MIN, RUW_MAX);
     const slecht = k.diagnose && (I <= I_STORING_LAAG || I >= I_STORING_HOOG);
@@ -333,7 +500,8 @@ const MODEL = (() => {
 
   /* 8. Faceplate-vlaggen (simulatie, onderdrukking) werken in op de bouwsteen. */
   function bouwsteen(kaart, vorige, bs, fp, dt) {
-    let status = kaart.status;
+    // statusNegeren: de bouwsteen kijkt niet naar de signaalstatus en rekent altijd door.
+    let status = bs.statusNegeren ? 'goed' : kaart.status;
     let PV_f = vorige.PV_f;
     let laatsteGoed = vorige.laatsteGoed;
     let PV;
@@ -358,9 +526,9 @@ const MODEL = (() => {
   function stap(vorige, cfg, dt, rnd = 0.5) {
     const T_sensor = huls(vorige.T_sensor, cfg.proces, cfg.huls, dt);
     const R = sensor(T_sensor, cfg.sensor);
-    const R_m = bedrading(R, cfg.bedrading);
+    const R_m = bedrading(R, cfg.bedrading, cfg.transmitter.schakeling);
     const tx = transmitter(R_m, cfg.transmitter);
-    const l = lus(tx.I, cfg.lus, rnd);
+    const l = lus(tx.I, cfg.lus, rnd, cfg.kaart.voeding);
     const kaart = aiKaart(l.I, cfg.kaart);
     const bs = bouwsteen(kaart, vorige, cfg.bouwsteen, cfg.faceplate, dt);
     return {
@@ -377,6 +545,7 @@ const MODEL = (() => {
       I_haalbaar: l.I_haalbaar,
       aardfoutmelding: l.aardfoutmelding,
       ruw: kaart.ruw,
+      kaartStatus: kaart.status,
       ...bs
     };
   }
@@ -397,15 +566,17 @@ const MODEL = (() => {
       proces: { T: 75, T_omg: 20 },
       huls: { tau: 20, k: 0.002 },
       sensor: { type: 'pt100', R_lek: Infinity, breuk: false, kortsluiting: false },
-      bedrading: { schakeling: 3, Ra: 0.5, Rb: 0.5, klem: { ader: null, R: 0 }, breuk: false },
-      transmitter: { sensortype: 'pt100', Tmin: 0, Tmax: 150, burnout: 'downscale', vasteStroom: null },
+      bedrading: { schakeling: 3, Ra: 0.5, Rb: 0.5, klem: { ader: null, R: 0 }, breuk: false, R_lek: Infinity },
+      transmitter: {
+        sensortype: 'pt100', schakeling: 3, Tmin: 0, Tmax: 150, burnout: 'downscale', vasteStroom: null, drift: 0
+      },
       lus: {
         U_voed: 24, U_tx_min: 12, R_kabel: 50, R_shunt: 250,
         breuk: false, kortsluiting: false, aardpunten: 0, aardOffset: -0.8, aardRuis: 0.3
       },
-      kaart: { bereik: '4-20', diagnose: true },
+      kaart: { bereik: '4-20', diagnose: true, voeding: true, defect: false },
       bouwsteen: {
-        PVmin: 0, PVmax: 150, tau_f: 2, bijSlecht: 'vasthouden', vervangwaarde: 0,
+        PVmin: 0, PVmax: 150, tau_f: 2, bijSlecht: 'vasthouden', vervangwaarde: 0, statusNegeren: false,
         grenzen: { HH: 130, H: 120, L: 20, LL: 10, hysterese: 2 }
       },
       faceplate: { simulatie: false, simWaarde: 0, onderdrukt: false }
@@ -415,7 +586,7 @@ const MODEL = (() => {
   return Object.freeze({
     cvd, cvdInvers, huls, sensor, bedrading, transmitter, lus, aiKaart,
     schaal, filter, alarmen, bouwsteen, stap, begintoestand, standaardConfig,
-    RUW_NOMINAAL, RUW_MIN, RUW_MAX
+    RUW_NOMINAAL, RUW_MIN, RUW_MAX, RUW_STORING
   });
 })();
 </script>
@@ -463,6 +634,129 @@ const TEKST = {
     'schakel.ai_bouwsteen.sub': 'getal → PV',
     'schakel.faceplate': 'Faceplate',
     'schakel.faceplate.sub': 'TT-201',
+
+    /* Algemeen */
+    'locale': 'nl-NL',
+    'waarde.geen': '—',
+    'waarde.oneindig': '∞',
+    'eenheid.C': '°C',
+    'eenheid.ohm': 'Ω',
+    'eenheid.kohm': 'kΩ',
+    'eenheid.mA': 'mA',
+    'eenheid.s': 's',
+    'eenheid.min': 'min',
+
+    /* Simulator */
+    'sim.intro': 'Stel de procestemperatuur in, zet storingen aan en volg de meting door de keten. Een meetpunt kleurt als de waarde afwijkt van die van een gezonde keten. Klik op een meetpunt voor de uitleg in het schema.',
+    'sim.proces': 'Proces',
+    'sim.proces.T': 'Ingestelde procestemperatuur',
+    'sim.proces.nu': 'Procestemperatuur nu',
+    'sim.profiel': 'Profiel',
+    'sim.profiel.vast': 'Vast',
+    'sim.profiel.helling': 'Langzame helling',
+    'sim.profiel.sprong': 'Sprong',
+    'sim.profiel.uitleg': 'Helling: in 10 minuten heen en weer tussen 20 °C en de ingestelde waarde. Sprong: elke minuut 25 °C omlaag of weer omhoog. Op de procestemperatuur zit een kleine ruis van ±0,3 °C.',
+    'sim.pauze': 'Pauze',
+    'sim.verder': 'Verder',
+    'sim.snelheid': 'Snelheid',
+    'sim.snelheid.1': '1×',
+    'sim.snelheid.10': '10×',
+    'sim.tijd': 'Simulatietijd',
+    'sim.opnieuw': 'Opnieuw beginnen',
+    'sim.keten': 'Meetpunten langs de keten',
+    'sim.afwijkend': 'wijkt af',
+    'sim.naarSchema': 'Klik voor de uitleg in het schema',
+    'meet.T_sensor': 'T sensor',
+    'meet.R': 'R sensor',
+    'meet.R_m': 'R gemeten',
+    'meet.T_m': 'T berekend',
+    'meet.I_tx': 'I uit',
+    'meet.I': 'I lus',
+    'meet.ruw': 'ruw',
+    'meet.status': 'status',
+    'meet.kaartStatus': 'status',
+    'meet.PV': 'PV',
+    'status.goed': 'goed',
+    'status.slecht': 'slecht',
+    'status.simulatie': 'simulatie',
+
+    'sim.faceplate': 'Faceplate',
+    'fp.omschrijving': 'Temperatuur, voorbeeldmeting',
+    'fp.status': 'Status:',
+    'fp.alarmen': 'Alarmen',
+    'fp.simulatie': 'Simulatie',
+    'fp.simwaarde': 'Simulatiewaarde',
+    'fp.onderdrukken': 'Alarmen onderdrukken',
+    'fp.onderdrukt': 'Alarmen onderdrukt',
+    'alarm.HH': 'HH',
+    'alarm.H': 'H',
+    'alarm.L': 'L',
+    'alarm.LL': 'LL',
+
+    'sim.trend': 'Trend, laatste 5 minuten',
+    'trend.aria': 'Trend van de procestemperatuur en de PV over de laatste 5 minuten',
+    'trend.Tproces': 'T proces',
+    'trend.PV': 'PV',
+    'trend.grenzen': 'grenzen',
+
+    'sim.alarmlijst': 'Alarmlijst',
+    'alarmlijst.leeg': 'Nog geen meldingen.',
+    'alarmlijst.tijd': 'Tijd',
+    'alarmlijst.melding': 'Melding',
+    'alarmlijst.gebeurtenis': 'Komt / gaat',
+    'alarmlijst.komt': 'komt',
+    'alarmlijst.gaat': 'gaat',
+    'melding.HH': 'Alarm HH',
+    'melding.H': 'Waarschuwing H',
+    'melding.L': 'Waarschuwing L',
+    'melding.LL': 'Alarm LL',
+    'melding.meting': 'Meting slecht',
+    'melding.aardfout': 'Aardfout',
+
+    'sim.storingen': 'Storingen',
+    'sim.storingen.uitleg': 'Zet een of meer storingen aan. De parameters kun je tijdens het draaien aanpassen.',
+    'sim.storingen.allesUit': 'Alle storingen uit',
+    'param.k': 'hulsfout k',
+    'param.tau': 'τ huls',
+    'param.R_lek': 'lekweerstand',
+    'param.ader': 'ader',
+    'param.ader.a': 'a (meetader)',
+    'param.ader.b': 'b (compensatieader)',
+    'param.R': 'extra weerstand',
+    'param.dR': 'ader a langer met',
+    'param.variant': 'situatie',
+    'variant.3op2': 'aangesloten 3-draads, ingesteld 2-draads',
+    'variant.2op3': 'aangesloten 2-draads, ingesteld 3-draads',
+    'param.Tmax': 'bereik transmitter tot',
+    'param.drift': 'drift',
+    'param.I': 'vaste stroom',
+    'param.R_kabel': 'kabelweerstand',
+    'param.aardpunten': 'aardpunten',
+    'aardpunten.1': '1 (zwevende voeding)',
+    'aardpunten.2': '2 (parallel stroompad)',
+    'param.kanaal': 'kanaal',
+    'kanaal.0-20': '0–20 mA in plaats van 4–20 mA',
+    'kanaal.4draads': 'als 4-draads (geen voeding)',
+    'param.PVmax': 'PVmax in het DCS',
+    'param.hysterese': 'hysterese',
+    'param.HH': 'grens HH',
+    'param.tau_f': 'τ filter',
+    'param.simWaarde': 'simulatiewaarde',
+
+    'sim.oefen': 'Oefenstand',
+    'oefen.uitleg': 'Start een verborgen storing. Je ziet niet welke het is, en de meetpunten kleuren niet mee. Meet langs de keten, verander zo nodig de procestemperatuur of het profiel, en kies dan je antwoord.',
+    'oefen.start': 'Verborgen storing starten',
+    'oefen.bezig': 'Er is een verborgen storing actief. Welke is het?',
+    'oefen.antwoord': 'Jouw antwoord',
+    'oefen.kies': 'Kies een storing',
+    'oefen.controleer': 'Controleer',
+    'oefen.goed': 'Goed! Dit is de verborgen storing.',
+    'oefen.bijna': 'Bijna: de schakel klopt, maar het is een andere storing.',
+    'oefen.fout': 'Helaas, dat is het niet.',
+    'oefen.was': 'De verborgen storing was:',
+    'oefen.wet': 'De wet erachter',
+    'oefen.nieuw': 'Nieuwe verborgen storing',
+    'oefen.stop': 'Oefening stoppen',
 
     /* Sensor: Pt100 */
     'sensor.pt100': 'Pt100',
@@ -780,10 +1074,741 @@ function toonDetail() {
   );
 }
 
+/* ---------- Simulator ---------- */
+
+const SIM_DT = 0.5;        // s simulatietijd per stap
+const SIM_TIK = 500;       // ms echte tijd per tik
+const SIM_TREND = 300;     // s zichtbaar in de trend
+const SIM_RUIS = 0.3;      // °C ruis op de procestemperatuur
+
+function getalParam(id, label, standaard, min, max, stap, eenheid) {
+  return { id, label, standaard, min, max, stap, eenheid };
+}
+
+function keuzeParam(id, label, standaard, opties) {
+  return { id, label, standaard, opties };
+}
+
+// Hoe elke storing uit de lesinhoud in het MODEL doorwerkt. Sleutel = TEKST-sleutel van de storing.
+// oefenbaar: false = geeft op zichzelf geen meetbaar symptoom, of hetzelfde als een andere storing.
+const SIM_STORINGEN = {
+  'pt100.storing.1': { pas: (c) => { c.sensor.breuk = true; } },
+  'pt100.storing.2': { pas: (c) => { c.sensor.kortsluiting = true; } },
+  'pt100.storing.3': {
+    params: [getalParam('k', 'param.k', 0.08, 0, 0.5, 0.01, ''), getalParam('tau', 'param.tau', 90, 1, 600, 1, 'eenheid.s')],
+    pas: (c, p) => { c.huls.k = p.k; c.huls.tau = p.tau; }
+  },
+  'pt100.storing.4': {
+    params: [getalParam('R_lek', 'param.R_lek', 10, 1, 10000, 1, 'eenheid.kohm')],
+    pas: (c, p) => { c.sensor.R_lek = p.R_lek * 1000; }
+  },
+  'bedrading.storing.1': {
+    params: [
+      keuzeParam('ader', 'param.ader', 'a', [['a', 'param.ader.a'], ['b', 'param.ader.b']]),
+      getalParam('R', 'param.R', 2, 0, 50, 0.1, 'eenheid.ohm')
+    ],
+    pas: (c, p) => { c.bedrading.klem = { ader: p.ader, R: p.R }; }
+  },
+  'bedrading.storing.2': {
+    params: [getalParam('dR', 'param.dR', 1.5, 0, 20, 0.1, 'eenheid.ohm')],
+    pas: (c, p) => { c.bedrading.Ra += p.dR; }
+  },
+  'bedrading.storing.3': {
+    params: [keuzeParam('variant', 'param.variant', '3op2', [['3op2', 'variant.3op2'], ['2op3', 'variant.2op3']])],
+    pas: (c, p) => {
+      if (p.variant === '3op2') c.transmitter.schakeling = 2;
+      else c.bedrading.schakeling = 2;
+    }
+  },
+  'bedrading.storing.4': { pas: (c) => { c.bedrading.breuk = true; } },
+  'bedrading.storing.5': {
+    params: [getalParam('R_lek', 'param.R_lek', 10, 1, 10000, 1, 'eenheid.kohm')],
+    pas: (c, p) => { c.bedrading.R_lek = p.R_lek * 1000; }
+  },
+  'transmitter.storing.1': {
+    params: [getalParam('Tmax', 'param.Tmax', 200, 50, 500, 1, 'eenheid.C')],
+    pas: (c, p) => { c.transmitter.Tmax = p.Tmax; }
+  },
+  'transmitter.storing.2': { pas: (c) => { c.transmitter.sensortype = 'pt1000'; } },
+  'transmitter.storing.3': {
+    params: [getalParam('drift', 'param.drift', 3, -20, 20, 0.1, 'eenheid.C')],
+    pas: (c, p) => { c.transmitter.drift = p.drift; }
+  },
+  'transmitter.storing.4': {
+    params: [getalParam('I', 'param.I', 8, 0, 22, 0.1, 'eenheid.mA')],
+    pas: (c, p) => { c.transmitter.vasteStroom = p.I; }
+  },
+  'lus.storing.1': {
+    params: [getalParam('R_kabel', 'param.R_kabel', 700, 0, 2000, 10, 'eenheid.ohm')],
+    pas: (c, p) => { c.lus.R_kabel = p.R_kabel; }
+  },
+  'lus.storing.2': { pas: (c) => { c.lus.breuk = true; } },
+  'lus.storing.3': { pas: (c) => { c.lus.kortsluiting = true; } },
+  'lus.storing.4': {
+    params: [keuzeParam('aardpunten', 'param.aardpunten', '2', [['1', 'aardpunten.1'], ['2', 'aardpunten.2']])],
+    pas: (c, p) => { c.lus.aardpunten = Number(p.aardpunten); }
+  },
+  'ai_kaart.storing.1': {
+    params: [keuzeParam('kanaal', 'param.kanaal', '0-20', [['0-20', 'kanaal.0-20'], ['4draads', 'kanaal.4draads']])],
+    pas: (c, p) => {
+      if (p.kanaal === '0-20') c.kaart.bereik = '0-20';
+      else c.kaart.voeding = false;
+    }
+  },
+  'ai_kaart.storing.2': { oefenbaar: false, pas: (c) => { c.kaart.diagnose = false; } },
+  'ai_kaart.storing.3': { pas: (c) => { c.kaart.defect = true; } },
+  'ai_bouwsteen.storing.1': {
+    params: [getalParam('PVmax', 'param.PVmax', 200, 50, 500, 1, 'eenheid.C')],
+    pas: (c, p) => { c.bouwsteen.PVmax = p.PVmax; }
+  },
+  'ai_bouwsteen.storing.2': {
+    params: [getalParam('hysterese', 'param.hysterese', 0, 0, 10, 0.1, 'eenheid.C')],
+    pas: (c, p) => { c.bouwsteen.grenzen.hysterese = p.hysterese; }
+  },
+  'ai_bouwsteen.storing.3': {
+    params: [getalParam('HH', 'param.HH', 115, -50, 300, 1, 'eenheid.C')],
+    pas: (c, p) => { c.bouwsteen.grenzen.HH = p.HH; }
+  },
+  'ai_bouwsteen.storing.4': { oefenbaar: false, pas: (c) => { c.bouwsteen.statusNegeren = true; } },
+  'ai_bouwsteen.storing.5': {
+    params: [getalParam('tau_f', 'param.tau_f', 60, 0, 600, 1, 'eenheid.s')],
+    pas: (c, p) => { c.bouwsteen.tau_f = p.tau_f; }
+  },
+  'faceplate.storing.1': {
+    params: [getalParam('simWaarde', 'param.simWaarde', 70, -50, 300, 0.5, 'eenheid.C')],
+    pas: (c, p) => { c.faceplate.simulatie = true; c.faceplate.simWaarde = p.simWaarde; }
+  },
+  'faceplate.storing.2': { pas: (c) => { c.faceplate.onderdrukt = true; } },
+  'faceplate.storing.3': {
+    oefenbaar: false,
+    pas: (c) => { c.bedrading.breuk = true; c.bouwsteen.bijSlecht = 'vasthouden'; }
+  }
+};
+
+// Meetpunten per schakel: [veld in de toestand, eenheid, decimalen]; eenheid null = status.
+const MEETPUNTEN = {
+  sensor: [['T_sensor', 'eenheid.C', 1], ['R', 'eenheid.ohm', 2]],
+  bedrading: [['R_m', 'eenheid.ohm', 2]],
+  transmitter: [['T_m', 'eenheid.C', 1], ['I_tx', 'eenheid.mA', 2]],
+  lus: [['I', 'eenheid.mA', 2]],
+  ai_kaart: [['ruw', '', 0], ['kaartStatus', null]],
+  ai_bouwsteen: [['PV', 'eenheid.C', 1], ['status', null]],
+  faceplate: [['PV', 'eenheid.C', 1], ['status', null]]
+};
+
+// Vergelijking met een gezonde keten: [veld, marge].
+const AFWIJKING = {
+  sensor: [['T_sensor', 0.3], ['R', 0.1]],
+  bedrading: [['R_m', 0.1]],
+  transmitter: [['T_m', 0.3], ['I_tx', 0.05]],
+  lus: [['I', 0.05], ['aardfoutmelding', 0]],
+  ai_kaart: [['ruw', 30], ['kaartStatus', 0]],
+  ai_bouwsteen: [['PV', 0.3], ['status', 0], ['alarmen', 0]],
+  faceplate: [['PV', 0.3], ['status', 0], ['gemeld', 0]]
+};
+
+const MELDINGEN = ['HH', 'H', 'L', 'LL', 'meting', 'aardfout'];
+
+const SIM = {
+  T_instel: 75,
+  T_proces: 75,
+  profiel: 'vast',
+  pauze: false,
+  snelheid: 1,
+  knoppen: { simulatie: false, simWaarde: 75, onderdrukt: false },
+  storingen: {},
+  oefening: null,
+  cfg: null,
+  toestand: null,
+  gezond: null,
+  trend: [],
+  alarmlijst: [],
+  vorigeMeldingen: {},
+  dom: null
+};
+
+function alleStoringen() {
+  return CHAIN.flatMap((schakel) => schakelInhoud(schakel).storingen.map((storing) => ({
+    sleutel: storing.titel.replace(/\.titel$/, ''),
+    schakel,
+    storing
+  })));
+}
+
+function storingStaat(sleutel) {
+  if (!SIM.storingen[sleutel]) {
+    const waarden = {};
+    for (const p of (SIM_STORINGEN[sleutel] || {}).params || []) waarden[p.id] = p.standaard;
+    SIM.storingen[sleutel] = { aan: false, waarden };
+  }
+  return SIM.storingen[sleutel];
+}
+
+function simConfig(metStoringen) {
+  const c = MODEL.standaardConfig();
+  c.proces.T = SIM.T_proces;
+  if (!metStoringen) return c;
+  c.faceplate.simulatie = SIM.knoppen.simulatie;
+  c.faceplate.simWaarde = SIM.knoppen.simWaarde;
+  c.faceplate.onderdrukt = SIM.knoppen.onderdrukt;
+  for (const [sleutel, staat] of Object.entries(SIM.storingen)) {
+    if (staat.aan && SIM_STORINGEN[sleutel]) SIM_STORINGEN[sleutel].pas(c, staat.waarden);
+  }
+  return c;
+}
+
+function procesDoel(tijd) {
+  const T = SIM.T_instel;
+  if (SIM.profiel === 'helling') {
+    const fase = (tijd % 600) / 600;
+    return 20 + (T - 20) * (fase < 0.5 ? fase * 2 : 2 - fase * 2);
+  }
+  if (SIM.profiel === 'sprong') return Math.floor(tijd / 60) % 2 === 0 ? T : T - 25;
+  return T;
+}
+
+function simStap() {
+  SIM.T_proces = procesDoel(SIM.toestand.t + SIM_DT) + SIM_RUIS * (2 * Math.random() - 1);
+  const rnd = Math.random();
+  SIM.cfg = simConfig(true);
+  SIM.toestand = MODEL.stap(SIM.toestand, SIM.cfg, SIM_DT, rnd);
+  SIM.gezond = MODEL.stap(SIM.gezond, simConfig(false), SIM_DT, rnd);
+  SIM.trend.push({ t: SIM.toestand.t, T: SIM.T_proces, PV: SIM.toestand.PV });
+  while (SIM.trend.length && SIM.trend[0].t < SIM.toestand.t - SIM_TREND) SIM.trend.shift();
+  registreerMeldingen();
+}
+
+function registreerMeldingen() {
+  const z = SIM.toestand;
+  const nu = { ...z.gemeld, meting: z.status === 'slecht', aardfout: z.aardfoutmelding };
+  for (const naam of MELDINGEN) {
+    if (Boolean(nu[naam]) !== Boolean(SIM.vorigeMeldingen[naam])) {
+      SIM.alarmlijst.unshift({ t: z.t, naam, komt: Boolean(nu[naam]) });
+    }
+  }
+  SIM.alarmlijst.length = Math.min(SIM.alarmlijst.length, 50);
+  SIM.vorigeMeldingen = nu;
+}
+
+function simOpnieuw() {
+  SIM.T_proces = procesDoel(0);
+  SIM.cfg = simConfig(true);
+  SIM.toestand = MODEL.begintoestand(SIM.cfg);
+  SIM.gezond = MODEL.begintoestand(simConfig(false));
+  SIM.trend = [];
+  SIM.alarmlijst = [];
+  SIM.vorigeMeldingen = {};
+  simStap();
+}
+
+function verschilt(a, b, marge) {
+  if (a && typeof a === 'object') return JSON.stringify(a) !== JSON.stringify(b);
+  if (typeof a !== 'number' || typeof b !== 'number') return a !== b;
+  if (Number.isNaN(a) || Number.isNaN(b)) return Number.isNaN(a) !== Number.isNaN(b);
+  if (!Number.isFinite(a) || !Number.isFinite(b)) return a !== b;
+  return Math.abs(a - b) > marge;
+}
+
+function wijktAf(id) {
+  if (id === 'faceplate' && SIM.cfg.faceplate.onderdrukt) return true;
+  return AFWIJKING[id].some(([veld, marge]) => verschilt(SIM.toestand[veld], SIM.gezond[veld], marge));
+}
+
+function getal(x, decimalen) {
+  if (typeof x !== 'number' || Number.isNaN(x)) return t('waarde.geen');
+  if (!Number.isFinite(x)) return t('waarde.oneindig');
+  const opmaak = { minimumFractionDigits: decimalen, maximumFractionDigits: decimalen, useGrouping: false };
+  return (Math.abs(x) < 0.5 * 10 ** -decimalen ? 0 : x).toLocaleString(t('locale'), opmaak);
+}
+
+function tijdTekst(s) {
+  const totaal = Math.floor(s);
+  const twee = (n) => String(n).padStart(2, '0');
+  const u = Math.floor(totaal / 3600);
+  const m = Math.floor((totaal % 3600) / 60);
+  return (u ? u + ':' + twee(m) : m) + ':' + twee(totaal % 60);
+}
+
+function knop(tekst, klik, klasse) {
+  const b = element('button', tekst, 'knop' + (klasse ? ' ' + klasse : ''));
+  b.type = 'button';
+  b.addEventListener('click', klik);
+  return b;
+}
+
+function veld(labelSleutel, invoer, eenheidSleutel) {
+  const label = element('label', undefined, 'veld');
+  label.append(element('span', t(labelSleutel), 'veld-label'), invoer);
+  if (eenheidSleutel) label.append(element('span', t(eenheidSleutel)));
+  return label;
+}
+
+function blok(kopSleutel) {
+  const sectie = element('section', undefined, 'sim-blok');
+  sectie.append(element('h3', t(kopSleutel)));
+  return sectie;
+}
+
+function openInSchema(id) {
+  kiesTab('schema');
+  kiesSchakel(id);
+  document.getElementById('schakel-detail').scrollIntoView({ block: 'start' });
+}
+
+function bouwSimulator(paneel) {
+  const d = { kaarten: {} };
+  SIM.dom = d;
+  const sim = element('div', undefined, 'sim');
+  sim.append(element('p', t('sim.intro'), 'sim-intro'));
+
+  /* Proces */
+  const proces = blok('sim.proces');
+  const bediening = element('div', undefined, 'sim-bediening');
+  const schuifVak = element('div', undefined, 'sim-schuif');
+  const schuif = document.createElement('input');
+  schuif.type = 'range';
+  schuif.min = '-20';
+  schuif.max = '180';
+  schuif.step = '1';
+  schuif.value = String(SIM.T_instel);
+  schuif.setAttribute('aria-label', t('sim.proces.T'));
+  d.instel = element('span', undefined, 'waarde');
+  schuif.addEventListener('input', () => {
+    SIM.T_instel = Number(schuif.value);
+    toonSimulator();
+  });
+  const instelRegel = element('div', undefined, 'veld');
+  instelRegel.append(element('span', t('sim.proces.T'), 'veld-label'), d.instel);
+  d.procesNu = element('span');
+  const nuRegel = element('div', undefined, 'veld');
+  nuRegel.append(element('span', t('sim.proces.nu'), 'veld-label'), d.procesNu);
+  schuifVak.append(instelRegel, schuif, nuRegel);
+
+  const rechts = element('div', undefined, 'sim-schuif');
+  const profiel = document.createElement('select');
+  for (const p of ['vast', 'helling', 'sprong']) {
+    const o = element('option', t('sim.profiel.' + p));
+    o.value = p;
+    profiel.append(o);
+  }
+  profiel.value = SIM.profiel;
+  profiel.addEventListener('change', () => { SIM.profiel = profiel.value; });
+  d.profiel = profiel;
+
+  d.pauze = knop('', () => {
+    SIM.pauze = !SIM.pauze;
+    toonSimulator();
+  });
+  d.snelheid = {};
+  const snelheden = element('span', undefined, 'knoppenrij');
+  snelheden.setAttribute('role', 'group');
+  snelheden.setAttribute('aria-label', t('sim.snelheid'));
+  for (const s of [1, 10]) {
+    d.snelheid[s] = knop(t('sim.snelheid.' + s), () => {
+      SIM.snelheid = s;
+      toonSimulator();
+    });
+    snelheden.append(d.snelheid[s]);
+  }
+  d.tijd = element('span', undefined, 'sim-tijd');
+  const knoppen = element('div', undefined, 'knoppenrij');
+  knoppen.append(veld('sim.profiel', profiel), d.pauze, element('span', t('sim.snelheid'), 'veld-label'), snelheden,
+    knop(t('sim.opnieuw'), () => { simOpnieuw(); toonSimulator(); }));
+  const tijdRegel = element('div', undefined, 'veld');
+  tijdRegel.append(element('span', t('sim.tijd'), 'veld-label'), d.tijd);
+  rechts.append(knoppen, tijdRegel, element('p', t('sim.profiel.uitleg'), 'sim-hint'));
+  bediening.append(schuifVak, rechts);
+  proces.append(bediening);
+
+  /* Keten met meetpunten */
+  const keten = blok('sim.keten');
+  const rij = element('div', undefined, 'sim-keten');
+  for (const schakel of CHAIN) {
+    const kaart = element('button', undefined, 'meetkaart');
+    kaart.type = 'button';
+    kaart.title = t('sim.naarSchema');
+    kaart.append(element('span', t(schakel.naam), 'naam'));
+    const regels = MEETPUNTEN[schakel.id].map(([veldnaam]) => {
+      const r = element('span', undefined, 'regel');
+      const waarde = element('span');
+      r.append(element('span', t('meet.' + veldnaam)), waarde);
+      kaart.append(r);
+      return waarde;
+    });
+    const badge = element('span', t('sim.afwijkend'), 'badge');
+    kaart.append(badge);
+    kaart.addEventListener('click', () => openInSchema(schakel.id));
+    d.kaarten[schakel.id] = { kaart, regels };
+    rij.append(kaart);
+  }
+  keten.append(rij);
+
+  /* Faceplate, trend en alarmlijst */
+  const midden = element('div', undefined, 'sim-midden');
+  const links = element('div', undefined, 'sim');
+  const fpBlok = blok('sim.faceplate');
+  fpBlok.append(bouwFaceplate(d));
+  const alarmBlok = blok('sim.alarmlijst');
+  d.alarmlijst = element('div', undefined, 'alarmlijst');
+  alarmBlok.append(d.alarmlijst);
+  links.append(fpBlok, alarmBlok);
+
+  const trendBlok = blok('sim.trend');
+  d.trend = document.createElementNS(SVG_NS, 'svg');
+  d.trend.setAttribute('class', 'trend');
+  d.trend.setAttribute('viewBox', '0 0 640 260');
+  d.trend.setAttribute('role', 'img');
+  d.trend.setAttribute('aria-label', t('trend.aria'));
+  const legenda = element('div', undefined, 'legenda');
+  legenda.append(element('span', t('trend.Tproces'), 'proces'), element('span', t('trend.PV'), 'pv'),
+    element('span', t('trend.grenzen'), 'grenzen'));
+  trendBlok.append(d.trend, legenda);
+  midden.append(links, trendBlok);
+
+  /* Storingen en oefenstand */
+  d.storingenBlok = blok('sim.storingen');
+  bouwStoringenlijst();
+  const oefenBlok = blok('sim.oefen');
+  d.oefen = element('div', undefined, 'oefen');
+  oefenBlok.append(d.oefen);
+
+  sim.append(proces, keten, midden, oefenBlok, d.storingenBlok);
+  paneel.append(sim);
+  toonOefening();
+  toonSimulator();
+}
+
+function bouwFaceplate(d) {
+  const fp = element('div', undefined, 'fp');
+  const kop = element('div', undefined, 'fp-kop');
+  kop.append(element('span', t('voorbeeld.tag'), 'fp-tag'), element('span', t('fp.omschrijving'), 'fp-omschrijving'));
+  d.fpPV = element('span');
+  const pv = element('div', undefined, 'fp-pv');
+  pv.append(d.fpPV, element('span', t('eenheid.C'), 'eenheid'));
+  d.fpStatus = element('div', undefined, 'fp-status');
+  const balk = element('div', undefined, 'fp-balk');
+  d.fpVulling = element('div', undefined, 'fp-vulling');
+  balk.append(d.fpVulling);
+  d.fpMerken = {};
+  for (const naam of ['LL', 'L', 'H', 'HH']) {
+    d.fpMerken[naam] = element('div', undefined, 'fp-merk' + (naam.length === 1 ? ' zacht' : ''));
+    balk.append(d.fpMerken[naam]);
+  }
+  const schaal = element('div', undefined, 'fp-schaal');
+  d.fpMin = element('span');
+  d.fpMax = element('span');
+  schaal.append(d.fpMin, d.fpMax);
+  const alarmen = element('div', undefined, 'fp-alarmen');
+  alarmen.setAttribute('aria-label', t('fp.alarmen'));
+  d.fpAlarmen = {};
+  for (const naam of ['HH', 'H', 'L', 'LL']) {
+    d.fpAlarmen[naam] = element('span', t('alarm.' + naam), 'fp-alarm');
+    alarmen.append(d.fpAlarmen[naam]);
+  }
+  d.fpOnderdrukt = element('div', t('fp.onderdrukt'), 'fp-onderdrukt');
+
+  const simWaarde = document.createElement('input');
+  simWaarde.type = 'number';
+  simWaarde.step = '0.5';
+  simWaarde.value = String(SIM.knoppen.simWaarde);
+  simWaarde.addEventListener('input', () => {
+    const w = parseFloat(simWaarde.value);
+    if (Number.isFinite(w)) SIM.knoppen.simWaarde = w;
+  });
+  d.fpSimKnop = knop(t('fp.simulatie'), () => {
+    SIM.knoppen.simulatie = !SIM.knoppen.simulatie;
+    toonSimulator();
+  });
+  d.fpOndKnop = knop(t('fp.onderdrukken'), () => {
+    SIM.knoppen.onderdrukt = !SIM.knoppen.onderdrukt;
+    toonSimulator();
+  });
+  const bediening = element('div', undefined, 'knoppenrij');
+  bediening.append(d.fpSimKnop, veld('fp.simwaarde', simWaarde, 'eenheid.C'), d.fpOndKnop);
+
+  fp.append(kop, pv, d.fpStatus, balk, schaal, alarmen, d.fpOnderdrukt, bediening);
+  return fp;
+}
+
+function bouwStoringenlijst() {
+  const blokEl = SIM.dom.storingenBlok;
+  blokEl.replaceChildren(element('h3', t('sim.storingen')), element('p', t('sim.storingen.uitleg'), 'sim-hint'));
+  const kolommen = element('div', undefined, 'sim-storingen');
+  for (const schakel of CHAIN) {
+    const set = document.createElement('fieldset');
+    set.append(element('legend', t(schakel.naam)));
+    for (const { sleutel, storing } of alleStoringen().filter((s) => s.schakel === schakel)) {
+      const def = SIM_STORINGEN[sleutel];
+      const staat = storingStaat(sleutel);
+      const rij = element('div', undefined, 'sim-storing' + (staat.aan ? ' aan' : ''));
+      const label = document.createElement('label');
+      const vink = document.createElement('input');
+      vink.type = 'checkbox';
+      vink.checked = staat.aan;
+      vink.disabled = !def;
+      vink.addEventListener('change', () => {
+        staat.aan = vink.checked;
+        rij.classList.toggle('aan', staat.aan);
+      });
+      label.append(vink, element('span', t(storing.titel)));
+      rij.append(label);
+      if (def && def.params) {
+        const params = element('div', undefined, 'params');
+        for (const p of def.params) params.append(paramInvoer(staat, p));
+        rij.append(params);
+      }
+      set.append(rij);
+    }
+    kolommen.append(set);
+  }
+  const allesUit = knop(t('sim.storingen.allesUit'), () => {
+    for (const staat of Object.values(SIM.storingen)) staat.aan = false;
+    bouwStoringenlijst();
+  });
+  blokEl.append(kolommen, element('p'), allesUit);
+  blokEl.hidden = Boolean(SIM.oefening);
+}
+
+function paramInvoer(staat, p) {
+  let invoer;
+  if (p.opties) {
+    invoer = document.createElement('select');
+    for (const [waarde, sleutel] of p.opties) {
+      const o = element('option', t(sleutel));
+      o.value = waarde;
+      invoer.append(o);
+    }
+    invoer.value = staat.waarden[p.id];
+    invoer.addEventListener('change', () => { staat.waarden[p.id] = invoer.value; });
+  } else {
+    invoer = document.createElement('input');
+    invoer.type = 'number';
+    invoer.min = String(p.min);
+    invoer.max = String(p.max);
+    invoer.step = String(p.stap);
+    invoer.value = String(staat.waarden[p.id]);
+    invoer.addEventListener('input', () => {
+      const w = parseFloat(invoer.value);
+      if (Number.isFinite(w)) staat.waarden[p.id] = w;
+    });
+  }
+  return veld(p.label, invoer, p.eenheid);
+}
+
+/* Oefenstand */
+
+function startOefening() {
+  for (const staat of Object.values(SIM.storingen)) staat.aan = false;
+  const kandidaten = alleStoringen().filter((s) => SIM_STORINGEN[s.sleutel] && SIM_STORINGEN[s.sleutel].oefenbaar !== false);
+  const keuze = kandidaten[Math.floor(Math.random() * kandidaten.length)];
+  delete SIM.storingen[keuze.sleutel];
+  storingStaat(keuze.sleutel).aan = true;
+  SIM.oefening = { sleutel: keuze.sleutel, antwoord: null };
+  SIM.knoppen.simulatie = false;
+  SIM.knoppen.onderdrukt = false;
+  simOpnieuw();
+  bouwStoringenlijst();
+  toonOefening();
+  toonSimulator();
+}
+
+function stopOefening() {
+  SIM.oefening = null;
+  for (const staat of Object.values(SIM.storingen)) staat.aan = false;
+  simOpnieuw();
+  bouwStoringenlijst();
+  toonOefening();
+  toonSimulator();
+}
+
+function toonOefening() {
+  const vak = SIM.dom.oefen;
+  const o = SIM.oefening;
+  if (!o) {
+    vak.replaceChildren(element('p', t('oefen.uitleg')),
+      element('div', undefined, 'knoppenrij'));
+    vak.lastChild.append(knop(t('oefen.start'), startOefening, 'primair'));
+    return;
+  }
+  const lijst = alleStoringen();
+  if (!o.antwoord) {
+    const keuze = document.createElement('select');
+    const leeg = element('option', t('oefen.kies'));
+    leeg.value = '';
+    keuze.append(leeg);
+    for (const schakel of CHAIN) {
+      const groep = document.createElement('optgroup');
+      groep.label = t(schakel.naam);
+      for (const s of lijst.filter((x) => x.schakel === schakel)) {
+        const optie = element('option', t(s.storing.titel));
+        optie.value = s.sleutel;
+        groep.append(optie);
+      }
+      keuze.append(groep);
+    }
+    const controleer = knop(t('oefen.controleer'), () => {
+      if (!keuze.value) return;
+      o.antwoord = keuze.value;
+      toonOefening();
+    }, 'primair');
+    const rij = element('div', undefined, 'knoppenrij');
+    rij.append(veld('oefen.antwoord', keuze), controleer, knop(t('oefen.stop'), stopOefening));
+    vak.replaceChildren(element('p', t('oefen.bezig')), rij);
+    return;
+  }
+  const juist = lijst.find((s) => s.sleutel === o.sleutel);
+  const gekozen = lijst.find((s) => s.sleutel === o.antwoord);
+  const oordeel = o.antwoord === o.sleutel ? 'goed' : gekozen.schakel === juist.schakel ? 'bijna' : 'fout';
+  const inh = schakelInhoud(juist.schakel);
+  const wetblok = element('div', undefined, 'wetblok');
+  wetblok.append(formuleNaarDom(t(inh.wet.formule)), metIndices(element('p'), t(inh.wet.uitleg)));
+  const rij = element('div', undefined, 'knoppenrij');
+  rij.append(knop(t('oefen.nieuw'), startOefening, 'primair'), knop(t('oefen.stop'), stopOefening));
+  vak.replaceChildren(
+    element('p', t('oefen.' + oordeel), 'oefen-oordeel ' + oordeel),
+    element('p', t('oefen.was') + ' ' + t(juist.schakel.naam) + ': ' + t(juist.storing.titel)),
+    metIndices(element('p'), t(juist.storing.tekst)),
+    element('strong', t('oefen.wet')),
+    wetblok,
+    rij
+  );
+}
+
+/* Weergave per tik */
+
+function toonSimulator() {
+  const d = SIM.dom;
+  if (!d || !SIM.toestand) return;
+  const z = SIM.toestand;
+  d.instel.textContent = getal(SIM.T_instel, 0) + ' ' + t('eenheid.C');
+  d.procesNu.textContent = getal(SIM.T_proces, 1) + ' ' + t('eenheid.C');
+  d.tijd.textContent = tijdTekst(z.t);
+  d.profiel.value = SIM.profiel;
+  d.pauze.textContent = t(SIM.pauze ? 'sim.verder' : 'sim.pauze');
+  d.pauze.setAttribute('aria-pressed', String(SIM.pauze));
+  for (const s of [1, 10]) d.snelheid[s].setAttribute('aria-pressed', String(SIM.snelheid === s));
+
+  for (const schakel of CHAIN) {
+    const { kaart, regels } = d.kaarten[schakel.id];
+    MEETPUNTEN[schakel.id].forEach(([veldnaam, eenheid, decimalen], i) => {
+      regels[i].textContent = eenheid === null
+        ? t('status.' + z[veldnaam])
+        : getal(z[veldnaam], decimalen) + (eenheid ? ' ' + t(eenheid) : '');
+    });
+    kaart.classList.toggle('afwijkend', !SIM.oefening && wijktAf(schakel.id));
+  }
+
+  toonFaceplate(d, z);
+  tekenTrend(d.trend);
+  toonAlarmlijst(d.alarmlijst);
+}
+
+function toonFaceplate(d, z) {
+  const bs = SIM.cfg.bouwsteen;
+  const fp = SIM.cfg.faceplate;
+  const procent = (v) => Math.min(Math.max((v - bs.PVmin) / (bs.PVmax - bs.PVmin) * 100, 0), 100);
+  d.fpPV.textContent = getal(z.PV, 1);
+  d.fpStatus.textContent = t('fp.status') + ' ' + t('status.' + z.status);
+  d.fpStatus.dataset.status = z.status;
+  d.fpVulling.style.width = (Number.isFinite(z.PV) ? procent(z.PV) : 0) + '%';
+  for (const [naam, merk] of Object.entries(d.fpMerken)) merk.style.left = 'calc(' + procent(bs.grenzen[naam]) + '% - 1px)';
+  d.fpMin.textContent = getal(bs.PVmin, 0);
+  d.fpMax.textContent = getal(bs.PVmax, 0) + ' ' + t('eenheid.C');
+  for (const [naam, pil] of Object.entries(d.fpAlarmen)) {
+    pil.classList.toggle('actief', z.alarmen[naam]);
+    pil.classList.toggle('onderdrukt', z.alarmen[naam] && !z.gemeld[naam]);
+  }
+  d.fpOnderdrukt.hidden = !fp.onderdrukt;
+  d.fpSimKnop.setAttribute('aria-pressed', String(fp.simulatie));
+  d.fpOndKnop.setAttribute('aria-pressed', String(fp.onderdrukt));
+}
+
+function netteStap(ruw) {
+  const macht = 10 ** Math.floor(Math.log10(ruw));
+  for (const f of [1, 2, 5, 10]) if (f * macht >= ruw) return f * macht;
+  return 10 * macht;
+}
+
+function tekenTrend(tekening) {
+  tekening.replaceChildren();
+  const L = 46;
+  const R = 630;
+  const T = 10;
+  const B = 228;
+  const bs = SIM.cfg.bouwsteen;
+  const g = bs.grenzen;
+  const nu = SIM.toestand.t;
+  let ymin = bs.PVmin;
+  let ymax = bs.PVmax;
+  for (const p of SIM.trend) {
+    for (const v of [p.T, p.PV]) {
+      if (Number.isFinite(v)) {
+        ymin = Math.min(ymin, v);
+        ymax = Math.max(ymax, v);
+      }
+    }
+  }
+  const marge = (ymax - ymin) * 0.05 || 1;
+  ymin -= marge;
+  ymax += marge;
+  const x = (tijd) => L + (tijd - (nu - SIM_TREND)) / SIM_TREND * (R - L);
+  const y = (v) => B - (v - ymin) / (ymax - ymin) * (B - T);
+
+  const stap = netteStap((ymax - ymin) / 5);
+  for (let v = Math.ceil(ymin / stap) * stap; v <= ymax; v += stap) {
+    svg('line', { class: 'raster', x1: L, x2: R, y1: y(v), y2: y(v) }, tekening);
+    svg('text', { x: L - 6, y: y(v) + 4, 'text-anchor': 'end' }, tekening).textContent = getal(v, 0);
+  }
+  for (let m = -5; m <= 0; m++) {
+    const xm = x(nu + m * 60);
+    svg('line', { class: 'raster', x1: xm, x2: xm, y1: T, y2: B }, tekening);
+    const anker = m === 0 ? 'end' : m === -5 ? 'start' : 'middle';
+    svg('text', { x: xm, y: B + 16, 'text-anchor': anker }, tekening).textContent = getal(m, 0) + ' ' + t('eenheid.min');
+  }
+  svg('line', { class: 'as', x1: L, x2: R, y1: B, y2: B }, tekening);
+  svg('line', { class: 'as', x1: L, x2: L, y1: T, y2: B }, tekening);
+  for (const naam of ['HH', 'H', 'L', 'LL']) {
+    const v = g[naam];
+    if (v < ymin || v > ymax) continue;
+    svg('line', { class: 'grens', x1: L, x2: R, y1: y(v), y2: y(v) }, tekening);
+    svg('text', { x: L + 4, y: y(v) - 3 }, tekening).textContent = t('alarm.' + naam);
+  }
+  for (const [veldnaam, klasse] of [['T', 'lijn-proces'], ['PV', 'lijn-pv']]) {
+    let punten = [];
+    const teken = () => {
+      if (punten.length > 1) svg('polyline', { class: klasse, points: punten.join(' ') }, tekening);
+      punten = [];
+    };
+    for (const p of SIM.trend) {
+      if (Number.isFinite(p[veldnaam])) punten.push(x(p.t).toFixed(1) + ',' + y(p[veldnaam]).toFixed(1));
+      else teken();
+    }
+    teken();
+  }
+}
+
+function toonAlarmlijst(vak) {
+  if (!SIM.alarmlijst.length) {
+    vak.replaceChildren(element('p', t('alarmlijst.leeg'), 'placeholder'));
+    return;
+  }
+  const tabel = document.createElement('table');
+  const kop = document.createElement('tr');
+  for (const k of ['alarmlijst.tijd', 'alarmlijst.melding', 'alarmlijst.gebeurtenis']) kop.append(element('th', t(k)));
+  tabel.append(kop);
+  for (const m of SIM.alarmlijst) {
+    const rij = element('tr', undefined, m.komt ? 'komt' : 'gaat');
+    rij.append(element('td', tijdTekst(m.t)), element('td', t('melding.' + m.naam)),
+      element('td', t(m.komt ? 'alarmlijst.komt' : 'alarmlijst.gaat')));
+    tabel.append(rij);
+  }
+  vak.replaceChildren(tabel);
+}
+
 /* ---------- Tabbladen ---------- */
 
 const TABS = ['schema', 'simulator', 'lesboek', 'oefenen'];
-const TABINHOUD = { schema: bouwSchema };
+const TABINHOUD = { schema: bouwSchema, simulator: bouwSimulator };
 
 function kiesTab(id) {
   for (const knop of document.querySelectorAll('.tab')) {
@@ -844,7 +1869,15 @@ document.getElementById('tabs').addEventListener('keydown', (e) => {
   document.getElementById('tab-' + volgende).focus();
 });
 
+simOpnieuw();
 bouwScherm();
+
+// De simulatie loopt door, ook als een ander tabblad open is.
+setInterval(() => {
+  if (SIM.pauze) return;
+  for (let i = 0; i < SIM.snelheid; i++) simStap();
+  toonSimulator();
+}, SIM_TIK);
 </script>
 </body>
 </html>

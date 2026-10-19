@@ -39,3 +39,11 @@ Kleur, lettertype en afstanden komen als CSS-variabelen uit de eigen repository 
 De simulator rekent met `MODEL`, een blok pure functies zonder DOM in een eigen `<script id="model">` in `index.html`. Zo blijft de module één bestand, en kan `tests/model.test.js` precies dat blok uit `index.html` lezen en in node testen: er is maar één bron. Toeval (ruis bij twee aardpunten) komt als getal binnen via de aanroeper, zodat de functies voorspelbaar en testbaar blijven.
 
 De diagnose van de AI-kaart gebruikt ≤ 3,6 mA en ≥ 21 mA (NAMUR NE 43), zodat de downscale-storingsstroom van 3,6 mA zelf ook als storing telt.
+
+## 10. Simulator: vergelijken met een gezonde keten
+
+Naast de keten met storingen draait een tweede, gezonde keten mee met dezelfde procestemperatuur en dezelfde ruis. Een meetpunt kleurt als zijn waarde buiten een kleine marge afwijkt van de gezonde keten. Daardoor kleuren ook alle schakels ná een storing: de eerste gekleurde schakel wijst de plek aan. In de oefenstand staat het kleuren uit, zodat de cursist zelf moet meten en redeneren.
+
+Elke storing uit de lesinhoud heeft in `SIM_STORINGEN` een functie die de MODEL-configuratie aanpast. Storingen die op zichzelf geen meetbaar symptoom geven (draadbreukdiagnose uit, signaalstatus niet gebruikt) of die hetzelfde symptoom geven als een andere storing (slechte status niet opgemerkt), doen niet mee in de oefenstand.
+
+De faceplate is een eigen, generiek ontwerp; het bootst geen bestaand bedienscherm na.

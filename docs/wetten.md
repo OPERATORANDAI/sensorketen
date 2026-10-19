@@ -62,3 +62,6 @@ Index van de natuurkundige en elektrotechnische wetten per schakel in de keten. 
 | Ruwe waarde S7 | 0..27648 nominaal, begrensd op −4864..32511 |
 | Sensorfout transmitter | berekende temperatuur buiten −200..850 °C (IEC 60751) |
 | Huls | eerste orde met τ_huls; stationair T_sensor = T_proces − k · (T_proces − T_omg) |
+| Aansluitwijze ingesteld > aangesloten | open kring → sensorfout |
+| Aansluitwijze ingesteld 2-draads bij 3/4 aangesloten | R_m = R + Ra + Rb |
+| Kaart defect | ruwe waarde 32767, status slecht |

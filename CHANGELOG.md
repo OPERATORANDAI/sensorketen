@@ -2,6 +2,22 @@
 
 Alle noemenswaardige wijzigingen in dit project.
 
+## [0.3.0] - 2026-10-19
+
+### Toegevoegd
+
+- Tabblad Simulator: procestemperatuur met profielen (vast, langzame helling, sprong), pauze en snelheid 1×/10×.
+- Meetpunten per schakel (T sensor, R, R gemeten, T berekend, I, ruw, PV, status); een meetpunt kleurt als het afwijkt van een gezonde keten die parallel meedraait. Klik opent de uitleg in het schema.
+- Alle 28 storingen uit de lesinhoud aan/uit te zetten, met parameters waar nodig.
+- Generieke faceplate (TT-201): PV, balk met grenzen, status, alarmen, simulatie en onderdrukking.
+- Trend (T proces en PV, laatste 5 minuten) en alarmlijst met komen/gaan.
+- Oefenstand: verborgen storing, antwoord kiezen, daarna uitleg met de wet.
+- MODEL: aansluitwijze ingesteld versus aangesloten, drift, vocht in de aansluitkop, kaart zonder voeding of defect, signaalstatus negeren, aparte kaartstatus; 7 tests erbij (29 in totaal).
+
+### Gewijzigd
+
+- Getallen op het scherm zonder duizendtalscheiding, zodat 20903 niet als 20,903 gelezen wordt.
+
 ## [0.2.0] - 2026-10-19
 
 ### Toegevoegd

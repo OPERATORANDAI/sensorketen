@@ -28,6 +28,7 @@ function schoneConfig() {
   cfg.huls.k = 0;
   cfg.bouwsteen.tau_f = 0;
   cfg.bedrading.schakeling = 4;
+  cfg.transmitter.schakeling = 4;
   return cfg;
 }
 
@@ -67,6 +68,7 @@ test('2-draads: 1 Ω totaal ≈ +2,6 °C, 1 Ω per ader ≈ +5,2 °C', () => {
   const cfg = schoneConfig();
   cfg.proces.T = 50;
   cfg.bedrading.schakeling = 2;
+  cfg.transmitter.schakeling = 2;
   cfg.bedrading.Ra = 0.5;
   cfg.bedrading.Rb = 0.5;
   dichtbij(draai(cfg).T_m - 50, 2.6, 0.05, 'fout bij 1 Ω totaal');
@@ -79,6 +81,7 @@ test('3-draads: gelijke aders compenseren, klemfout op a te hoog, op b te laag',
   const cfg = schoneConfig();
   cfg.proces.T = 50;
   cfg.bedrading.schakeling = 3;
+  cfg.transmitter.schakeling = 3;
   dichtbij(draai(cfg).T_m, 50, 1e-6, 'gelijke aders');
   cfg.bedrading.klem = { ader: 'a', R: 1 };
   dichtbij(draai(cfg).T_m - 50, 2.6, 0.05, 'klem op meetader');
@@ -259,4 +262,88 @@ test('Faceplate: simulatie overschrijft PV, onderdrukking houdt meldingen tegen'
   eind = draai(cfg);
   assert.equal(eind.alarmen.H, true);
   assert.equal(eind.gemeld.H, false);
+});
+
+test('Aansluitwijze: transmitter verwacht meer aders dan er zijn → open → sensorfout', () => {
+  const cfg = schoneConfig();
+  cfg.bedrading.schakeling = 2;
+  cfg.transmitter.schakeling = 3;
+  let eind = draai(cfg);
+  assert.equal(eind.sensorfout, true);
+  assert.equal(eind.status, 'slecht');
+  cfg.bedrading.schakeling = 3;
+  cfg.transmitter.schakeling = 4;
+  eind = draai(cfg);
+  assert.equal(eind.sensorfout, true);
+});
+
+test('Aansluitwijze: ingesteld 2-draads bij 3- of 4-draads aangesloten → R + Ra + Rb, te hoog', () => {
+  const cfg = schoneConfig();
+  cfg.proces.T = 50;
+  cfg.transmitter.schakeling = 2;
+  for (const aangesloten of [3, 4]) {
+    cfg.bedrading.schakeling = aangesloten;
+    const eind = draai(cfg);
+    dichtbij(eind.R_m - eind.R, 1, 1e-9, `extra weerstand bij ${aangesloten}-draads`);
+    dichtbij(eind.T_m - 50, 2.6, 0.05, `fout bij ${aangesloten}-draads`);
+  }
+  // Ingesteld 3-draads bij 4-draads aangesloten: werkt als 3-draads, gecompenseerd.
+  cfg.bedrading.schakeling = 4;
+  cfg.transmitter.schakeling = 3;
+  dichtbij(draai(cfg).T_m, 50, 1e-6, '3 op 4');
+});
+
+test('Drift in de transmitter: T_m en PV schuiven mee', () => {
+  const cfg = schoneConfig();
+  cfg.transmitter.drift = 3;
+  const eind = draai(cfg);
+  dichtbij(eind.T_m, 78, 1e-6, 'T_m');
+  dichtbij(eind.PV, 78, 0.01, 'PV');
+});
+
+test('Vocht in de aansluitkop: R van de sensor klopt, R gemeten te laag', () => {
+  const cfg = schoneConfig();
+  cfg.proces.T = 100;
+  cfg.bedrading.R_lek = 100e3;
+  const eind = draai(cfg);
+  dichtbij(eind.R, MODEL.cvd(100), 1e-9, 'R sensor');
+  assert.ok(eind.R_m < eind.R);
+  dichtbij(eind.T_m - 100, -0.5, 0.05, 'fout');
+});
+
+test('AI-kaart: geen voeding → 0 mA; kaart defect → ruw 32767, status slecht', () => {
+  const cfg = schoneConfig();
+  cfg.kaart.voeding = false;
+  let eind = draai(cfg);
+  assert.equal(eind.I, 0);
+  assert.equal(eind.status, 'slecht');
+  cfg.kaart.voeding = true;
+  cfg.kaart.defect = true;
+  eind = draai(cfg);
+  dichtbij(eind.I, 12, 1e-9, 'stroom in de lus');
+  assert.equal(eind.ruw, MODEL.RUW_STORING);
+  assert.equal(eind.status, 'slecht');
+});
+
+test('Signaalstatus genegeerd: bij lusbreuk status goed en PV onder het bereik', () => {
+  const cfg = schoneConfig();
+  cfg.lus.breuk = true;
+  cfg.bouwsteen.statusNegeren = true;
+  const eind = draai(cfg);
+  assert.equal(eind.status, 'goed');
+  assert.ok(eind.PV < 0, `PV = ${eind.PV}`);
+});
+
+test('Kaartstatus blijft apart zichtbaar naast de status van de bouwsteen', () => {
+  const cfg = schoneConfig();
+  cfg.faceplate.simulatie = true;
+  let eind = draai(cfg);
+  assert.equal(eind.kaartStatus, 'goed');
+  assert.equal(eind.status, 'simulatie');
+  cfg.faceplate.simulatie = false;
+  cfg.lus.breuk = true;
+  cfg.bouwsteen.statusNegeren = true;
+  eind = draai(cfg);
+  assert.equal(eind.kaartStatus, 'slecht');
+  assert.equal(eind.status, 'goed');
 });
