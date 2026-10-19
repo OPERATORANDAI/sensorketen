@@ -85,3 +85,9 @@ De keuze bovenaan (`KEUZE`: meting en poot) geldt voor Schema, Simulator en Oefe
 De simulator rekent per meting in de eigen eenheid: °C of m (`PROCES`). Toonscenario's hebben een naam die bij beide metingen hoort (normaal, helling, bovenH …), met per meting de getallen. Gedeelde storingen in lus, kaart, bouwsteen en faceplate krijgen bij niveau andere standaardwaarden (bijv. PVmax 5 m in plaats van 200 °C). Een storing die alleen bij een droge of een natte poot bestaat, verschijnt alleen bij die poot.
 
 De natte poot met open egalisatieklep is bewust een eigen test en een eigen scenariovraag: dP = 0 is daar de URV, dus 20 mA en PV 100 % met status goed. Een leeg vat lijkt vol, zonder storingsmelding.
+
+## 16. Toestand en actie gescheiden, nooit alleen kleur
+
+Een knop zegt wat er gebeurt als je klikt ("HP sluiten", "Simulatie aanzetten"), in neutrale stijl. De stand van nu staat ernaast in een toestandslabel met tekst en symbool: "○ OPEN" / "● DICHT", "● AAN" / "○ UIT", "▶ LOOPT" / "❚❚ PAUZE" (`toestandLabel()` en `zetToestand()`). Een gevulde knop die ook "aan" kan betekenen, is daarmee verdwenen; `aria-pressed` blijft alleen voor keuzegroepen (snelheid, niveau A/B), en die krijgen naast de kleur een vinkje.
+
+Kleur draagt nooit als enige de betekenis. In de tekening van het ventielblok staat bij elke klep "open" of "dicht", een dichte klep is zwart gevuld, en een leidingdeel achter een dichte klep is grijs én gestippeld; een legenda legt dat uit. Een opvallende kleur is gereserveerd voor wat aandacht vraagt: de balk "Oefening loopt", meldingen en afwijkingen.

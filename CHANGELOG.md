@@ -2,6 +2,18 @@
 
 Alle noemenswaardige wijzigingen in dit project. De stappen van de ontwikkeling (v0.0.1 tot en met v0.6.1) staan in de git-geschiedenis.
 
+## [1.1.4] - 2026-10-19
+
+Toestand en actie gescheiden; nooit alleen kleur.
+
+### Gewijzigd
+
+- **Klepknoppen**: de knoptekst is de actie ("HP openen", "HP sluiten", idem LP en egalisatie), in neutrale stijl. Ernaast een toestandslabel "○ OPEN" of "● DICHT", ook te onderscheiden zonder kleur (symbool, tekst en doorgetrokken of gestippelde rand).
+- **Klepoefening**: de startknoppen hebben dezelfde neutrale stijl (ook in Oefenen). Alleen tijdens een oefening staat er een opvallende balk "Oefening loopt (…): stap X van Y" met de knop "Stoppen".
+- **Tekening ventielblok**: bij elke klep de tekst "open" of "dicht"; legenda onder de tekening (wit symbool = open, zwart = dicht, gekleurde leiding = onder druk, grijze stippellijn = achter een dichte klep). Leidingdelen achter een dichte klep zijn grijs en gestippeld.
+- **Zelfde principe elders**: simulatie en onderdrukking op de faceplate ("Simulatie aanzetten" / "Simulatie uitzetten" met "● AAN" / "○ UIT"), elke storing in de lijst met "● AAN" / "○ UIT", pauze met "▶ LOOPT" / "❚❚ PAUZE" naast de knop. Keuzegroepen (snelheid, niveau A/B) krijgen naast de kleur een ✓; goed en fout bij antwoorden een ✓ of ✗; een actief alarm op de faceplate een ▲.
+- Stappenlijst van de klepoefening zonder dubbele nummering.
+
 ## [1.1.3] - 2026-10-19
 
 ### Toegevoegd

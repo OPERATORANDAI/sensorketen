@@ -229,6 +229,9 @@ sub, sup { line-height: 0; }
   cursor: pointer;
 }
 .knop:hover { border-color: var(--accent); }
+/* Keuze uit een groep (snelheid, niveau A/B): naast de kleur ook een vinkje. Aan/uit gebruikt geen
+   aria-pressed maar een toestandslabel naast een knop met de actie. */
+.knop[aria-pressed='true']::before { content: '✓ '; }
 .knop[aria-pressed='true'], .knop.primair {
   background: var(--accent);
   border-color: var(--accent-rand);
@@ -330,6 +333,9 @@ sub, sup { line-height: 0; }
 }
 .fp-alarm.actief { background: var(--storing); border-color: var(--storing); color: var(--tekst-omgekeerd); }
 .fp-alarm.actief.onderdrukt { background: var(--storing-zacht); color: var(--storing); border-style: dashed; }
+/* Actief alarm: ook een symbool, niet alleen kleur. */
+.fp-alarm.actief::before { content: '▲ '; }
+.fp-alarm.actief.onderdrukt::before { content: '◌ '; }
 .fp-onderdrukt { font-size: 0.875rem; color: var(--aanname); font-weight: 600; }
 .fp-melding {
   font-weight: 600;
@@ -448,16 +454,55 @@ sub, sup { line-height: 0; }
 .kb-tank, .kb-cel { fill: var(--vlak); stroke: var(--schema-rand); stroke-width: 1.5; }
 .kb-vloeistof { fill: var(--accent-zacht); }
 .kb-leiding { fill: none; stroke: var(--schema-lijn); stroke-width: 2; }
+.kb-druk { fill: none; stroke: var(--meet); stroke-width: 3; }
+.kb-drukloos { fill: none; stroke: var(--vlak-rand); stroke-width: 2; stroke-dasharray: 2 4; }
+.kb-tekening .kb-stand { font-size: 10px; font-weight: 700; fill: var(--tekst); }
 .kb-poot-leeg { stroke-dasharray: 5 4; stroke: var(--storing); }
 .kb-poot-vol { fill: none; stroke: var(--meet); stroke-width: 6; }
+/* Toestandslabel: tekst en symbool; de rand verschilt ook (doorgetrokken = aan, dicht of loopt; gestippeld = uit, open of pauze). */
+.toestand {
+  display: inline-block;
+  min-width: 5.5em;
+  padding: 1px 8px;
+  border: var(--rand) dashed var(--tekst-zacht);
+  border-radius: var(--radius);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  color: var(--tekst);
+  background: var(--vlak);
+  font-variant-numeric: tabular-nums;
+}
+.toestand[data-stand='aan'], .toestand[data-stand='dicht'], .toestand[data-stand='loopt'] { border-style: solid; border-color: var(--tekst); background: var(--vlak-diep); }
+.schakelaar, .kb-klepknop { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.schakelaar-naam, .kb-klepnaam { font-size: 0.875rem; color: var(--tekst-zacht); }
+.kb-klepknoppen, .fp-bediening { display: flex; flex-wrap: wrap; gap: calc(var(--ruimte) / 2) var(--ruimte); align-items: center; }
+.sim-storing > label .toestand { margin-left: auto; font-size: 0.7rem; min-width: 4.2em; }
+.kb-legenda { display: flex; flex-wrap: wrap; gap: 4px var(--ruimte); font-size: 0.8rem; color: var(--tekst-zacht); margin-bottom: calc(var(--ruimte) / 2); }
+.kb-legenda-item { display: inline-flex; align-items: center; gap: 6px; }
+.kb-legenda svg { flex: none; }
 .kb-oefen {
   margin: var(--ruimte) 0;
   padding: calc(var(--ruimte) * 0.75) var(--ruimte);
-  border: var(--rand) solid var(--accent);
-  border-left-width: var(--rand-dik);
+  border: var(--rand) solid var(--vlak-rand);
   border-radius: var(--radius);
-  background: var(--accent-zacht);
+  background: var(--vlak-diep);
 }
+.oefen-balk {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--ruimte) / 2);
+  margin-bottom: calc(var(--ruimte) / 2);
+  padding: calc(var(--ruimte) / 2) var(--ruimte);
+  border-radius: var(--radius);
+  background: var(--accent);
+  color: var(--tekst-omgekeerd);
+  font-weight: 700;
+}
+.oefen-balk .knop { background: var(--vlak); color: var(--tekst); }
 .kb-oefen h4 { margin: 0 0 calc(var(--ruimte) / 4); }
 .kb-oefen .sim-hint { margin-top: 0; }
 .kb-klep { cursor: pointer; outline: none; }
@@ -491,6 +536,9 @@ sub, sup { line-height: 0; }
 .oef-oordeel.fout { color: var(--storing); }
 .oef-opties { display: grid; gap: 6px; max-width: 75ch; }
 .knop.optie { text-align: left; }
+.knop.optie[aria-checked='true']::before { content: '● '; }
+.knop.goed::before { content: '✓ '; }
+.knop.fout::before { content: '✗ '; }
 .knop.optie[aria-checked='true'] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: var(--accent-zacht); }
 .knop.goed, .knop.goed:disabled { background: var(--wet-zacht); border-color: var(--wet); color: var(--tekst); box-shadow: inset 0 0 0 1px var(--wet); }
 .knop.fout, .knop.fout:disabled { background: var(--storing-zacht); border-color: var(--storing); color: var(--tekst); box-shadow: inset 0 0 0 1px var(--storing); }
@@ -1677,6 +1725,7 @@ const TEKST = {
     'sim.toonSymptoom': 'Toon symptoom',
     'scenario.titel': 'Scenario:',
     'sim.pauze': 'Pauze',
+    'sim.loop': 'Simulatie',
     'sim.verder': 'Verder',
     'sim.snelheid': 'Snelheid',
     'sim.snelheid.1': '1×',
@@ -1712,8 +1761,12 @@ const TEKST = {
     'fp.status': 'Status:',
     'fp.alarmen': 'Alarmen',
     'fp.simulatie': 'Simulatie',
+    'fp.simulatie.aan': 'Simulatie aanzetten',
+    'fp.simulatie.uit': 'Simulatie uitzetten',
+    'fp.onderdrukking': 'Onderdrukking',
+    'fp.onderdrukking.aan': 'Alarmen onderdrukken',
+    'fp.onderdrukking.uit': 'Onderdrukking opheffen',
     'fp.simwaarde': 'Simulatiewaarde',
-    'fp.onderdrukken': 'Alarmen onderdrukken',
     'fp.onderdrukt': 'Alarmen onderdrukt',
     'fp.hersteldSimulatie': 'Hersteld: simulatie uitgezet',
     'fp.hersteldOnderdrukking': 'Hersteld: onderdrukking opgeheven',
@@ -1781,8 +1834,30 @@ const TEKST = {
     'param.nulpunt': 'nulpuntverschuiving',
     'param.hmax': 'bereik transmitter tot',
 
+    /* Toestand: altijd tekst met symbool, ook te lezen zonder kleur */
+    'toestand.open': '○ OPEN',
+    'toestand.dicht': '● DICHT',
+    'toestand.aan': '● AAN',
+    'toestand.uit': '○ UIT',
+    'toestand.loopt': '▶ LOOPT',
+    'toestand.pauze': '❚❚ PAUZE',
+
     'kb.titel': 'Vat en 3-ventielblok',
-    'kb.uitleg': 'Klik op een klep om hem te openen of te sluiten. Een dichte klep is gevuld getekend. De meting volgt de klepstanden: de kant van de cel achter een dichte blokklep houdt zijn druk vast, en met de egalisatieklep open is het drukverschil 0.',
+    'kb.actie.hp.open': 'HP openen',
+    'kb.actie.hp.dicht': 'HP sluiten',
+    'kb.actie.lp.open': 'LP openen',
+    'kb.actie.lp.dicht': 'LP sluiten',
+    'kb.actie.egalisatie.open': 'Egalisatie openen',
+    'kb.actie.egalisatie.dicht': 'Egalisatie sluiten',
+    'kb.legenda.open': 'wit symbool = klep open',
+    'kb.legenda.dicht': 'zwart symbool = klep dicht',
+    'kb.legenda.druk': 'gekleurde leiding = staat onder druk',
+    'kb.legenda.drukloos': 'grijze stippellijn = achter een dichte klep, niet verbonden',
+    'kb.legenda.aria': 'Legenda bij de tekening',
+    'kb.oefen.loopt': 'Oefening loopt ({{naam}}): stap {{nr}} van {{totaal}}',
+    'kb.oefen.naam.inBedrijf': 'in bedrijf nemen',
+    'kb.oefen.naam.uitBedrijf': 'uit bedrijf nemen',
+    'kb.uitleg': 'Klik op een klep in de tekening of gebruik de knoppen eronder. Op een knop staat wat er gebeurt als je klikt; ernaast staat de stand van nu. De meting volgt de klepstanden: de kant van de cel achter een dichte blokklep houdt zijn druk vast, en met de egalisatieklep open is het drukverschil 0.',
     'kb.aria': 'Vat met niveau, impulsleidingen, 3-ventielblok en meetcel',
     'kb.klep.hp': 'HP-blokklep',
     'kb.klep.lp': 'LP-blokklep',
@@ -1808,7 +1883,7 @@ const TEKST = {
     'kb.oefen.uitBedrijf': 'Oefen: uit bedrijf nemen',
     'kb.oefen.start.inBedrijf': 'Alle kleppen zijn dicht. Neem LT-101 in bedrijf: klik de kleppen in de goede volgorde.',
     'kb.oefen.start.uitBedrijf': 'LT-101 is in bedrijf: HP en LP open, egalisatieklep dicht. Neem de meting uit bedrijf: klik de kleppen in de goede volgorde.',
-    'kb.oefen.stap': '{{nr}}. {{klep}} {{stand}}',
+    'kb.oefen.stap': '{{klep}} {{stand}}',
     'kb.oefen.goed': 'Goed! De volgorde klopt.',
     'kb.oefen.goed.uitBedrijf': 'Goed! De meting is uit bedrijf. De egalisatieklep mag nu dicht of open blijven, volgens de afspraken van je installatie.',
     'kb.oefen.fout': 'Niet goed, bij stap {{nr}}.',
@@ -1817,7 +1892,7 @@ const TEKST = {
     'kb.reden.volgorde.inBedrijf': 'Dit is niet de volgende stap. In bedrijf nemen: egalisatieklep open, HP-blokklep open, egalisatieklep dicht, LP-blokklep open.',
     'kb.reden.volgorde.uitBedrijf': 'Dit is niet de volgende stap. Uit bedrijf nemen: LP-blokklep dicht, egalisatieklep open, HP-blokklep dicht. Daarna de egalisatieklep dicht, of open volgens de afspraken.',
     'kb.oefen.kop': 'Oefening: ventielblok bedienen',
-    'kb.oefen.uitleg': 'Kies een oefening. De kleppen gaan naar de beginstand; klik ze daarna in de goede volgorde, in de tekening of met de knoppen hierboven. Bij een fout zie je meteen wat er misgaat. Het resultaat telt mee in de score van Oefenen.',
+    'kb.oefen.uitleg': 'Kies een oefening. De kleppen gaan naar de beginstand; bedien ze daarna in de goede volgorde, in de tekening of met de knoppen hierboven. Bij een fout zie je meteen wat er misgaat. Het resultaat telt mee in de score van Oefenen.',
     'kb.oefen.terug': 'Ventielblok terug in bedrijfsstand',
     'kb.oefen.opnieuw': 'Opnieuw',
     'kb.oefen.stop': 'Stoppen',
@@ -2026,7 +2101,7 @@ const TEKST = {
     'oef.kies': 'Kies eerst een antwoord.',
     'oef.volgende': 'Volgende vraag',
     'oef.vraag.goed': 'Goed!',
-    'oef.vraag.fout': 'Niet goed. Het juiste antwoord staat groen gemarkeerd.',
+    'oef.vraag.fout': 'Niet goed. Het juiste antwoord is gemarkeerd met ✓.',
     'oef.zoeken': 'Storingzoeken',
     'oef.zoeken.uitleg': 'In de simulator staat een verborgen storing klaar. Meet langs de keten, verander zo nodig de procestemperatuur of het profiel, en kies dan je antwoord. Het resultaat telt mee in je score.',
     'oef.zoeken.knop': 'Start een verborgen storing',
@@ -3106,6 +3181,20 @@ function tijdTekst(s) {
   return (u ? u + ':' + twee(m) : m) + ':' + twee(totaal % 60);
 }
 
+// Toestandslabel naast een knop: tekst in hoofdletters met een symbool, zodat de stand ook zonder kleur
+// te lezen is. De knop zelf zegt wat er gebeurt als je klikt.
+function toestandLabel() {
+  const label = element('span', undefined, 'toestand');
+  label.setAttribute('role', 'status');
+  return label;
+}
+
+function zetToestand(label, aan, sleutelAan = 'toestand.aan', sleutelUit = 'toestand.uit') {
+  const sleutel = aan ? sleutelAan : sleutelUit;
+  label.textContent = t(sleutel);
+  label.dataset.stand = sleutel.replace('toestand.', '');
+}
+
 function knop(tekst, klik, klasse) {
   const b = element('button', tekst, 'knop' + (klasse ? ' ' + klasse : ''));
   b.type = 'button';
@@ -3242,7 +3331,8 @@ function bouwSimulator(paneel) {
   }
   d.tijd = element('span', undefined, 'sim-tijd');
   const knoppen = element('div', undefined, 'knoppenrij');
-  knoppen.append(veld('sim.profiel', profiel), d.pauze, element('span', t('sim.snelheid'), 'veld-label'), snelheden,
+  d.loopStand = toestandLabel();
+  knoppen.append(veld('sim.profiel', profiel), d.loopStand, d.pauze, element('span', t('sim.snelheid'), 'veld-label'), snelheden,
     knop(t('sim.opnieuw'), () => {
       // Opnieuw beginnen zet ook het ventielblok weer in bedrijf, behalve tijdens een oefening met de kleppen.
       if (!SIM.ventielOefening) SIM.kleppen = { ...KLEPPEN_IN_BEDRIJF };
@@ -3355,7 +3445,7 @@ function bouwFaceplate(d) {
     if (Number.isFinite(w)) SIM.knoppen.simWaarde = w;
   });
   // Uitzetten is de juiste operatoractie: dat herstelt ook een storing die het aan hield.
-  d.fpSimKnop = knop(t('fp.simulatie'), () => {
+  d.fpSimKnop = knop('', () => {
     if (simConfig(true).faceplate.simulatie) {
       SIM.knoppen.simulatie = false;
       herstel('faceplate.storing.1', 'fp.hersteldSimulatie');
@@ -3365,7 +3455,7 @@ function bouwFaceplate(d) {
     SIM.cfg = simConfig(true);
     toonSimulator();
   });
-  d.fpOndKnop = knop(t('fp.onderdrukken'), () => {
+  d.fpOndKnop = knop('', () => {
     if (simConfig(true).faceplate.onderdrukt) {
       SIM.knoppen.onderdrukt = false;
       herstel('faceplate.storing.2', 'fp.hersteldOnderdrukking');
@@ -3375,8 +3465,17 @@ function bouwFaceplate(d) {
     SIM.cfg = simConfig(true);
     toonSimulator();
   });
-  const bediening = element('div', undefined, 'knoppenrij');
-  bediening.append(d.fpSimKnop, veld('fp.simwaarde', simWaarde, proces().eenheid), d.fpOndKnop);
+  // Per schakelaar: naam, stand (AAN of UIT) en een knop met de actie.
+  d.fpSimStand = toestandLabel();
+  d.fpOndStand = toestandLabel();
+  const schakelaar = (naam, stand, knopEl) => {
+    const groep = element('div', undefined, 'schakelaar');
+    groep.append(element('span', t(naam), 'schakelaar-naam'), stand, knopEl);
+    return groep;
+  };
+  const bediening = element('div', undefined, 'fp-bediening');
+  bediening.append(schakelaar('fp.simulatie', d.fpSimStand, d.fpSimKnop), veld('fp.simwaarde', simWaarde, proces().eenheid),
+    schakelaar('fp.onderdrukking', d.fpOndStand, d.fpOndKnop));
   d.fpMelding = element('div', undefined, 'fp-melding');
   d.fpMelding.setAttribute('role', 'status');
 
@@ -3408,12 +3507,15 @@ function bouwStoringenlijst() {
       vink.type = 'checkbox';
       vink.checked = staat.aan;
       vink.disabled = !def;
+      const stand = toestandLabel();
+      zetToestand(stand, staat.aan);
       vink.addEventListener('change', () => {
         staat.aan = vink.checked;
         rij.classList.toggle('aan', staat.aan);
+        zetToestand(stand, staat.aan);
         symptoom.hidden = !staat.aan;
       });
-      label.append(vink, element('span', t(storing.titel)));
+      label.append(vink, element('span', t(storing.titel)), stand);
       const symptoom = knop(t('sim.toonSymptoom'), () => {
         toonSymptoom(sleutel);
         toonSimulator();
@@ -3485,10 +3587,15 @@ function bouwVentielblok(d) {
   kb.vloeistof = svg('rect', { class: 'kb-vloeistof', x: KB.tankX + 2, width: KB.tankB - 4, rx: 10 }, tekening);
   kb.h = svg('text', { x: KB.tankX + KB.tankB / 2, y: 244, 'text-anchor': 'middle' }, tekening);
   const rechts = KB.tankX + KB.tankB;
-  // Leidingen: HP recht naar de cel, LP via een verticaal stuk (de poot) naar de cel.
-  svg('path', { class: 'kb-leiding', d: 'M' + rechts + ',' + KB.hp + ' H' + KB.cel }, tekening);
-  kb.poot = svg('path', { d: 'M' + rechts + ',' + lpY + ' H300 V' + midY + ' H' + KB.cel }, tekening);
-  svg('path', { class: 'kb-leiding', d: 'M' + KB.eqX + ',' + midY + ' V' + KB.hp }, tekening);
+  // Leidingen in delen: vóór de klep (vanaf het vat) en achter de klep (naar de cel), en de egalisatie.
+  // HP recht naar de cel, LP via een verticaal stuk (de poot).
+  kb.leiding = {
+    hpVoor: svg('path', { d: 'M' + rechts + ',' + KB.hp + ' H' + KB.klepHP }, tekening),
+    hpAchter: svg('path', { d: 'M' + KB.klepHP + ',' + KB.hp + ' H' + KB.cel }, tekening),
+    lpAchter: svg('path', { d: 'M' + KB.klepLP + ',' + midY + ' H' + KB.cel }, tekening),
+    egalisatie: svg('path', { d: 'M' + KB.eqX + ',' + midY + ' V' + KB.hp }, tekening)
+  };
+  kb.poot = svg('path', { d: 'M' + rechts + ',' + lpY + ' H300 V' + midY + ' H' + KB.klepLP }, tekening);
   svg('text', { class: 'kb-klein', x: rechts + 6, y: KB.hp + 16 }, tekening).textContent = t('schema.HP');
   svg('text', { class: 'kb-klein', x: rechts + 6, y: lpY - 6 }, tekening).textContent = t('schema.LP');
   kb.pHP = svg('text', { class: 'kb-klein', x: rechts + 30, y: KB.hp - 8 }, tekening);
@@ -3509,8 +3616,13 @@ function bouwVentielblok(d) {
       ? [[cx - 8, cy - 11], [cx + 8, cy + 11], [cx - 8, cy + 11], [cx + 8, cy - 11]]
       : [[cx - 11, cy - 8], [cx + 11, cy + 8], [cx + 11, cy - 8], [cx - 11, cy + 8]];
     svg('polygon', { points: p.map((xy) => xy.join(',')).join(' ') }, g);
-    const label = staand ? { x: cx - 14, y: cy + 4, 'text-anchor': 'end' } : { x: cx, y: cy - 14, 'text-anchor': 'middle' };
+    // De LP-klep zit vlak boven de egalisatieklep: daar staan naam en stand allebei boven de klep.
+    const boven = klep === 'lp';
+    const label = staand ? { x: cx - 14, y: cy - 2, 'text-anchor': 'end' } : { x: cx, y: cy - (boven ? 26 : 14), 'text-anchor': 'middle' };
     svg('text', { class: 'kb-klein', ...label }, g).textContent = t('kb.kort.' + klep);
+    // De stand als tekst bij de klep: open of dicht.
+    const standPlek = staand ? { x: cx - 14, y: cy + 11, 'text-anchor': 'end' } : { x: cx, y: boven ? cy - 13 : cy + 21, 'text-anchor': 'middle' };
+    g.standTekst = svg('text', { class: 'kb-stand', ...standPlek }, g);
     g.addEventListener('click', () => zetKlep(klep));
     g.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' || e.key === ' ') {
@@ -3521,12 +3633,35 @@ function bouwVentielblok(d) {
     kb.kleppen[klep] = g;
   }
 
-  // Dezelfde kleppen als knoppen, plus herstellen (vullen, aftappen, ontluchten).
-  const knoppen = element('div', undefined, 'knoppenrij');
+  // Legenda: symbolen en leidingen, met tekst; de betekenis hangt niet aan kleur alleen.
+  const legenda = element('div', undefined, 'kb-legenda');
+  legenda.setAttribute('aria-label', t('kb.legenda.aria'));
+  const icoon = (vorm) => {
+    const s = svg('svg', { viewBox: '0 0 28 16', width: '28', height: '16', 'aria-hidden': 'true' });
+    if (vorm === 'open' || vorm === 'dicht') {
+      const g = svg('g', { class: 'kb-klep' + (vorm === 'dicht' ? ' dicht' : '') }, s);
+      svg('polygon', { points: '3,2 25,14 25,2 3,14' }, g);
+    } else {
+      svg('path', { class: vorm === 'druk' ? 'kb-druk' : 'kb-drukloos', d: 'M2,8 H26' }, s);
+    }
+    return s;
+  };
+  for (const vorm of ['open', 'dicht', 'druk', 'drukloos']) {
+    const item = element('span', undefined, 'kb-legenda-item');
+    item.append(icoon(vorm), element('span', t('kb.legenda.' + vorm)));
+    legenda.append(item);
+  }
+
+  // Dezelfde kleppen als knoppen: de knop zegt de actie, het label ernaast de stand.
+  const knoppen = element('div', undefined, 'kb-klepknoppen');
   kb.knoppen = {};
+  kb.standen = {};
   for (const klep of KLEP_VOLGORDE) {
+    const groep = element('div', undefined, 'kb-klepknop');
     kb.knoppen[klep] = knop('', () => zetKlep(klep));
-    knoppen.append(kb.knoppen[klep]);
+    kb.standen[klep] = toestandLabel();
+    groep.append(element('span', t('kb.klep.' + klep), 'kb-klepnaam'), kb.standen[klep], kb.knoppen[klep]);
+    knoppen.append(groep);
   }
   const herstelRij = element('div', undefined, 'knoppenrij');
   herstelRij.append(
@@ -3540,7 +3675,7 @@ function bouwVentielblok(d) {
   kb.oefenSleutel = null;
   const oefenKader = element('div', undefined, 'kb-oefen');
   oefenKader.append(element('h4', t('kb.oefen.kop')), element('p', t('kb.oefen.uitleg'), 'sim-hint'), kb.oefen);
-  sectie.append(element('p', t('kb.uitleg'), 'sim-hint'), tekening, knoppen, oefenKader, kb.poottoestand, herstelRij,
+  sectie.append(element('p', t('kb.uitleg'), 'sim-hint'), tekening, legenda, knoppen, oefenKader, kb.poottoestand, herstelRij,
     element('p', t('kb.veilig'), 'sim-hint'), kb.melding);
   return sectie;
 }
@@ -3612,15 +3747,21 @@ function toonVentielblok(d) {
   kb.I.textContent = getal(z.I_tx, 2) + ' ' + t('eenheid.mA');
   // De poot: gevuld (natte poot, of product of condensaat in de droge poot) of leeg.
   const gevuld = KEUZE.poot === 'nat' ? !z.pootLeeg && SIM.cfg.impuls.vulling > 0 : z.pootVol || SIM.cfg.impuls.condensaat > 0;
-  kb.poot.setAttribute('class', gevuld ? 'kb-poot-vol' : 'kb-leiding' + (KEUZE.poot === 'nat' ? ' kb-poot-leeg' : ''));
+  kb.poot.setAttribute('class', gevuld ? 'kb-poot-vol' : KEUZE.poot === 'nat' ? 'kb-druk kb-poot-leeg' : 'kb-druk');
+  // Leidingdelen achter een dichte klep zijn niet met het vat verbonden: grijs en gestippeld.
+  const hp = klepOpen('hp');
+  const lp = klepOpen('lp');
+  const eq = klepOpen('egalisatie');
+  const verbonden = { hpVoor: true, hpAchter: hp || (eq && lp), lpAchter: lp || (eq && hp), egalisatie: eq && (hp || lp) };
+  for (const [deel, pad] of Object.entries(kb.leiding)) pad.setAttribute('class', verbonden[deel] ? 'kb-druk' : 'kb-drukloos');
   for (const klep of KLEP_VOLGORDE) {
     const open = klepOpen(klep);
     const stand = t(open ? 'kb.open' : 'kb.dicht');
     kb.kleppen[klep].setAttribute('class', 'kb-klep' + (open ? '' : ' dicht'));
-    kb.kleppen[klep].setAttribute('aria-pressed', String(open));
-    kb.kleppen[klep].setAttribute('aria-label', t('kb.klep.' + klep) + ': ' + stand);
-    kb.knoppen[klep].textContent = t('kb.klep.' + klep) + ': ' + stand;
-    kb.knoppen[klep].setAttribute('aria-pressed', String(open));
+    kb.kleppen[klep].setAttribute('aria-label', t('kb.klep.' + klep) + ': ' + stand + '. ' + t('kb.actie.' + klep + '.' + (open ? 'dicht' : 'open')));
+    kb.kleppen[klep].standTekst.textContent = stand;
+    kb.knoppen[klep].textContent = t('kb.actie.' + klep + '.' + (open ? 'dicht' : 'open'));
+    zetToestand(kb.standen[klep], open, 'toestand.open', 'toestand.dicht');
   }
   const nietInBedrijf = KLEP_VOLGORDE.some((klep) => klepOpen(klep) !== KLEPPEN_IN_BEDRIJF[klep]);
   kb.poottoestand.textContent = [nietInBedrijf ? t('kb.nietInBedrijf') : '', z.pootLeeg ? t('kb.pootLeeg') : z.pootVol ? t('kb.pootVol') : '']
@@ -3637,15 +3778,27 @@ function toonVentielblok(d) {
   kb.oefenSleutel = sleutel;
   if (!o) {
     const rij = element('div', undefined, 'knoppenrij');
-    rij.append(knop(t('kb.oefen.inBedrijf'), () => startVentielOefening('inBedrijf'), 'primair'),
+    rij.append(knop(t('kb.oefen.inBedrijf'), () => startVentielOefening('inBedrijf')),
       knop(t('kb.oefen.uitBedrijf'), () => startVentielOefening('uitBedrijf')));
     kb.oefen.replaceChildren(rij);
     return;
   }
-  const delen = [element('p', t('kb.oefen.start.' + o.procedure), 'oef-vraag')];
+  const delen = [];
+  if (!o.uitslag) {
+    const totaal = MODEL.VENTIEL_PROCEDURES[o.procedure].klaarNa;
+    const balk = element('div', undefined, 'oefen-balk');
+    balk.setAttribute('role', 'status');
+    balk.append(element('span', vul(t('kb.oefen.loopt'), {
+      naam: t('kb.oefen.naam.' + o.procedure),
+      nr: Math.min(o.handelingen.length + 1, totaal),
+      totaal
+    })), knop(t('kb.oefen.stop'), stopVentielOefening));
+    delen.push(balk);
+  }
+  delen.push(element('p', t('kb.oefen.start.' + o.procedure), 'oef-vraag'));
   const lijst = element('ol', undefined, 'lb-stappen');
-  o.handelingen.forEach((hd, i) => {
-    lijst.append(element('li', vul(t('kb.oefen.stap'), { nr: i + 1, klep: t('kb.klep.' + hd.klep), stand: t(hd.open ? 'kb.open' : 'kb.dicht') })));
+  o.handelingen.forEach((hd) => {
+    lijst.append(element('li', vul(t('kb.oefen.stap'), { klep: t('kb.klep.' + hd.klep), stand: t(hd.open ? 'kb.open' : 'kb.dicht') })));
   });
   if (o.handelingen.length) delen.push(lijst);
   if (o.uitslag && o.uitslag.fout) {
@@ -3654,14 +3807,12 @@ function toonVentielblok(d) {
   } else if (o.uitslag && o.uitslag.klaar) {
     delen.push(element('p', t(o.procedure === 'uitBedrijf' ? 'kb.oefen.goed.uitBedrijf' : 'kb.oefen.goed'), 'oef-oordeel goed'));
   }
-  const rij = element('div', undefined, 'knoppenrij');
   if (o.uitslag) {
+    const rij = element('div', undefined, 'knoppenrij');
     // Na afloop: terug in bedrijfsstand, zodat er geen klep ongemerkt dicht blijft.
     rij.append(knop(t('kb.oefen.terug'), stopVentielOefening, 'primair'), knop(t('kb.oefen.opnieuw'), () => startVentielOefening(o.procedure)));
-  } else {
-    rij.append(knop(t('kb.oefen.opnieuw'), () => startVentielOefening(o.procedure)), knop(t('kb.oefen.stop'), stopVentielOefening));
+    delen.push(rij);
   }
-  delen.push(rij);
   kb.oefen.replaceChildren(...delen);
 }
 
@@ -3776,7 +3927,7 @@ function toonSimulator() {
   d.fpMelding.hidden = !melding;
   d.fpMelding.textContent = melding ? t(SIM.melding.sleutel) : '';
   d.pauze.textContent = t(SIM.pauze ? 'sim.verder' : 'sim.pauze');
-  d.pauze.setAttribute('aria-pressed', String(SIM.pauze));
+  zetToestand(d.loopStand, !SIM.pauze, 'toestand.loopt', 'toestand.pauze');
   for (const s of [1, 10]) d.snelheid[s].setAttribute('aria-pressed', String(SIM.snelheid === s));
 
   for (const schakel of keten()) {
@@ -3810,8 +3961,10 @@ function toonFaceplate(d, z) {
     pil.classList.toggle('onderdrukt', z.alarmen[naam] && !z.gemeld[naam]);
   }
   d.fpOnderdrukt.hidden = !fp.onderdrukt;
-  d.fpSimKnop.setAttribute('aria-pressed', String(fp.simulatie));
-  d.fpOndKnop.setAttribute('aria-pressed', String(fp.onderdrukt));
+  d.fpSimKnop.textContent = t(fp.simulatie ? 'fp.simulatie.uit' : 'fp.simulatie.aan');
+  d.fpOndKnop.textContent = t(fp.onderdrukt ? 'fp.onderdrukking.uit' : 'fp.onderdrukking.aan');
+  zetToestand(d.fpSimStand, fp.simulatie);
+  zetToestand(d.fpOndStand, fp.onderdrukt);
 }
 
 function netteStap(ruw) {
@@ -4382,8 +4535,8 @@ function bouwOefenen(paneel) {
   if (KEUZE.meting === 'dp') {
     const ventiel = blok('oef.ventiel');
     const ventielRij = element('div', undefined, 'knoppenrij');
-    ventielRij.append(knop(t('oef.ventiel.inBedrijf'), () => probeerVentielblok('inBedrijf'), 'primair'),
-      knop(t('oef.ventiel.uitBedrijf'), () => probeerVentielblok('uitBedrijf'), 'primair'));
+    ventielRij.append(knop(t('oef.ventiel.inBedrijf'), () => probeerVentielblok('inBedrijf')),
+      knop(t('oef.ventiel.uitBedrijf'), () => probeerVentielblok('uitBedrijf')));
     ventiel.append(element('p', t('oef.ventiel.uitleg')), ventielRij);
     oef.append(ventiel);
   }
