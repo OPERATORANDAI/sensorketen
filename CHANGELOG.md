@@ -2,6 +2,14 @@
 
 Alle noemenswaardige wijzigingen in dit project.
 
+## [Onuitgebracht]
+
+### Gewijzigd
+
+- Formuleblok: geen maximale regelbreedte meer, zodat formuleregels op een breed scherm niet onnodig afbreken; op smalle schermen loopt een afgebroken regel ingesprongen door.
+- Lopende tekst (watHetDoet, uitleg, watGaatMis) toont nu ook sub- en superscript; "R_lus" in de lus-uitleg stond er letterlijk.
+- Sub- en superscript verhogen de regelafstand niet meer.
+
 ## [0.1.0] - 2026-10-19
 
 Schema inhoudelijk compleet voor de Pt100.

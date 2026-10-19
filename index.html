@@ -176,7 +176,11 @@ main { padding: var(--ruimte); }
   border-radius: var(--radius);
   padding: calc(var(--ruimte) / 2) var(--ruimte);
 }
-.formule { white-space: pre-wrap; font-weight: 600; color: var(--wet); }
+.detail .formule { max-width: none; white-space: pre-wrap; font-weight: 600; color: var(--wet); }
+/* Een formuleregel die op een smal scherm afbreekt, loopt ingesprongen door. */
+.formuleregel { display: block; padding-left: 2em; text-indent: -2em; }
+/* Sub- en superscript zonder extra regelhoogte. */
+.detail sub, .detail sup { line-height: 0; }
 .storingen { list-style: none; margin: 0; padding: 0; display: grid; gap: calc(var(--ruimte) / 2); }
 .storingen li {
   background: var(--storing-zacht);
@@ -284,7 +288,7 @@ const TEKST = {
     /* Lus */
     'lus.watHetDoet': 'De lus is de stroomkring tussen transmitter en kast. Bij een 2-draads transmitter lopen voeding en signaal over dezelfde twee draden: de kast levert 24 V, de transmitter regelt hoeveel stroom er gaat lopen, tussen 4 en 20 mA. Omdat het signaal een stroom is, maakt de lengte van de kabel voor de waarde niet uit: in een gesloten kring is de stroom overal even groot.',
     'lus.wet.formule': 'Spanningswet van Kirchhoff:  U_{voeding} = U_{tx} + I · R_{lus}\nVoorwaarde:  U_{voeding} ≥ U_{tx,min} + I · R_{lus}   (reken met I = 22 mA)\nR_{lus} = R_{kabel} + R_{shunt} (ingang AI-kaart) (+ eventuele barrière)\nVoorbeeld: 24 V, U_{tx,min} = 12 V  →  R_{lus,max} = (24 − 12) / 0,022 ≈ 545 Ω\nMet R_{shunt} = 250 Ω blijft er ca. 545 − 250 = 295 Ω over voor kabel en barrière\nStroomwet van Kirchhoff (tweede aardpunt):  I_{tx} = I_{kaart} + I_{aarde}',
-    'lus.wet.uitleg': 'De transmitter heeft een minimale spanning nodig om te werken (Utx,min, zie de datasheet). De rest van de voedingsspanning valt over de weerstanden in de lus: de kabel, de meetweerstand (shunt) in de ingang van de AI-kaart en eventueel een barrière in een Ex-lus. Vergeet de shunt niet: die telt volledig mee in R_lus. Reken met 22 mA, de hoogste stroom die een transmitter bij een storing kan sturen. Is de lusweerstand te groot, dan houdt de transmitter bij hoge stroom te weinig spanning over en kan de stroom niet verder stijgen. De stroomwet van Kirchhoff zegt dat de stroom zich verdeelt over parallelle paden. Ontstaat er via twee aardpunten een tweede pad, dan meet de AI-kaart niet meer de hele stroom van de transmitter.',
+    'lus.wet.uitleg': 'De transmitter heeft een minimale spanning nodig om te werken (Utx,min, zie de datasheet). De rest van de voedingsspanning valt over de weerstanden in de lus: de kabel, de meetweerstand (shunt) in de ingang van de AI-kaart en eventueel een barrière in een Ex-lus. Vergeet de shunt niet: die telt volledig mee in R_{lus}. Reken met 22 mA, de hoogste stroom die een transmitter bij een storing kan sturen. Is de lusweerstand te groot, dan houdt de transmitter bij hoge stroom te weinig spanning over en kan de stroom niet verder stijgen. De stroomwet van Kirchhoff zegt dat de stroom zich verdeelt over parallelle paden. Ontstaat er via twee aardpunten een tweede pad, dan meet de AI-kaart niet meer de hele stroom van de transmitter.',
     'lus.watGaatMis': 'Lusstoringen zie je vaak aan de stroom zelf: te laag, te hoog of onrustig. Let vooral op het verschil tussen twee soorten draadbreuk. Breekt een draad vóór de transmitter, in de sensorbedrading, dan werkt de transmitter nog: hij ziet de fout en stuurt bewust een storingsstroom, upscale (boven 21 mA) of downscale (onder 3,6 mA), afhankelijk van zijn instelling. Breekt een draad in de lus zelf, dan is de kring open en kan de transmitter niets meer sturen: de stroom is altijd 0 mA, ongeacht de instelling. Aan de stroom zie je dus aan welke kant van de transmitter de breuk zit.',
     'lus.storing.1.titel': 'Lusweerstand te groot',
     'lus.storing.1.tekst': 'Door een lange kabel of een extra barrière houdt de transmitter bij hoge stroom te weinig spanning over. De meting blijft bovenin hangen terwijl de echte temperatuur verder oploopt, en een storingsstroom boven 21 mA komt niet aan.',
@@ -423,7 +427,11 @@ function metIndices(el, tekst) {
 }
 
 function formuleNaarDom(tekst) {
-  return metIndices(element('p', undefined, 'formule'), tekst);
+  const p = element('p', undefined, 'formule');
+  for (const regel of tekst.split('\n')) {
+    p.append(metIndices(element('span', undefined, 'formuleregel'), regel));
+  }
+  return p;
 }
 
 function knoopPositie(schakel) {
@@ -526,7 +534,7 @@ function toonDetail() {
   const titel = schakel.sensor ? t(schakel.naam) + ': ' + t(inh.naam) : t(schakel.naam);
 
   const wetblok = element('div', undefined, 'wetblok');
-  wetblok.append(formuleNaarDom(t(inh.wet.formule)), element('p', t(inh.wet.uitleg)));
+  wetblok.append(formuleNaarDom(t(inh.wet.formule)), metIndices(element('p'), t(inh.wet.uitleg)));
 
   const lijst = element('ul', undefined, 'storingen');
   for (const storing of inh.storingen) {
@@ -539,11 +547,11 @@ function toonDetail() {
     element('h3', titel),
     element('p', t('detail.voorbeeld') + ' ' + t('voorbeeld.tag'), 'tagregel'),
     element('h4', t('kop.watHetDoet')),
-    element('p', t(inh.watHetDoet)),
+    metIndices(element('p'), t(inh.watHetDoet)),
     element('h4', t('kop.wet')),
     wetblok,
     element('h4', t('kop.watGaatMis')),
-    element('p', t(inh.watGaatMis)),
+    metIndices(element('p'), t(inh.watGaatMis)),
     lijst
   );
 }
