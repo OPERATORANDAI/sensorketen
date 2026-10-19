@@ -309,8 +309,8 @@ const TEKST = {
 
     /* AI-bouwsteen */
     'ai_bouwsteen.watHetDoet': 'In het automatiseringssysteem (AS) maakt een bouwsteen van het getal van de kaart een procesmeting. In PCS 7 met de bibliotheek APL gebeurt dat met twee bouwstenen: een kanaaldriver (bijvoorbeeld Pcs7AnIn) leest het kanaal en de signaalstatus, en een bewakingsbouwsteen (bijvoorbeeld MonAnL) bewaakt de grenzen en geeft de alarmen. Samen leveren ze de PV (procesvariabele) met eenheid en status aan de faceplate.',
-    'ai_bouwsteen.wet.formule': 'Schaling:  PV = PV_{min} + (I − 4) / 16 · (PV_{max} − PV_{min})\nVanuit de ruwe waarde (S7):  PV = PV_{min} + ruw / 27648 · (PV_{max} − PV_{min})\nTT-201 (0–150 °C):  I = 12 mA  →  PV = 0 + 8/16 · 150 = 75 °C\nGrens H:  alarm komt bij PV ≥ H, gaat weg bij PV < H − hysterese\nGrens L:  alarm komt bij PV ≤ L, gaat weg bij PV > L + hysterese',
-    'ai_bouwsteen.wet.uitleg': 'De schaling is de omgekeerde stap van de transmitter. Daarom moeten PVmin en PVmax in het DCS precies gelijk zijn aan het bereik van de transmitter. Naast de waarde geeft de bouwsteen een signaalstatus door, zoals goed, onzeker, slecht of simulatie. De grenzen H en HH liggen boven de normale waarde, L en LL eronder (in APL heten ze alarm-, waarschuwings- en tolerantiegrenzen). De hysterese voorkomt dat een alarm steeds komt en gaat als de waarde rond de grens schommelt.',
+    'ai_bouwsteen.wet.formule': 'Schaling:  PV = PV_{min} + (I − 4) / 16 · (PV_{max} − PV_{min})\nVanuit de ruwe waarde (S7):  PV = PV_{min} + ruw / 27648 · (PV_{max} − PV_{min})\nTT-201 (0–150 °C):  I = 12 mA  →  PV = 0 + 8/16 · 150 = 75 °C\nGrens H:  alarm komt bij PV ≥ H, gaat weg bij PV < H − hysterese\nGrens L:  alarm komt bij PV ≤ L, gaat weg bij PV > L + hysterese\nGrenzen in APL:  HH/LL = AH/AL (alarm),  H/L = WH/WL (waarschuwing),  TH/TL (tolerantie)\nFilter (1e orde), sprongantwoord:  y(t) = 1 − e^{−t/τ}   (na τ: 63 %,  na 3τ: 95 %)',
+    'ai_bouwsteen.wet.uitleg': 'De schaling is de omgekeerde stap van de transmitter. Daarom moeten PVmin en PVmax in het DCS precies gelijk zijn aan het bereik van de transmitter. Naast de waarde geeft de bouwsteen een signaalstatus door, zoals goed, onzeker, slecht of simulatie. De grenzen H en HH liggen boven de normale waarde, L en LL eronder. In APL heten ze anders: HH en LL zijn de alarmgrenzen (AH en AL), H en L de waarschuwingsgrenzen (WH en WL). Daarnaast kent APL nog een paar tolerantiegrenzen (TH en TL). De hysterese voorkomt dat een alarm steeds komt en gaat als de waarde rond de grens schommelt. Vaak dempt de bouwsteen de meting ook met een eerste-orde filter om ruis weg te werken. Dat maakt de PV rustiger, maar ook trager: na een sprong is na τ seconden pas 63 % van de verandering zichtbaar.',
     'ai_bouwsteen.watGaatMis': 'Fouten in de bouwsteen zijn bijna altijd instellingsfouten. De meting zelf is dan goed, maar de verwerking niet.',
     'ai_bouwsteen.storing.1.titel': 'Bereik niet gelijk aan de transmitter',
     'ai_bouwsteen.storing.1.tekst': 'Na vervanging of herconfiguratie van de transmitter is het bereik in het DCS niet aangepast. De PV wijkt af, meer naarmate de waarde hoger is.',
@@ -320,6 +320,8 @@ const TEKST = {
     'ai_bouwsteen.storing.3.tekst': 'HH ligt onder H, of een grens ligt buiten het meetbereik. Het alarm komt in de verkeerde volgorde of nooit.',
     'ai_bouwsteen.storing.4.titel': 'Signaalstatus niet gebruikt',
     'ai_bouwsteen.storing.4.tekst': 'Een regelaar of beveiliging rekent door met een waarde die de status slecht heeft. De installatie reageert op een getal dat geen meting meer is.',
+    'ai_bouwsteen.storing.5.titel': 'Filter te zwaar',
+    'ai_bouwsteen.storing.5.tekst': 'De bouwsteen dempt de meting met een eerste-orde filter: na een sprong volgt de PV de kromme y(t) = 1 − e^{−t/τ}. Na τ seconden is pas 63 % van de sprong zichtbaar, na 3τ ongeveer 95 %. Is τ te groot, dan wordt de PV traag: een snelle temperatuurstijging komt te laat in beeld en alarmen komen te laat. Bij τ = 30 s duurt het ongeveer anderhalve minuut voordat 95 % van een sprong zichtbaar is.',
 
     /* Faceplate */
     'faceplate.watHetDoet': 'De faceplate is het venster waarmee de operator de meting bekijkt en bedient. Je ziet de tag (TT-201) met omschrijving, de PV met eenheid, een balk met de grenzen, de signaalstatus en de alarmen. Met de juiste rechten kun je vanuit de faceplate grenzen aanpassen, de meting simuleren of alarmen tijdelijk onderdrukken.',
@@ -371,7 +373,7 @@ const CHAIN = [
   { id: 'transmitter', zone: 'veld', naam: 'schakel.transmitter', sub: 'schakel.transmitter.sub', ...inhoud('transmitter', 4) },
   { id: 'lus', zone: 'kast', naam: 'schakel.lus', sub: 'schakel.lus.sub', ...inhoud('lus', 4) },
   { id: 'ai_kaart', zone: 'kast', naam: 'schakel.ai_kaart', sub: 'schakel.ai_kaart.sub', ...inhoud('ai_kaart', 3) },
-  { id: 'ai_bouwsteen', zone: 'dcs', naam: 'schakel.ai_bouwsteen', sub: 'schakel.ai_bouwsteen.sub', ...inhoud('ai_bouwsteen', 4) },
+  { id: 'ai_bouwsteen', zone: 'dcs', naam: 'schakel.ai_bouwsteen', sub: 'schakel.ai_bouwsteen.sub', ...inhoud('ai_bouwsteen', 5) },
   { id: 'faceplate', zone: 'dcs', naam: 'schakel.faceplate', sub: 'schakel.faceplate.sub', ...inhoud('faceplate', 3) }
 ];
 

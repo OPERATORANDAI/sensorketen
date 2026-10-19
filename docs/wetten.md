@@ -22,7 +22,8 @@ Index van de natuurkundige en elektrotechnische wetten per schakel in de keten. 
 | In de lus (transmitter–kast) | Altijd 0 mA | Nee |
 | AI-kaart | Wet van Ohm (shunt), NAMUR NE 43 | U = I · Rshunt (250 Ω: 4 mA → 1 V, 20 mA → 5 V)<br>3,8–20,5 mA geldig; < 3,6 of > 21 mA storing; 0 mA draadbreuk |
 | AI-kaart | ADC, ruwe waarde (PCS 7/S7 als voorbeeld) | ruw = (I − 4) / 16 · 27648<br>4 mA → 0, 20 mA → 27648; oversturing tot 32511 (≈ 22,8 mA); ondersturing tot ≈ −4864 (≈ 1,185 mA) |
-| AI-bouwsteen | Lineaire schaling, grenzen met hysterese | PV = PVmin + (I − 4) / 16 · (PVmax − PVmin)<br>H: komt bij PV ≥ H, gaat bij PV < H − hysterese |
+| AI-bouwsteen | Lineaire schaling, grenzen met hysterese | PV = PVmin + (I − 4) / 16 · (PVmax − PVmin)<br>H: komt bij PV ≥ H, gaat bij PV < H − hysterese<br>APL: HH/LL = AH/AL (alarm), H/L = WH/WL (waarschuwing), TH/TL (tolerantie) |
+| AI-bouwsteen | Eerste-orde filter (sprongantwoord) | y(t) = 1 − e^(−t/τ); na τ 63 %, na 3τ 95 %, na 5τ 99 % |
 | Faceplate | Geen natuurwet; weergave-afspraak | % = (PV − PVmin) / (PVmax − PVmin) · 100 |
 
 ## Kengetallen Pt100
@@ -42,6 +43,7 @@ Index van de natuurkundige en elektrotechnische wetten per schakel in de keten. 
 - Bereikfout: transmitter 0–200 °C, DCS 0–150 °C, T = 100 °C → I = 12 mA → PV_DCS = 75 °C (25 °C te laag).
 - AI-bouwsteen TT-201: I = 12 mA → PV = 0 + 8/16 · 150 = 75 °C.
 - AI-bouwsteen vanuit ruwe waarde (S7): ruw = 13824 → PV = 13824 / 27648 · 150 = 75 °C.
+- Filter: τ = 30 s → na 30 s 63 % van een sprong zichtbaar, na 90 s ca. 95 %.
 - Lus: 24 V, Utx,min = 12 V → Rlus,max = (24 − 12) / 0,022 ≈ 545 Ω; met Rshunt = 250 Ω blijft ca. 295 Ω over voor kabel en barrière.
 - AI-kaart: Rshunt = 250 Ω → 4 mA = 1 V, 20 mA = 5 V; 12 mA → ruw = 13824.
 - AI-kaart (S7): ruw 32511 ≈ 22,81 mA; ruw −4864 ≈ 1,185 mA.

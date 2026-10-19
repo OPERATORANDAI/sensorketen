@@ -2,6 +2,18 @@
 
 Alle noemenswaardige wijzigingen in dit project.
 
+## [0.0.6] - 2026-10-19
+
+### Toegevoegd
+
+- AI-bouwsteen, storing 5: filter te zwaar (eerste-orde filter, y(t) = 1 − e^(−t/τ)).
+- AI-bouwsteen, formule: APL-grenzen en sprongantwoord van het filter.
+
+### Gewijzigd
+
+- AI-bouwsteen, uitleg: APL-koppeling expliciet (HH/LL = AH/AL, H/L = WH/WL, TH/TL tolerantie) en filter benoemd.
+- `docs/wetten.md`: APL-grenzen, filter en rekenvoorbeeld.
+
 ## [0.0.5] - 2026-10-19
 
 ### Toegevoegd
