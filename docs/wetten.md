@@ -65,3 +65,4 @@ Index van de natuurkundige en elektrotechnische wetten per schakel in de keten. 
 | Aansluitwijze ingesteld > aangesloten | open kring → sensorfout |
 | Aansluitwijze ingesteld 2-draads bij 3/4 aangesloten | R_m = R + Ra + Rb |
 | Kaart defect | ruwe waarde 32767, status slecht |
+| Vocht in de aansluitkop met het weer | R_lek(t) = R_lek · (1 + 0,5 · sin(2π t / 120 s)) |

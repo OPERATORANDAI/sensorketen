@@ -2,6 +2,20 @@
 
 Alle noemenswaardige wijzigingen in dit project.
 
+## [0.3.1] - 2026-10-19
+
+### Toegevoegd
+
+- Toonscenario per storing (bijv. helling naar 140 °C, sprong van 20 °C, schommeling rond H, lusbreuk na 1 minuut). De oefenstand start het scenario automatisch; bij een storing die handmatig aan staat verschijnt de knop "Toon symptoom".
+- Profiel "Schommeling" (±1,5 °C, periode 20 s).
+- MODEL: lekweerstand in de aansluitkop schommelt met het weer, R_lek · (1 + 0,5 · sin(2π t / 120 s)); test erbij (30 in totaal).
+
+### Gewijzigd
+
+- Faceplate: simulatie uitzetten herstelt de storing "Simulatie blijft aan staan", met de melding "Hersteld: simulatie uitgezet". Hetzelfde geldt voor onderdrukking opheffen bij "Alarm onderdrukt en vergeten".
+- "Slechte status niet opgemerkt": de breuk komt pas na een minuut, zodat de PV een laatste goede waarde vasthoudt.
+- Trend: de viewBox volgt de werkelijke breedte, zodat de tekst ook op smalle schermen leesbaar blijft.
+
 ## [0.3.0] - 2026-10-19
 
 ### Toegevoegd

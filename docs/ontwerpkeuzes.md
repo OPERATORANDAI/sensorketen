@@ -47,3 +47,9 @@ Naast de keten met storingen draait een tweede, gezonde keten mee met dezelfde p
 Elke storing uit de lesinhoud heeft in `SIM_STORINGEN` een functie die de MODEL-configuratie aanpast. Storingen die op zichzelf geen meetbaar symptoom geven (draadbreukdiagnose uit, signaalstatus niet gebruikt) of die hetzelfde symptoom geven als een andere storing (slechte status niet opgemerkt), doen niet mee in de oefenstand.
 
 De faceplate is een eigen, generiek ontwerp; het bootst geen bestaand bedienscherm na.
+
+## 11. Toonscenario per storing
+
+Sommige storingen geven alleen onder bepaalde procesomstandigheden een symptoom: een te grote lusweerstand pas bij hoge stroom, een te zwaar filter alleen bij een verandering, een te kleine hysterese alleen rond een grens. Daarom heeft elke storing in `SIM_STORINGEN` een `scenario` (`SCENARIOS`): een profiel en temperatuur, eventueel met een gebeurtenis (bijv. lusbreuk na 1 minuut). De oefenstand start het scenario automatisch, maar toont de omschrijving niet, want die zou de storing verraden.
+
+De juiste operatoractie herstelt een bedieningsstoring: simulatie uitzetten of onderdrukking opheffen op de faceplate zet de storing uit.

@@ -298,6 +298,16 @@ sub, sup { line-height: 0; }
 .fp-alarm.actief { background: var(--storing); border-color: var(--storing); color: var(--tekst-omgekeerd); }
 .fp-alarm.actief.onderdrukt { background: var(--storing-zacht); color: var(--storing); border-style: dashed; }
 .fp-onderdrukt { font-size: 0.875rem; color: var(--aanname); font-weight: 600; }
+.fp-melding {
+  font-weight: 600;
+  color: var(--wet);
+  background: var(--wet-zacht);
+  border-left: var(--rand-dik) solid var(--wet);
+  border-radius: var(--radius);
+  padding: 4px 8px;
+}
+.sim-scenario { margin: 0; font-weight: 600; color: var(--meet); }
+.knop.klein { font-size: 0.8rem; padding: 1px 8px; }
 
 /* Trend */
 .trend { display: block; width: 100%; height: auto; }
@@ -429,10 +439,12 @@ const MODEL = (() => {
   /* 3. Bedrading: a = meetader, b = tweede ader (bij 3-draads de compensatieader).
      ingesteld = aansluitwijze in de transmitter. Verwacht hij meer aders dan er zijn,
      dan ziet hij een open kring; verwacht hij er minder, dan rekent hij de draden niet weg. */
-  function bedrading(R, b, ingesteld = b.schakeling) {
+  function bedrading(R, b, ingesteld = b.schakeling, t = 0) {
     if (b.breuk || ingesteld > b.schakeling) return Infinity;
-    // Vocht in de aansluitkop: lekweerstand parallel aan de sensor.
-    const R_kop = Number.isFinite(b.R_lek) ? 1 / (1 / R + 1 / b.R_lek) : R;
+    // Vocht in de aansluitkop: lekweerstand parallel aan de sensor. Met het "weer" schommelt
+    // de lekweerstand langzaam: R_lek · (1 + a · sin(2π t / P)).
+    const weer = 1 + (b.lekSchommeling || 0) * Math.sin(2 * Math.PI * t / (b.lekPeriode || 120));
+    const R_kop = Number.isFinite(b.R_lek) ? 1 / (1 / R + 1 / (b.R_lek * weer)) : R;
     const Ra = b.Ra + (b.klem.ader === 'a' ? b.klem.R : 0);
     const Rb = b.Rb + (b.klem.ader === 'b' ? b.klem.R : 0);
     if (ingesteld === 2) return R_kop + Ra + Rb;
@@ -526,7 +538,7 @@ const MODEL = (() => {
   function stap(vorige, cfg, dt, rnd = 0.5) {
     const T_sensor = huls(vorige.T_sensor, cfg.proces, cfg.huls, dt);
     const R = sensor(T_sensor, cfg.sensor);
-    const R_m = bedrading(R, cfg.bedrading, cfg.transmitter.schakeling);
+    const R_m = bedrading(R, cfg.bedrading, cfg.transmitter.schakeling, vorige.t + dt);
     const tx = transmitter(R_m, cfg.transmitter);
     const l = lus(tx.I, cfg.lus, rnd, cfg.kaart.voeding);
     const kaart = aiKaart(l.I, cfg.kaart);
@@ -566,7 +578,10 @@ const MODEL = (() => {
       proces: { T: 75, T_omg: 20 },
       huls: { tau: 20, k: 0.002 },
       sensor: { type: 'pt100', R_lek: Infinity, breuk: false, kortsluiting: false },
-      bedrading: { schakeling: 3, Ra: 0.5, Rb: 0.5, klem: { ader: null, R: 0 }, breuk: false, R_lek: Infinity },
+      bedrading: {
+        schakeling: 3, Ra: 0.5, Rb: 0.5, klem: { ader: null, R: 0 }, breuk: false,
+        R_lek: Infinity, lekSchommeling: 0, lekPeriode: 120
+      },
       transmitter: {
         sensortype: 'pt100', schakeling: 3, Tmin: 0, Tmax: 150, burnout: 'downscale', vasteStroom: null, drift: 0
       },
@@ -655,7 +670,19 @@ const TEKST = {
     'sim.profiel.vast': 'Vast',
     'sim.profiel.helling': 'Langzame helling',
     'sim.profiel.sprong': 'Sprong',
-    'sim.profiel.uitleg': 'Helling: in 10 minuten heen en weer tussen 20 °C en de ingestelde waarde. Sprong: elke minuut 25 °C omlaag of weer omhoog. Op de procestemperatuur zit een kleine ruis van ±0,3 °C.',
+    'sim.profiel.schommeling': 'Schommeling',
+    'sim.profiel.uitleg': 'Helling: in 10 minuten heen en weer tussen 20 °C en de ingestelde waarde. Sprong: elke minuut omlaag en weer omhoog (standaard 25 °C). Schommeling: ±1,5 °C rond de ingestelde waarde, periode 20 s. Op de procestemperatuur zit een kleine ruis van ±0,3 °C.',
+    'sim.toonSymptoom': 'Toon symptoom',
+    'scenario.titel': 'Scenario:',
+    'scenario.vast75': 'vast op 75 °C.',
+    'scenario.vast100': 'vast op 100 °C.',
+    'scenario.vast117': 'vast op 117 °C, net onder de H-grens.',
+    'scenario.vast125': 'vast op 125 °C, boven de H-grens.',
+    'scenario.helling140': 'helling van 20 naar 140 °C en terug.',
+    'scenario.sprong100': 'sprongen van 25 °C tussen 100 en 75 °C.',
+    'scenario.sprong80': 'sprongen van 20 °C tussen 80 en 60 °C.',
+    'scenario.schommelingH': 'schommeling van ±1,5 °C rond de H-grens (120 °C).',
+    'scenario.lusbreuk60': 'vast op 75 °C; na 1 minuut breekt een draad in de lus.',
     'sim.pauze': 'Pauze',
     'sim.verder': 'Verder',
     'sim.snelheid': 'Snelheid',
@@ -688,6 +715,8 @@ const TEKST = {
     'fp.simwaarde': 'Simulatiewaarde',
     'fp.onderdrukken': 'Alarmen onderdrukken',
     'fp.onderdrukt': 'Alarmen onderdrukt',
+    'fp.hersteldSimulatie': 'Hersteld: simulatie uitgezet',
+    'fp.hersteldOnderdrukking': 'Hersteld: onderdrukking opgeheven',
     'alarm.HH': 'HH',
     'alarm.H': 'H',
     'alarm.L': 'L',
@@ -1095,10 +1124,12 @@ const SIM_STORINGEN = {
   'pt100.storing.1': { pas: (c) => { c.sensor.breuk = true; } },
   'pt100.storing.2': { pas: (c) => { c.sensor.kortsluiting = true; } },
   'pt100.storing.3': {
+    scenario: 'sprong100',
     params: [getalParam('k', 'param.k', 0.08, 0, 0.5, 0.01, ''), getalParam('tau', 'param.tau', 90, 1, 600, 1, 'eenheid.s')],
     pas: (c, p) => { c.huls.k = p.k; c.huls.tau = p.tau; }
   },
   'pt100.storing.4': {
+    scenario: 'vast100',
     params: [getalParam('R_lek', 'param.R_lek', 10, 1, 10000, 1, 'eenheid.kohm')],
     pas: (c, p) => { c.sensor.R_lek = p.R_lek * 1000; }
   },
@@ -1122,10 +1153,13 @@ const SIM_STORINGEN = {
   },
   'bedrading.storing.4': { pas: (c) => { c.bedrading.breuk = true; } },
   'bedrading.storing.5': {
+    scenario: 'vast100',
     params: [getalParam('R_lek', 'param.R_lek', 10, 1, 10000, 1, 'eenheid.kohm')],
-    pas: (c, p) => { c.bedrading.R_lek = p.R_lek * 1000; }
+    // Schommelt met het "weer": ±50 %, periode 2 minuten simulatietijd.
+    pas: (c, p) => { c.bedrading.R_lek = p.R_lek * 1000; c.bedrading.lekSchommeling = 0.5; c.bedrading.lekPeriode = 120; }
   },
   'transmitter.storing.1': {
+    scenario: 'helling140',
     params: [getalParam('Tmax', 'param.Tmax', 200, 50, 500, 1, 'eenheid.C')],
     pas: (c, p) => { c.transmitter.Tmax = p.Tmax; }
   },
@@ -1135,10 +1169,12 @@ const SIM_STORINGEN = {
     pas: (c, p) => { c.transmitter.drift = p.drift; }
   },
   'transmitter.storing.4': {
+    scenario: 'helling140',
     params: [getalParam('I', 'param.I', 8, 0, 22, 0.1, 'eenheid.mA')],
     pas: (c, p) => { c.transmitter.vasteStroom = p.I; }
   },
   'lus.storing.1': {
+    scenario: 'helling140',
     params: [getalParam('R_kabel', 'param.R_kabel', 700, 0, 2000, 10, 'eenheid.ohm')],
     pas: (c, p) => { c.lus.R_kabel = p.R_kabel; }
   },
@@ -1155,34 +1191,57 @@ const SIM_STORINGEN = {
       else c.kaart.voeding = false;
     }
   },
-  'ai_kaart.storing.2': { oefenbaar: false, pas: (c) => { c.kaart.diagnose = false; } },
+  'ai_kaart.storing.2': { scenario: 'lusbreuk60', oefenbaar: false, pas: (c) => { c.kaart.diagnose = false; } },
   'ai_kaart.storing.3': { pas: (c) => { c.kaart.defect = true; } },
   'ai_bouwsteen.storing.1': {
+    scenario: 'helling140',
     params: [getalParam('PVmax', 'param.PVmax', 200, 50, 500, 1, 'eenheid.C')],
     pas: (c, p) => { c.bouwsteen.PVmax = p.PVmax; }
   },
   'ai_bouwsteen.storing.2': {
+    scenario: 'schommelingH',
     params: [getalParam('hysterese', 'param.hysterese', 0, 0, 10, 0.1, 'eenheid.C')],
     pas: (c, p) => { c.bouwsteen.grenzen.hysterese = p.hysterese; }
   },
   'ai_bouwsteen.storing.3': {
+    scenario: 'vast117',
     params: [getalParam('HH', 'param.HH', 115, -50, 300, 1, 'eenheid.C')],
     pas: (c, p) => { c.bouwsteen.grenzen.HH = p.HH; }
   },
-  'ai_bouwsteen.storing.4': { oefenbaar: false, pas: (c) => { c.bouwsteen.statusNegeren = true; } },
+  'ai_bouwsteen.storing.4': { scenario: 'lusbreuk60', oefenbaar: false, pas: (c) => { c.bouwsteen.statusNegeren = true; } },
   'ai_bouwsteen.storing.5': {
+    scenario: 'sprong80',
     params: [getalParam('tau_f', 'param.tau_f', 60, 0, 600, 1, 'eenheid.s')],
     pas: (c, p) => { c.bouwsteen.tau_f = p.tau_f; }
   },
   'faceplate.storing.1': {
+    scenario: 'helling140',
     params: [getalParam('simWaarde', 'param.simWaarde', 70, -50, 300, 0.5, 'eenheid.C')],
     pas: (c, p) => { c.faceplate.simulatie = true; c.faceplate.simWaarde = p.simWaarde; }
   },
-  'faceplate.storing.2': { pas: (c) => { c.faceplate.onderdrukt = true; } },
+  'faceplate.storing.2': { scenario: 'vast125', pas: (c) => { c.faceplate.onderdrukt = true; } },
   'faceplate.storing.3': {
+    scenario: 'helling140',
     oefenbaar: false,
-    pas: (c) => { c.bedrading.breuk = true; c.bouwsteen.bijSlecht = 'vasthouden'; }
+    // De breuk komt pas na een minuut, zodat er een laatste goede waarde is om vast te houden.
+    pas: (c, p, tijd) => {
+      if (tijd >= 60) c.bedrading.breuk = true;
+      c.bouwsteen.bijSlecht = 'vasthouden';
+    }
   }
+};
+
+// Toonscenario's: een procesverloop dat het symptoom van een storing zichtbaar maakt.
+const SCENARIOS = {
+  vast75: { profiel: 'vast', T: 75 },
+  vast100: { profiel: 'vast', T: 100 },
+  vast117: { profiel: 'vast', T: 117 },
+  vast125: { profiel: 'vast', T: 125 },
+  helling140: { profiel: 'helling', T: 140 },
+  sprong100: { profiel: 'sprong', T: 100, sprong: 25 },
+  sprong80: { profiel: 'sprong', T: 80, sprong: 20 },
+  schommelingH: { profiel: 'schommeling', T: 120 },
+  lusbreuk60: { profiel: 'vast', T: 75, gebeurtenis: { na: 60, storing: 'lus.storing.2' } }
 };
 
 // Meetpunten per schakel: [veld in de toestand, eenheid, decimalen]; eenheid null = status.
@@ -1213,6 +1272,10 @@ const SIM = {
   T_instel: 75,
   T_proces: 75,
   profiel: 'vast',
+  sprong: 25,
+  scenario: null,
+  gebeurtenis: null,
+  melding: null,
   pauze: false,
   snelheid: 1,
   knoppen: { simulatie: false, simWaarde: 75, onderdrukt: false },
@@ -1251,8 +1314,9 @@ function simConfig(metStoringen) {
   c.faceplate.simulatie = SIM.knoppen.simulatie;
   c.faceplate.simWaarde = SIM.knoppen.simWaarde;
   c.faceplate.onderdrukt = SIM.knoppen.onderdrukt;
+  const tijd = SIM.toestand ? SIM.toestand.t + SIM_DT : 0;
   for (const [sleutel, staat] of Object.entries(SIM.storingen)) {
-    if (staat.aan && SIM_STORINGEN[sleutel]) SIM_STORINGEN[sleutel].pas(c, staat.waarden);
+    if (staat.aan && SIM_STORINGEN[sleutel]) SIM_STORINGEN[sleutel].pas(c, staat.waarden, tijd);
   }
   return c;
 }
@@ -1263,12 +1327,37 @@ function procesDoel(tijd) {
     const fase = (tijd % 600) / 600;
     return 20 + (T - 20) * (fase < 0.5 ? fase * 2 : 2 - fase * 2);
   }
-  if (SIM.profiel === 'sprong') return Math.floor(tijd / 60) % 2 === 0 ? T : T - 25;
+  if (SIM.profiel === 'sprong') return Math.floor(tijd / 60) % 2 === 0 ? T : T - SIM.sprong;
+  if (SIM.profiel === 'schommeling') return T + 1.5 * Math.sin(2 * Math.PI * tijd / 20);
   return T;
+}
+
+// Zet het proces in het toonscenario van een storing en begint opnieuw.
+function toonSymptoom(sleutel) {
+  const naam = (SIM_STORINGEN[sleutel] && SIM_STORINGEN[sleutel].scenario) || 'vast75';
+  const sc = SCENARIOS[naam];
+  SIM.profiel = sc.profiel;
+  SIM.T_instel = sc.T;
+  SIM.sprong = sc.sprong || 25;
+  SIM.gebeurtenis = sc.gebeurtenis ? { t: sc.gebeurtenis.na, storing: sc.gebeurtenis.storing } : null;
+  SIM.scenario = naam;
+  simOpnieuw();
+}
+
+// Handmatige bediening van het proces beëindigt een lopend scenario.
+function eindeScenario() {
+  SIM.scenario = null;
+  SIM.gebeurtenis = null;
+  SIM.sprong = 25;
 }
 
 function simStap() {
   SIM.T_proces = procesDoel(SIM.toestand.t + SIM_DT) + SIM_RUIS * (2 * Math.random() - 1);
+  if (SIM.gebeurtenis && SIM.toestand.t + SIM_DT >= SIM.gebeurtenis.t) {
+    storingStaat(SIM.gebeurtenis.storing).aan = true;
+    SIM.gebeurtenis = null;
+    if (SIM.dom) bouwStoringenlijst();
+  }
   const rnd = Math.random();
   SIM.cfg = simConfig(true);
   SIM.toestand = MODEL.stap(SIM.toestand, SIM.cfg, SIM_DT, rnd);
@@ -1291,6 +1380,7 @@ function registreerMeldingen() {
 }
 
 function simOpnieuw() {
+  SIM.toestand = null;
   SIM.T_proces = procesDoel(0);
   SIM.cfg = simConfig(true);
   SIM.toestand = MODEL.begintoestand(SIM.cfg);
@@ -1375,8 +1465,10 @@ function bouwSimulator(paneel) {
   d.instel = element('span', undefined, 'waarde');
   schuif.addEventListener('input', () => {
     SIM.T_instel = Number(schuif.value);
+    eindeScenario();
     toonSimulator();
   });
+  d.schuif = schuif;
   const instelRegel = element('div', undefined, 'veld');
   instelRegel.append(element('span', t('sim.proces.T'), 'veld-label'), d.instel);
   d.procesNu = element('span');
@@ -1386,13 +1478,17 @@ function bouwSimulator(paneel) {
 
   const rechts = element('div', undefined, 'sim-schuif');
   const profiel = document.createElement('select');
-  for (const p of ['vast', 'helling', 'sprong']) {
+  for (const p of ['vast', 'helling', 'sprong', 'schommeling']) {
     const o = element('option', t('sim.profiel.' + p));
     o.value = p;
     profiel.append(o);
   }
   profiel.value = SIM.profiel;
-  profiel.addEventListener('change', () => { SIM.profiel = profiel.value; });
+  profiel.addEventListener('change', () => {
+    SIM.profiel = profiel.value;
+    eindeScenario();
+    toonSimulator();
+  });
   d.profiel = profiel;
 
   d.pauze = knop('', () => {
@@ -1416,7 +1512,8 @@ function bouwSimulator(paneel) {
     knop(t('sim.opnieuw'), () => { simOpnieuw(); toonSimulator(); }));
   const tijdRegel = element('div', undefined, 'veld');
   tijdRegel.append(element('span', t('sim.tijd'), 'veld-label'), d.tijd);
-  rechts.append(knoppen, tijdRegel, element('p', t('sim.profiel.uitleg'), 'sim-hint'));
+  d.scenario = element('p', undefined, 'sim-scenario');
+  rechts.append(knoppen, tijdRegel, d.scenario, element('p', t('sim.profiel.uitleg'), 'sim-hint'));
   bediening.append(schuifVak, rechts);
   proces.append(bediening);
 
@@ -1515,19 +1612,42 @@ function bouwFaceplate(d) {
     const w = parseFloat(simWaarde.value);
     if (Number.isFinite(w)) SIM.knoppen.simWaarde = w;
   });
+  // Uitzetten is de juiste operatoractie: dat herstelt ook een storing die het aan hield.
   d.fpSimKnop = knop(t('fp.simulatie'), () => {
-    SIM.knoppen.simulatie = !SIM.knoppen.simulatie;
+    if (simConfig(true).faceplate.simulatie) {
+      SIM.knoppen.simulatie = false;
+      herstel('faceplate.storing.1', 'fp.hersteldSimulatie');
+    } else {
+      SIM.knoppen.simulatie = true;
+    }
+    SIM.cfg = simConfig(true);
     toonSimulator();
   });
   d.fpOndKnop = knop(t('fp.onderdrukken'), () => {
-    SIM.knoppen.onderdrukt = !SIM.knoppen.onderdrukt;
+    if (simConfig(true).faceplate.onderdrukt) {
+      SIM.knoppen.onderdrukt = false;
+      herstel('faceplate.storing.2', 'fp.hersteldOnderdrukking');
+    } else {
+      SIM.knoppen.onderdrukt = true;
+    }
+    SIM.cfg = simConfig(true);
     toonSimulator();
   });
   const bediening = element('div', undefined, 'knoppenrij');
   bediening.append(d.fpSimKnop, veld('fp.simwaarde', simWaarde, 'eenheid.C'), d.fpOndKnop);
+  d.fpMelding = element('div', undefined, 'fp-melding');
+  d.fpMelding.setAttribute('role', 'status');
 
-  fp.append(kop, pv, d.fpStatus, balk, schaal, alarmen, d.fpOnderdrukt, bediening);
+  fp.append(kop, pv, d.fpStatus, balk, schaal, alarmen, d.fpOnderdrukt, bediening, d.fpMelding);
   return fp;
+}
+
+function herstel(sleutel, meldingSleutel) {
+  const staat = SIM.storingen[sleutel];
+  if (!staat || !staat.aan) return;
+  staat.aan = false;
+  SIM.melding = { sleutel: meldingSleutel, tot: Date.now() + 5000 };
+  bouwStoringenlijst();
 }
 
 function bouwStoringenlijst() {
@@ -1549,14 +1669,19 @@ function bouwStoringenlijst() {
       vink.addEventListener('change', () => {
         staat.aan = vink.checked;
         rij.classList.toggle('aan', staat.aan);
+        symptoom.hidden = !staat.aan;
       });
       label.append(vink, element('span', t(storing.titel)));
+      const symptoom = knop(t('sim.toonSymptoom'), () => {
+        toonSymptoom(sleutel);
+        toonSimulator();
+      }, 'klein');
+      symptoom.hidden = !staat.aan;
       rij.append(label);
-      if (def && def.params) {
-        const params = element('div', undefined, 'params');
-        for (const p of def.params) params.append(paramInvoer(staat, p));
-        rij.append(params);
-      }
+      const params = element('div', undefined, 'params');
+      for (const p of (def && def.params) || []) params.append(paramInvoer(staat, p));
+      params.append(symptoom);
+      rij.append(params);
       set.append(rij);
     }
     kolommen.append(set);
@@ -1606,7 +1731,7 @@ function startOefening() {
   SIM.oefening = { sleutel: keuze.sleutel, antwoord: null };
   SIM.knoppen.simulatie = false;
   SIM.knoppen.onderdrukt = false;
-  simOpnieuw();
+  toonSymptoom(keuze.sleutel);
   bouwStoringenlijst();
   toonOefening();
   toonSimulator();
@@ -1615,6 +1740,7 @@ function startOefening() {
 function stopOefening() {
   SIM.oefening = null;
   for (const staat of Object.values(SIM.storingen)) staat.aan = false;
+  eindeScenario();
   simOpnieuw();
   bouwStoringenlijst();
   toonOefening();
@@ -1684,6 +1810,13 @@ function toonSimulator() {
   d.procesNu.textContent = getal(SIM.T_proces, 1) + ' ' + t('eenheid.C');
   d.tijd.textContent = tijdTekst(z.t);
   d.profiel.value = SIM.profiel;
+  d.schuif.value = String(SIM.T_instel);
+  // In de oefenstand verraadt de omschrijving van het scenario de storing; dan alleen het profiel.
+  d.scenario.hidden = !SIM.scenario || Boolean(SIM.oefening);
+  d.scenario.textContent = SIM.scenario ? t('scenario.titel') + ' ' + t('scenario.' + SIM.scenario) : '';
+  const melding = SIM.melding && SIM.melding.tot > Date.now();
+  d.fpMelding.hidden = !melding;
+  d.fpMelding.textContent = melding ? t(SIM.melding.sleutel) : '';
   d.pauze.textContent = t(SIM.pauze ? 'sim.verder' : 'sim.pauze');
   d.pauze.setAttribute('aria-pressed', String(SIM.pauze));
   for (const s of [1, 10]) d.snelheid[s].setAttribute('aria-pressed', String(SIM.snelheid === s));
@@ -1731,8 +1864,11 @@ function netteStap(ruw) {
 
 function tekenTrend(tekening) {
   tekening.replaceChildren();
+  // De viewBox volgt de werkelijke breedte, zodat de tekst op elk scherm even groot blijft.
+  const breedte = Math.max(320, Math.round(tekening.getBoundingClientRect().width) || 640);
+  tekening.setAttribute('viewBox', '0 0 ' + breedte + ' 260');
   const L = 46;
-  const R = 630;
+  const R = breedte - 10;
   const T = 10;
   const B = 228;
   const bs = SIM.cfg.bouwsteen;
@@ -1819,6 +1955,8 @@ function kiesTab(id) {
   for (const paneel of document.querySelectorAll('.paneel')) {
     paneel.hidden = paneel.dataset.tab !== id;
   }
+  // De trend meet zijn breedte pas als het paneel zichtbaar is.
+  if (id === 'simulator') toonSimulator();
 }
 
 function bouwScherm() {
@@ -1871,6 +2009,8 @@ document.getElementById('tabs').addEventListener('keydown', (e) => {
 
 simOpnieuw();
 bouwScherm();
+
+window.addEventListener('resize', toonSimulator);
 
 // De simulatie loopt door, ook als een ander tabblad open is.
 setInterval(() => {

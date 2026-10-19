@@ -347,3 +347,14 @@ test('Kaartstatus blijft apart zichtbaar naast de status van de bouwsteen', () =
   assert.equal(eind.kaartStatus, 'slecht');
   assert.equal(eind.status, 'goed');
 });
+
+test('Vocht in de aansluitkop schommelt met het weer (sinus, periode 120 s)', () => {
+  const b = { ...MODEL.standaardConfig().bedrading, schakeling: 4, R_lek: 10e3, lekSchommeling: 0.5, lekPeriode: 120 };
+  const R = MODEL.cvd(100);
+  const droog = MODEL.bedrading(R, b, 4, 30);    // sin = 1: R_lek 15 kΩ
+  const nat = MODEL.bedrading(R, b, 4, 90);      // sin = −1: R_lek 5 kΩ
+  dichtbij(droog, 1 / (1 / R + 1 / 15e3), 1e-9, 'R_m bij 15 kΩ');
+  dichtbij(nat, 1 / (1 / R + 1 / 5e3), 1e-9, 'R_m bij 5 kΩ');
+  dichtbij(MODEL.bedrading(R, b, 4, 150), droog, 1e-9, 'na één periode gelijk');
+  assert.ok(nat < droog);
+});
