@@ -59,3 +59,11 @@ De juiste operatoractie herstelt een bedieningsstoring: simulatie uitzetten of o
 Elk hoofdstuk wordt opgebouwd door `lesboekParagrafen(h)`: een lijst paragrafen met een vast id (`h<nr>-doet`, `-wet`, `-voorbeeld`, `-praktijk`, `-probeer`, plus extra paragrafen zoals `h8-ohm`) en blokken (tekst, formule, stappen, rekenvoorbeeld, storingen, tabel, probeer-knoppen). Dezelfde beschrijving voedt de weergave én `lesboekLijst()`, die het lesboek als platte lijst `{id, hoofdstuk, kop, tekst}` teruggeeft voor de Vraagbaak. Zo kunnen weergave en zoekindex niet uit elkaar lopen.
 
 Hoofdstuk 1 t/m 7 bouwen voort op de inhoud in `CHAIN`: de formule en de storingen komen daar vandaan, zodat schema, simulator en lesboek dezelfde wet en dezelfde storingen gebruiken.
+
+## 13. Oefenen: antwoord uit MODEL, uitwerking uit de les
+
+Rekenopgaven komen uit `OPGAVEN`, een eigen scriptblok zonder DOM, net als `MODEL`. Elke opgave heeft twee getallen: `antwoord` (berekend met MODEL) en `uitkomst` (berekend met de formule zoals de cursist die leert, bijvoorbeeld de vuistregel 0,385 Ω/°C). De test controleert dat het antwoord klopt met een onafhankelijke MODEL-berekening (meestal de hele keten via `stap()`), en dat de uitwerking binnen de tolerantie van het antwoord valt. Zo wordt een cursist die netjes volgens de les rekent nooit fout gerekend.
+
+Sjablonen in de teksttabel gebruiken `{{naam}}` voor getallen, zodat ze niet botsen met `_{…}` en `^{…}` voor sub- en superscript.
+
+De score staat in `localStorage` (sleutel `sensorketen.oefenen`). Lezen en schrijven gebeuren in try/catch: zonder opslag werkt alles, alleen wordt de score dan niet bewaard.

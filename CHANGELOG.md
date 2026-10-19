@@ -2,6 +2,17 @@
 
 Alle noemenswaardige wijzigingen in dit project.
 
+## [0.5.0] - 2026-10-19
+
+### Toegevoegd
+
+- Tabblad Oefenen met keuze niveau A of B en een score per onderdeel (rekenopgaven, scenariovragen, storingzoeken), bewaard in localStorage met een knop om te wissen.
+- Rekenopgaven met willekeurige getallen. Niveau A: T naar mA, mA naar PV, ruwe waarde naar PV, NAMUR-indeling. Niveau B daarbij: bereikfout, draadweerstand 2-draads, R_lus,max, Callendar-Van Dusen, lekweerstand, filter. Na het antwoord: goed/fout, de wet, de uitwerking stap voor stap en een link naar de lesboekparagraaf.
+- Acht scenariovragen (meerkeuze, gehusselde volgorde) met uitleg en lesboeklink.
+- Storingzoeken: knop naar de verborgen storing in de simulator; het resultaat telt mee in de score.
+- Blok `OPGAVEN` (`<script id="opgaven">`): pure generator; het antwoord komt uit MODEL.
+- `tests/opgaven.test.js`: per opgavetype 200 willekeurige opgaven tegen een onafhankelijke MODEL-berekening (41 tests in totaal).
+
 ## [0.4.1] - 2026-10-19
 
 ### Toegevoegd

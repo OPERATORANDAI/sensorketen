@@ -31,14 +31,14 @@ Alle tekst, code en opbouw in deze repository is nieuw geschreven voor dit proje
 
 ## Status
 
-**In opbouw (v0.4.0).** Het tabblad Schema werkt: een klikbaar schema van de keten met inhoud per schakel voor de Pt100 (TT-201). Het tabblad Simulator werkt: procesbediening, meetpunten langs de keten met vergelijking tegen een gezonde keten, alle storingen uit de lesinhoud, een generieke faceplate, trend, alarmlijst en een oefenstand met verborgen storing. Het tabblad Lesboek werkt: negen hoofdstukken met een vaste opbouw en knoppen die de simulator openen met een storing. Oefenen is nog leeg.
+**In opbouw (v0.5.0).** Het tabblad Schema werkt: een klikbaar schema van de keten met inhoud per schakel voor de Pt100 (TT-201). Het tabblad Simulator werkt: procesbediening, meetpunten langs de keten met vergelijking tegen een gezonde keten, alle storingen uit de lesinhoud, een generieke faceplate, trend, alarmlijst en een oefenstand met verborgen storing. Het tabblad Lesboek werkt: negen hoofdstukken met een vaste opbouw en knoppen die de simulator openen met een storing. Het tabblad Oefenen werkt: rekenopgaven op niveau A en B, scenariovragen en storingzoeken, met score.
 
 ## Tests
 
-De rekenkern wordt getest met Node.js (versie 18 of nieuwer), zonder extra pakketten:
+De rekenkern (`MODEL`) en de rekenopgaven (`OPGAVEN`) worden getest met Node.js (versie 22 of nieuwer), zonder extra pakketten:
 
 ```
-node --test tests/model.test.js
+node --test "tests/*.test.js"
 ```
 
 ## Documentatie

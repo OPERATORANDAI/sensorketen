@@ -390,8 +390,42 @@ sub, sup { line-height: 0; }
 .lb-tabel th { color: var(--tekst-zacht); }
 .lb-tabel td:first-child { width: 45%; }
 
+/* Oefenen */
+.oef-kop { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--ruimte) calc(var(--ruimte) * 2); }
+.oef-score { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(var(--ruimte) / 2); margin-bottom: calc(var(--ruimte) / 2); }
+.oef-tegel {
+  display: grid;
+  gap: 2px;
+  background: var(--vlak-diep);
+  border: var(--rand) solid var(--vlak-rand);
+  border-radius: var(--radius);
+  padding: calc(var(--ruimte) / 2);
+  min-width: 0;
+}
+.oef-tegel-naam { font-size: 0.8rem; color: var(--tekst-zacht); }
+.oef-tegel-waarde { font-weight: 700; color: var(--meet); }
+.oef { display: grid; gap: calc(var(--ruimte) / 2); }
+.oef p { margin: 0; max-width: 75ch; }
+.oef h4 { margin: calc(var(--ruimte) / 2) 0 0; font-size: 1rem; }
+.oef-vraag { font-size: 1.05rem; }
+.oef-invoer { font: inherit; color: var(--tekst); background: var(--vlak); border: var(--rand) solid var(--vlak-rand); border-radius: var(--radius); padding: 2px 6px; width: 8em; }
+.oef-invoer:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.oef-oordeel { font-weight: 700; }
+.oef-oordeel.goed { color: var(--wet); }
+.oef-oordeel.fout { color: var(--storing); }
+.oef-opties { display: grid; gap: 6px; max-width: 75ch; }
+.knop.optie { text-align: left; }
+.knop.optie[aria-checked='true'] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: var(--accent-zacht); }
+.knop.goed, .knop.goed:disabled { background: var(--wet-zacht); border-color: var(--wet); color: var(--tekst); box-shadow: inset 0 0 0 1px var(--wet); }
+.knop.fout, .knop.fout:disabled { background: var(--storing-zacht); border-color: var(--storing); color: var(--tekst); box-shadow: inset 0 0 0 1px var(--storing); }
+.knop:disabled { cursor: default; opacity: 0.85; }
+.knop.link { background: none; border: 0; padding: 0; color: var(--accent); text-decoration: underline; text-align: left; }
+
 @media (max-width: 1100px) {
   .sim-keten { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width: 700px) {
+  .oef-kop { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 900px) {
   .lesboek { grid-template-columns: minmax(0, 1fr); }
@@ -651,6 +685,211 @@ const MODEL = (() => {
     schaal, filter, alarmen, bouwsteen, stap, begintoestand, standaardConfig,
     RUW_NOMINAAL, RUW_MIN, RUW_MAX, RUW_STORING
   });
+})();
+</script>
+
+<script id="opgaven">
+'use strict';
+
+/* ---------- OPGAVEN: rekenopgaven met willekeurige getallen ----------
+   Pure functies, geen DOM. Het antwoord komt uit MODEL; "uitkomst" is de uitwerking met de
+   formule uit de les. tests/opgaven.test.js controleert dat beide binnen de tolerantie liggen.
+   rnd is een functie die een getal in [0, 1) geeft. */
+
+const OPGAVEN = (() => {
+  const A = 3.9083e-3;
+  const B = -5.775e-7;
+  const BEREIKEN = [[0, 100], [0, 150], [0, 200], [0, 250], [20, 120], [50, 250]];
+
+  const kies = (rnd, lijst) => lijst[Math.floor(rnd() * lijst.length)];
+  const rond = (x, d) => Math.round(x * 10 ** d) / 10 ** d;
+  // Een getal op een raster van "stap" tussen min en max (beide inbegrepen).
+  const raster = (rnd, min, max, stap) => rond(min + Math.floor(rnd() * (Math.round((max - min) / stap) + 1)) * stap, 6);
+
+  function transmitterCfg(Tmin, Tmax) {
+    return { ...MODEL.standaardConfig().transmitter, Tmin, Tmax };
+  }
+
+  function bouwsteenCfg(PVmin, PVmax) {
+    return { ...MODEL.standaardConfig().bouwsteen, PVmin, PVmax };
+  }
+
+  function namurKlasse(I) {
+    if (I <= 3.6 || I >= 21) return 'storing';
+    if (I >= 4 && I <= 20) return 'geldig';
+    return 'verzadiging';
+  }
+
+  const TYPES = {
+    T_mA: {
+      niveau: 'A', les: 'h3-wet', eenheid: 'eenheid.mA',
+      maak(rnd) {
+        const [Tmin, Tmax] = kies(rnd, BEREIKEN);
+        const T = raster(rnd, Tmin, Tmax, 5);
+        const fractie = (T - Tmin) / (Tmax - Tmin);
+        return {
+          waarden: { Tmin, Tmax, T, fractie: rond(fractie, 4) },
+          uitkomst: 4 + 16 * fractie,
+          antwoord: MODEL.transmitter(MODEL.cvd(T), transmitterCfg(Tmin, Tmax)).I,
+          tolerantie: 0.02,
+          decimalen: 2
+        };
+      }
+    },
+    mA_PV: {
+      niveau: 'A', les: 'h8-wet', eenheid: 'eenheid.C',
+      maak(rnd) {
+        const [PVmin, PVmax] = kies(rnd, BEREIKEN);
+        const I = raster(rnd, 4, 20, 0.1);
+        const fractie = (I - 4) / 16;
+        const ruw = MODEL.aiKaart(I, MODEL.standaardConfig().kaart).ruw;
+        return {
+          waarden: { PVmin, PVmax, I, fractie: rond(fractie, 4) },
+          uitkomst: PVmin + fractie * (PVmax - PVmin),
+          antwoord: MODEL.schaal(ruw, bouwsteenCfg(PVmin, PVmax)),
+          tolerantie: 0.1,
+          decimalen: 1
+        };
+      }
+    },
+    ruw_PV: {
+      niveau: 'A', les: 'h6-wet', eenheid: 'eenheid.C',
+      maak(rnd) {
+        const [PVmin, PVmax] = kies(rnd, BEREIKEN);
+        const ruw = raster(rnd, 0, MODEL.RUW_NOMINAAL, 1);
+        const fractie = ruw / MODEL.RUW_NOMINAAL;
+        return {
+          waarden: { PVmin, PVmax, ruw, fractie: rond(fractie, 4) },
+          uitkomst: PVmin + fractie * (PVmax - PVmin),
+          antwoord: MODEL.schaal(ruw, bouwsteenCfg(PVmin, PVmax)),
+          tolerantie: 0.1,
+          decimalen: 1
+        };
+      }
+    },
+    namur: {
+      niveau: 'A', les: 'h5-doet', keuzes: ['geldig', 'verzadiging', 'storing'],
+      maak(rnd) {
+        const I = kies(rnd, [0, 2.4, 3.5, 3.6, 3.8, 3.9, 4, 7.2, 12, 16.8, 20, 20.3, 20.5, 21, 22, 25]);
+        const slecht = MODEL.aiKaart(I, MODEL.standaardConfig().kaart).status === 'slecht';
+        return {
+          waarden: { I },
+          uitkomst: namurKlasse(I),
+          antwoord: slecht ? 'storing' : I >= 4 && I <= 20 ? 'geldig' : 'verzadiging'
+        };
+      }
+    },
+    bereikfout: {
+      niveau: 'B', les: 'h3-voorbeeld', eenheid: 'eenheid.C',
+      maak(rnd) {
+        const Ttx = kies(rnd, [100, 150, 200, 250]);
+        const Tdcs = kies(rnd, [100, 150, 200, 250].filter((x) => x !== Ttx));
+        const T = raster(rnd, 10, Ttx, 5);
+        const tx = MODEL.transmitter(MODEL.cvd(T), transmitterCfg(0, Ttx));
+        const ruw = MODEL.aiKaart(tx.I, MODEL.standaardConfig().kaart).ruw;
+        return {
+          waarden: { Ttx, Tdcs, T, I: rond(4 + 16 * T / Ttx, 2), factor: rond(Tdcs / Ttx, 4) },
+          uitkomst: T * Tdcs / Ttx,
+          antwoord: MODEL.schaal(ruw, bouwsteenCfg(0, Tdcs)),
+          tolerantie: 0.2,
+          decimalen: 1
+        };
+      }
+    },
+    draad2: {
+      niveau: 'B', les: 'h2-wet', eenheid: 'eenheid.C',
+      maak(rnd) {
+        const R = raster(rnd, 0.25, 2, 0.25);
+        const T = raster(rnd, 20, 150, 5);
+        const bed = { ...MODEL.standaardConfig().bedrading, schakeling: 2, Ra: R, Rb: R };
+        const tx = { ...transmitterCfg(0, 150), schakeling: 2 };
+        const T_m = MODEL.transmitter(MODEL.bedrading(MODEL.cvd(T), bed, 2), tx).T_m;
+        const extra = 2 * R;
+        const antwoord = T_m - T;
+        return {
+          waarden: { R, T, extra, RT: rond(MODEL.cvd(T), 2), Rgemeten: rond(MODEL.cvd(T) + extra, 2), fout: rond(extra / 0.385, 1) },
+          uitkomst: extra / 0.385,
+          antwoord,
+          // De vuistregel (0,385 Ω/°C) en de exacte formule worden allebei goed gerekend.
+          tolerantie: Math.max(0.1, 0.05 * antwoord),
+          decimalen: 1
+        };
+      }
+    },
+    Rlus: {
+      niveau: 'B', les: 'h4-wet', eenheid: 'eenheid.ohm',
+      maak(rnd) {
+        const U = 24;
+        const Umin = kies(rnd, [10, 10.5, 11, 12, 12.5, 13]);
+        const shunt = kies(rnd, [100, 250]);
+        const Rmax = (U - Umin) / 0.022;
+        return {
+          waarden: { U, Umin, shunt, Uover: rond(U - Umin, 1), kabel: Math.round(Rmax - shunt) },
+          uitkomst: Rmax,
+          // MODEL.lus geeft I_haalbaar = (U − Umin) / R_lus; R_lus,max is de R_lus waarbij dat 22 mA is.
+          antwoord: MODEL.lus(22, { ...MODEL.standaardConfig().lus, U_voed: U, U_tx_min: Umin, R_kabel: 1, R_shunt: 0 }, 0.5).I_haalbaar / 22,
+          tolerantie: 2,
+          decimalen: 0
+        };
+      }
+    },
+    cvd: {
+      niveau: 'B', les: 'h1-wet', eenheid: 'eenheid.ohm',
+      maak(rnd) {
+        const T = raster(rnd, 0, 300, 5);
+        return {
+          waarden: { T, T2: T * T, AT: rond(A * T, 5), BT2abs: rond(-B * T * T, 5), vuist: rond(100 + 0.385 * T, 1) },
+          uitkomst: 100 * (1 + A * T + B * T * T),
+          antwoord: MODEL.cvd(T),
+          tolerantie: 0.05,
+          decimalen: 2
+        };
+      }
+    },
+    lek: {
+      niveau: 'B', les: 'h2-wet', eenheid: 'eenheid.ohm',
+      maak(rnd) {
+        const T = raster(rnd, 20, 150, 5);
+        const Rlek = kies(rnd, [5, 10, 20, 50, 100]);
+        const R = MODEL.cvd(T);
+        const Rm = 1 / (1 / R + 1 / (Rlek * 1000));
+        return {
+          waarden: { T, Rlek, RlekOhm: Rlek * 1000, R: rond(R, 2), verschil: rond(R - Rm, 2), fout: rond((R - Rm) / 0.385, 1) },
+          uitkomst: Rm,
+          antwoord: MODEL.sensor(T, { ...MODEL.standaardConfig().sensor, R_lek: Rlek * 1000 }),
+          tolerantie: 0.02,
+          decimalen: 2
+        };
+      }
+    },
+    filter: {
+      niveau: 'B', les: 'h6-wet', eenheid: 'eenheid.C',
+      maak(rnd) {
+        const begin = raster(rnd, 40, 100, 5);
+        const sprong = kies(rnd, [-30, -20, -10, 10, 20, 30]);
+        const tau = kies(rnd, [10, 20, 30, 60]);
+        const n = kies(rnd, [1, 2, 3]);
+        const fractie = 1 - Math.exp(-n);
+        return {
+          waarden: { A: begin, B: begin + sprong, tau, t: n * tau, n, procent: rond(fractie * 100, 1) },
+          uitkomst: begin + fractie * sprong,
+          antwoord: MODEL.filter(begin, begin + sprong, tau, n * tau),
+          tolerantie: Math.max(0.1, 0.01 * Math.abs(sprong)),
+          decimalen: 1
+        };
+      }
+    }
+  };
+
+  function typesVoor(niveau) {
+    return Object.keys(TYPES).filter((naam) => niveau === 'B' || TYPES[naam].niveau === 'A');
+  }
+
+  function maak(type, rnd) {
+    return { type, ...TYPES[type].maak(rnd) };
+  }
+
+  return Object.freeze({ TYPES, typesVoor, maak, namurKlasse });
 })();
 </script>
 
@@ -934,6 +1173,102 @@ const TEKST = {
     'lb.h8.richting.tekst': 'Je kunt aan twee kanten beginnen. Begin in het DCS als je daar al zit: ruwe waarde, PV en status kun je bekijken zonder iets los te maken. Wijst dat naar het veld, ga dan naar de kast en meet de lusstroom. Pas daarna ga je naar de sensor.\n\nBegin in het veld als er al iemand bij het instrument is, of als er duidelijke tekenen zijn van een veldprobleem, zoals een open aansluitkop of waterschade.\n\nMeestal is de snelste weg: eerst de lusstroom meten. Die verdeelt de keten in twee helften. Een storingsstroom of 0 mA vertelt je dan meteen veel.',
     'lb.h8.tabel.kop': 'Wat je ziet en waar het zit',
     'lb.h8.tabel.tekst': 'R bij de sensor oneindig of bijna 0 Ω | Sensor: element of draad gebroken, of kortsluiting\nR bij de sensor te laag en onrustig | Sensor: vocht in het element\nR bij de sensor klopt, R aan de transmitterklemmen niet | Bedrading: klem, ongelijke ader of vocht in de aansluitkop\nR aan de klemmen klopt, stroom niet | Transmitter: bereik, sensortype, aansluitwijze, drift of vaste stroom\nStroom op 3,6 mA of lager, of op 22 mA | Storing: de transmitter meldt zelf een fout (downscale of upscale); de oorzaak zit vóór de transmitter\nStroom op 3,8 of 20,5 mA | Geen storing maar verzadiging: de transmitter begrenst. Het proces ligt buiten het bereik, of het bereik is te klein. Verschil met 3,6 en 22 mA: daar meldt de transmitter een fout, hier meet hij nog goed maar kan hij niet verder\nStroom onrustig of verschoven | Lus: aardfout, een tweede aardpunt geeft een parallel stroompad\nStroom 0 mA | Lus open of geen voeding: draadbreuk in de lus of kanaal zonder voeding\nStroom 25 mA of meer | Kortsluiting in de lus\nStroom blijft bij hoge temperatuur te laag hangen | Lusweerstand te groot\nStroom klopt, ruwe waarde niet | AI-kaart: kanaalinstelling of defect\nRuwe waarde klopt, PV niet | AI-bouwsteen: bereik, filter of grenzen\nPV loopt achter op het proces | Loopt de stroom ook achter: huls of sensor (eerste orde, tijdconstante τ). Is de stroom snel en alleen de PV traag: filter in de AI-bouwsteen\nPV klopt, maar status simulatie of geen alarm boven de grens | Faceplate: simulatie of onderdrukking actief',
+
+    /* Oefenen: algemeen */
+    'oef.intro': 'Oefen met rekenen langs de keten, met vragen over situaties uit de praktijk, en met storingzoeken in de simulator. Je score wordt in deze browser bewaard.',
+    'oef.niveau': 'Niveau',
+    'oef.niveau.A': 'Niveau A',
+    'oef.niveau.B': 'Niveau B',
+    'oef.niveau.uitleg': 'A: van temperatuur naar mA, van mA of ruwe waarde naar PV, en de NAMUR-indeling. B: daarnaast bereikfouten, draadweerstand, lusweerstand, Callendar-Van Dusen, lekweerstand en het filter.',
+    'oef.score': 'Score',
+    'oef.score.rekenen': 'Rekenopgaven',
+    'oef.score.scenario': 'Scenariovragen',
+    'oef.score.zoeken': 'Storingzoeken',
+    'oef.score.waarde': '{{goed}} van {{totaal}} goed',
+    'oef.reset': 'Score wissen',
+    'oef.rekenen': 'Rekenopgaven',
+    'oef.antwoord': 'Jouw antwoord',
+    'oef.controleer': 'Controleer',
+    'oef.nieuw': 'Nieuwe opgave',
+    'oef.goed': 'Goed!',
+    'oef.fout': 'Niet goed. Het juiste antwoord is {{antwoord}}.',
+    'oef.jouw': 'Jouw antwoord: {{invoer}}.',
+    'oef.ongeldig': 'Vul een getal in.',
+    'oef.uitwerking': 'Uitwerking',
+    'oef.wet': 'De wet',
+    'oef.lees': 'Lees in het lesboek:',
+    'oef.scenario': 'Scenariovragen',
+    'oef.vraagNr': 'Vraag {{nr}} van {{totaal}}',
+    'oef.kies': 'Kies eerst een antwoord.',
+    'oef.volgende': 'Volgende vraag',
+    'oef.vraag.goed': 'Goed!',
+    'oef.vraag.fout': 'Niet goed. Het juiste antwoord staat groen gemarkeerd.',
+    'oef.zoeken': 'Storingzoeken',
+    'oef.zoeken.uitleg': 'In de simulator staat een verborgen storing klaar. Meet langs de keten, verander zo nodig de procestemperatuur of het profiel, en kies dan je antwoord. Het resultaat telt mee in je score.',
+    'oef.zoeken.knop': 'Start een verborgen storing',
+
+    /* Oefenen: rekenopgaven. {{naam}} wordt vervangen door een getal. */
+    'opg.T_mA.vraag': 'Een transmitter heeft een bereik van {{Tmin}} tot {{Tmax}} °C. De procestemperatuur is {{T}} °C. Hoeveel mA stuurt de transmitter?',
+    'opg.T_mA.wet': 'I = 4 + 16 · (T − T_{min}) / (T_{max} − T_{min})',
+    'opg.T_mA.stappen': 'Deel van het bereik: ({{T}} − {{Tmin}}) / ({{Tmax}} − {{Tmin}}) = {{fractie}}\nStroom: I = 4 + 16 · {{fractie}} = {{antwoord}} mA',
+    'opg.mA_PV.vraag': 'Een meting heeft een bereik van {{PVmin}} tot {{PVmax}} °C, in de transmitter en in het DCS. In de lus meet je {{I}} mA. Welke PV hoort daarbij?',
+    'opg.mA_PV.wet': 'PV = PV_{min} + (I − 4) / 16 · (PV_{max} − PV_{min})',
+    'opg.mA_PV.stappen': 'Deel van het bereik: ({{I}} − 4) / 16 = {{fractie}}\nPV = {{PVmin}} + {{fractie}} · ({{PVmax}} − {{PVmin}}) = {{antwoord}} °C',
+    'opg.ruw_PV.vraag': 'Het DCS leest een ruwe waarde van {{ruw}}. Het bereik is {{PVmin}} tot {{PVmax}} °C. Wat is de PV?',
+    'opg.ruw_PV.wet': 'PV = PV_{min} + ruw / 27648 · (PV_{max} − PV_{min})',
+    'opg.ruw_PV.stappen': 'Deel van het bereik: {{ruw}} / 27648 = {{fractie}}\nPV = {{PVmin}} + {{fractie}} · ({{PVmax}} − {{PVmin}}) = {{antwoord}} °C',
+    'opg.namur.vraag': 'In de lus meet je {{I}} mA. Hoe deel je dat in volgens NAMUR NE 43?',
+    'opg.namur.wet': '4 tot 20 mA:  geldige meting binnen het bereik\n3,8 tot 4 mA en 20 tot 20,5 mA:  buiten het bereik, verzadiging\n3,6 mA of minder, 21 mA of meer:  storing',
+    'opg.namur.geldig': 'Geldige meting',
+    'opg.namur.verzadiging': 'Buiten bereik (verzadiging)',
+    'opg.namur.storing': 'Storing',
+    'opg.namur.stappen.geldig': '{{I}} mA ligt tussen 4 en 20 mA: een geldige meting binnen het bereik.',
+    'opg.namur.stappen.verzadiging': '{{I}} mA ligt tussen 3,8 en 4 mA of tussen 20 en 20,5 mA. De meting is nog geldig, maar het proces ligt buiten het bereik. Op 3,8 en 20,5 mA begrenst de transmitter.',
+    'opg.namur.stappen.storing': '{{I}} mA ligt op of onder 3,6 mA, of op of boven 21 mA: een storing. Rond 3,6 en 22 mA meldt de transmitter zelf een fout. 0 mA is een open kring. 25 mA wijst op kortsluiting.',
+    'opg.bereikfout.vraag': 'De transmitter staat op een bereik van 0 tot {{Ttx}} °C, maar het DCS rekent met 0 tot {{Tdcs}} °C. De procestemperatuur is {{T}} °C. Welke PV toont het DCS?',
+    'opg.bereikfout.wet': 'I = 4 + 16 · T / T_{max,tx}\nPV = (I − 4) / 16 · PV_{max,DCS}   →   PV = T · PV_{max,DCS} / T_{max,tx}',
+    'opg.bereikfout.stappen': 'Transmitter: I = 4 + 16 · {{T}} / {{Ttx}} = {{I}} mA\nDCS: PV = ({{I}} − 4) / 16 · {{Tdcs}}\nKorter: PV = {{T}} · {{Tdcs}} / {{Ttx}} = {{T}} · {{factor}} = {{antwoord}} °C',
+    'opg.draad2.vraag': 'Een Pt100 is 2-draads aangesloten. Elke ader heeft {{R}} Ω weerstand. De procestemperatuur is {{T}} °C. Hoeveel graden meet de transmitter te hoog?',
+    'opg.draad2.wet': 'R_{gemeten} = R_{Pt100} + 2 · R_{draad}\nFout ≈ 2 · R_{draad} / 0,385 Ω/°C',
+    'opg.draad2.stappen': 'Extra weerstand: 2 · {{R}} = {{extra}} Ω\nDe transmitter meet {{RT}} + {{extra}} = {{Rgemeten}} Ω in plaats van {{RT}} Ω\nMet de vuistregel: fout ≈ {{extra}} / 0,385 = {{fout}} °C te hoog\nPrecies met de formule van de sensor: {{antwoord}} °C. Beide antwoorden worden goed gerekend.',
+    'opg.Rlus.vraag': 'Een 2-draads transmitter heeft minimaal {{Umin}} V nodig. De voeding is {{U}} V. Hoe groot mag de lusweerstand maximaal zijn? Reken met 22 mA.',
+    'opg.Rlus.wet': 'U_{voeding} ≥ U_{tx,min} + I · R_{lus}   →   R_{lus,max} = (U_{voeding} − U_{tx,min}) / I',
+    'opg.Rlus.stappen': 'Spanning die overblijft voor de lus: {{U}} − {{Umin}} = {{Uover}} V\nR_{lus,max} = {{Uover}} / 0,022 = {{antwoord}} Ω\nMet een shunt van {{shunt}} Ω blijft er voor kabel en barrière {{kabel}} Ω over.',
+    'opg.cvd.vraag': 'Hoe groot is de weerstand van een Pt100 bij {{T}} °C? Gebruik A = 3,9083 · 10^{−3} en B = −5,775 · 10^{−7}.',
+    'opg.cvd.wet': 'R = R_{0} · (1 + A·T + B·T^{2}),   R_{0} = 100 Ω',
+    'opg.cvd.stappen': 'A · T = 0,0039083 · {{T}} = {{AT}}\nB · T^{2} = −0,0000005775 · {{T2}} = −{{BT2abs}}\nR = 100 · (1 + {{AT}} − {{BT2abs}}) = {{antwoord}} Ω\nControle met de vuistregel: 100 + 0,385 · {{T}} ≈ {{vuist}} Ω',
+    'opg.lek.vraag': 'Een Pt100 meet {{T}} °C. Door vocht staat er een lekweerstand van {{Rlek}} kΩ parallel aan de sensor. Welke weerstand meet de transmitter?',
+    'opg.lek.wet': '1/R_{gemeten} = 1/R_{Pt100} + 1/R_{lek}',
+    'opg.lek.stappen': 'Weerstand van de Pt100 bij {{T}} °C: {{R}} Ω\nR_{lek} = {{Rlek}} kΩ = {{RlekOhm}} Ω\n1/R_{gemeten} = 1/{{R}} + 1/{{RlekOhm}}\nR_{gemeten} = {{antwoord}} Ω\nDat is {{verschil}} Ω te weinig: de meting is ongeveer {{fout}} °C te laag.',
+    'opg.filter.vraag': 'De PV staat op {{A}} °C. De meting springt naar {{B}} °C. Het filter in de bouwsteen heeft τ = {{tau}} s. Welke PV zie je {{t}} s na de sprong?',
+    'opg.filter.wet': 'y(t) = 1 − e^{−t/τ}   (na τ: 63 %,  na 2τ: 86,5 %,  na 3τ: 95 %)\nPV = PV_{begin} + y(t) · (PV_{eind} − PV_{begin})',
+    'opg.filter.stappen': 't / τ = {{t}} / {{tau}} = {{n}}\ny = 1 − e^{−{{n}}} = {{procent}} %\nPV = {{A}} + {{procent}} % · ({{B}} − {{A}}) = {{antwoord}} °C',
+
+    /* Oefenen: scenariovragen. Het juiste antwoord staat steeds als tweede optie; de volgorde wordt gehusseld. */
+    'sv.lusbreukZonderDiagnose.vraag': 'De draadbreukdiagnose van het AI-kanaal van TT-201 staat uit. Er breekt een draad in de lus. Wat zie je op de faceplate, en waarom komt er geen melding?',
+    'sv.lusbreukZonderDiagnose.opties': 'Status slecht en de melding “Meting slecht”\nEen PV ver onder het bereik, status goed, geen melding\nDe laatste goede waarde, met status slecht\nEen PV boven het bereik, omdat de transmitter 22 mA stuurt',
+    'sv.lusbreukZonderDiagnose.uitleg': 'Bij een breuk in de lus wordt de stroom 0 mA. De AI-kaart maakt daar de laagste ruwe waarde van: −4864. Zonder diagnose controleert de kaart niet of de stroom onder 3,6 mA ligt, dus de status blijft goed. De bouwsteen rekent gewoon door: PV = 0 + (−4864 / 27648) · 150 ≈ −26 °C. Er komt geen storingsmelding.\n\nWie niet goed kijkt, denkt dat het proces koud is. Een PV ver onder het bereik is daarom altijd verdacht.',
+    'sv.statusNegeren.vraag': 'Een temperatuurregelaar gebruikt TT-201. De bouwsteen houdt bij een storing de laatste waarde vast. De sensor breekt. Wat gebeurt er als de regelaar de signaalstatus niet gebruikt?',
+    'sv.statusNegeren.opties': 'De regelaar gaat vanzelf naar handbediening\nDe regelaar regelt door op een bevroren waarde, terwijl het proces wegloopt\nDe regelaar stopt en geeft een alarm\nEr gebeurt niets, want de PV klopt nog',
+    'sv.statusNegeren.uitleg': 'De bouwsteen geeft de laatste goede waarde door, met status slecht. Kijkt de regelaar niet naar de status, dan ziet hij een normaal getal. Hij regelt door alsof de temperatuur gelijk blijft, ook als het proces opwarmt of afkoelt.\n\nDaarom moet vervolglogica de status gebruiken. Bij een slechte status hoort een regelaar bijvoorbeeld naar hand of naar een veilige stand te gaan.',
+    'sv.simulatieVergeten.vraag': 'Na een lustest staat de faceplate van TT-201 nog op simulatie met 70 °C. Het proces warmt op naar 130 °C. Wat zie je?',
+    'sv.simulatieVergeten.opties': 'PV 130 °C en alarm HH\nPV 70 °C, status simulatie, geen alarm\nPV 70 °C en status slecht\nDe simulatie stopt vanzelf boven de H-grens',
+    'sv.simulatieVergeten.uitleg': 'In simulatie toont de bouwsteen de ingestelde waarde, wat het proces ook doet. De alarmen rekenen met die gesimuleerde waarde. 70 °C ligt onder alle grenzen, dus er komt geen alarm. Het enige teken is de status simulatie.\n\nZet een simulatie daarom na gebruik altijd uit. In de simulator herstel je deze storing met de knop Simulatie op de faceplate.',
+    'sv.lusOpenen.vraag': 'Een monteur wil de lusstroom van TT-201 in serie meten. Hij maakt de lus open zonder overleg. TT-201 is de ingang van een temperatuurregeling. Wat kan er gebeuren?',
+    'sv.lusOpenen.opties': 'Niets: de meting is maar even weg\nDe stroom wordt 0 mA; de regelaar of een beveiliging kan daarop reageren, tot een trip toe\nDe stroom blijft 12 mA, omdat de transmitter een eigen voeding heeft\nDe AI-kaart houdt de laatste waarde vast, dus de regelaar merkt niets',
+    'sv.lusOpenen.uitleg': 'Een open lus is een open kring: er loopt geen stroom, dus 0 mA. Afhankelijk van de instellingen wordt de status slecht, of zakt de PV ver onder het bereik. Een regelaar of beveiliging die op deze meting rekent, kan daarop reageren.\n\nOverleg daarom eerst met de wachtchef en zet de regelaar op hand. Meet bij voorkeur zonder de lus te openen: met testklemmen of een mA-tang.',
+    'sv.achterlopen.vraag': 'Bij een snelle temperatuurstijging loopt de PV van TT-201 duidelijk achter op een tweede meting. Je meet de lusstroom: die volgt de stijging wél snel. Waar zit de oorzaak?',
+    'sv.achterlopen.opties': 'In de huls of de sensor\nIn het filter van de AI-bouwsteen\nIn de lusweerstand\nIn de AI-kaart',
+    'sv.achterlopen.uitleg': 'De lusstroom komt van de transmitter. Volgt de stroom het proces snel, dan reageren huls, sensor, bedrading en transmitter goed. De vertraging ontstaat dus ná de lus. Een te grote filtertijd τ in de bouwsteen maakt de PV traag: na τ is pas 63 % van een sprong zichtbaar.\n\nLoopt de stroom zelf ook achter, dan zit de oorzaak in de huls of de sensor (eerste orde, tijdconstante τ).',
+    'sv.verzadiging.vraag': 'TT-201 (0–150 °C) toont 154,7 °C en komt niet hoger. In de lus meet je 20,5 mA. Wat is er aan de hand?',
+    'sv.verzadiging.opties': 'Storing: de transmitter meldt een fout\nVerzadiging: het proces ligt boven het bereik en de transmitter begrenst\nKortsluiting in de lus\nDe AI-kaart is defect',
+    'sv.verzadiging.uitleg': '20,5 mA is de bovengrens waarop de transmitter begrenst (NAMUR NE 43). Hij meet nog goed, maar het proces ligt boven het bereik. De PV wordt dan 0 + (16,5 / 16) · 150 ≈ 154,7 °C en komt niet hoger.\n\nEen storing meldt de transmitter met ongeveer 22 mA, en kortsluiting geeft ongeveer 25 mA. Komt het proces vaker boven 150 °C, dan is het bereik misschien te klein.',
+    'sv.aardfout.vraag': 'De aardfoutbewaking meldt een aardfout in de lus van TT-201. De meting ziet er normaal uit. Wat doe je?',
+    'sv.aardfout.opties': 'Niets, de meting klopt toch\nDirect opvolgen: bij een tweede aardpunt wordt de meting onjuist\nDe transmitter vervangen\nDe diagnose van de AI-kaart uitzetten',
+    'sv.aardfout.uitleg': 'De voeding van de lus is zwevend. Eén aardpunt geeft nog geen gesloten kring via aarde, dus de meting blijft goed. Komt er een tweede aardpunt bij, dan ontstaat een parallel stroompad: I_{tx} = I_{kaart} + I_{aarde}. Dan klopt de meting niet meer, vaak zonder duidelijke melding.\n\nDaarom volg je een aardfoutmelding direct op, ook als de meting nog goed lijkt.',
+    'sv.storingsstroom.vraag': 'TT-201 geeft status slecht. In de lus meet je 3,6 mA. Waar zoek je eerst?',
+    'sv.storingsstroom.opties': 'In de lus: een draadbreuk tussen transmitter en kast\nVóór de transmitter: in de sensor of de bedrading\nIn de AI-kaart\nIn de bouwsteen',
+    'sv.storingsstroom.uitleg': '3,6 mA is een storingsstroom. De transmitter werkt dus nog en meldt zelf een fout (downscale). De oorzaak zit vóór de transmitter: in de sensor of de bedrading.\n\nBij een breuk in de lus zelf zou de stroom 0 mA zijn, ongeacht de instelling van de transmitter.',
 
     /* Sensor: Pt100 */
     'sensor.pt100': 'Pt100',
@@ -1933,6 +2268,11 @@ function toonOefening() {
   const juist = lijst.find((s) => s.sleutel === o.sleutel);
   const gekozen = lijst.find((s) => s.sleutel === o.antwoord);
   const oordeel = o.antwoord === o.sleutel ? 'goed' : gekozen.schakel === juist.schakel ? 'bijna' : 'fout';
+  // Elke verborgen storing telt één keer mee in de score van Oefenen.
+  if (!o.geteld) {
+    o.geteld = true;
+    telScore('zoeken', oordeel === 'goed');
+  }
   const inh = schakelInhoud(juist.schakel);
   const wetblok = element('div', undefined, 'wetblok');
   wetblok.append(formuleNaarDom(t(inh.wet.formule)), metIndices(element('p'), t(inh.wet.uitleg)));
@@ -2329,10 +2669,346 @@ function bouwLesboek(paneel) {
   paneel.append(indeling);
 }
 
+/* ---------- Oefenen ---------- */
+
+const OEFEN_OPSLAG = 'sensorketen.oefenen';
+
+// Scenariovragen. De teksten staan in TEKST (sv.<id>.*); het juiste antwoord is de tweede optie.
+const SCENARIOVRAGEN = [
+  { id: 'lusbreukZonderDiagnose', les: 'h5-praktijk' },
+  { id: 'statusNegeren', les: 'h6-wet' },
+  { id: 'simulatieVergeten', les: 'h7-praktijk' },
+  { id: 'lusOpenen', les: 'h8-veilig' },
+  { id: 'achterlopen', les: 'h8-tabel' },
+  { id: 'verzadiging', les: 'h8-ma' },
+  { id: 'aardfout', les: 'h4-doet' },
+  { id: 'storingsstroom', les: 'h4-praktijk' }
+];
+const SV_JUIST = 1;
+
+const OEF = {
+  niveau: 'A',
+  score: {
+    rekenen: { goed: 0, totaal: 0 },
+    scenario: { goed: 0, totaal: 0 },
+    zoeken: { goed: 0, totaal: 0 }
+  },
+  opgave: null,
+  invoer: null,
+  goed: false,
+  beantwoord: false,
+  melding: null,
+  vragen: [],
+  vraagIndex: 0,
+  optieVolgorde: [],
+  keuze: null,
+  vraagBeantwoord: false,
+  vraagMelding: null,
+  dom: null
+};
+
+// Opslag kan ontbreken of geblokkeerd zijn (privévenster); dan werkt alles zonder bewaren.
+function laadOefenen() {
+  let opgeslagen = null;
+  try {
+    opgeslagen = JSON.parse(localStorage.getItem(OEFEN_OPSLAG));
+  } catch (e) {
+    opgeslagen = null;
+  }
+  if (!opgeslagen || typeof opgeslagen !== 'object') return;
+  if (opgeslagen.niveau === 'A' || opgeslagen.niveau === 'B') OEF.niveau = opgeslagen.niveau;
+  for (const deel of Object.keys(OEF.score)) {
+    const s = opgeslagen.score && opgeslagen.score[deel];
+    if (s) OEF.score[deel] = { goed: Number(s.goed) || 0, totaal: Number(s.totaal) || 0 };
+  }
+}
+
+function bewaarOefenen() {
+  try {
+    localStorage.setItem(OEFEN_OPSLAG, JSON.stringify({ niveau: OEF.niveau, score: OEF.score }));
+  } catch (e) {
+    // Niet bewaren is geen fout: de score geldt dan alleen voor deze sessie.
+  }
+}
+
+function telScore(deel, goed) {
+  OEF.score[deel].totaal += 1;
+  if (goed) OEF.score[deel].goed += 1;
+  bewaarOefenen();
+  toonScore();
+}
+
+function husselen(lijst) {
+  const kopie = [...lijst];
+  for (let i = kopie.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [kopie[i], kopie[j]] = [kopie[j], kopie[i]];
+  }
+  return kopie;
+}
+
+function opmaakGetal(x) {
+  if (typeof x !== 'number') return String(x);
+  const tekst = Number.isInteger(x)
+    ? getal(x, 0)
+    : x.toLocaleString(t('locale'), { maximumFractionDigits: 5, useGrouping: false });
+  return tekst.replace('-', '−');
+}
+
+// Vult {{naam}} in een sjabloon; getallen in de schrijfwijze van de taal.
+function vul(sjabloon, waarden) {
+  return sjabloon.replace(/\{\{(\w+)\}\}/g, (heel, naam) => (naam in waarden ? opmaakGetal(waarden[naam]) : heel));
+}
+
+function lesLink(id) {
+  const item = lesboekLijst().find((x) => x.id === id);
+  const tekst = t('oef.lees') + ' ' + (item ? t('lb.hoofdstuk') + ' ' + item.hoofdstuk + ', ' + item.kop : id);
+  return knop(tekst, () => {
+    kiesTab('lesboek');
+    const doel = document.getElementById(id);
+    if (doel) doel.scrollIntoView({ block: 'start' });
+  }, 'link');
+}
+
+function bouwOefenen(paneel) {
+  const d = {};
+  OEF.dom = d;
+  const oef = element('div', undefined, 'sim');
+  oef.append(element('p', t('oef.intro'), 'sim-intro'));
+
+  /* Niveau en score */
+  const kop = element('section', undefined, 'sim-blok oef-kop');
+  const niveau = element('div', undefined, 'knoppenrij');
+  niveau.setAttribute('role', 'group');
+  niveau.setAttribute('aria-label', t('oef.niveau'));
+  d.niveau = {};
+  for (const n of ['A', 'B']) {
+    d.niveau[n] = knop(t('oef.niveau.' + n), () => {
+      OEF.niveau = n;
+      bewaarOefenen();
+      nieuweOpgave();
+      toonScore();
+    });
+    niveau.append(d.niveau[n]);
+  }
+  const niveauVak = element('div');
+  niveauVak.append(element('h3', t('oef.niveau')), niveau, element('p', t('oef.niveau.uitleg'), 'sim-hint'));
+  const scoreVak = element('div');
+  d.score = {};
+  const tegels = element('div', undefined, 'oef-score');
+  for (const deel of Object.keys(OEF.score)) {
+    const tegel = element('div', undefined, 'oef-tegel');
+    d.score[deel] = element('span', undefined, 'oef-tegel-waarde');
+    tegel.append(element('span', t('oef.score.' + deel), 'oef-tegel-naam'), d.score[deel]);
+    tegels.append(tegel);
+  }
+  const reset = knop(t('oef.reset'), () => {
+    for (const deel of Object.keys(OEF.score)) OEF.score[deel] = { goed: 0, totaal: 0 };
+    bewaarOefenen();
+    toonScore();
+  });
+  scoreVak.append(element('h3', t('oef.score')), tegels, reset);
+  kop.append(niveauVak, scoreVak);
+
+  /* Rekenopgaven */
+  const reken = blok('oef.rekenen');
+  d.opgave = element('div', undefined, 'oef');
+  reken.append(d.opgave);
+
+  /* Scenariovragen */
+  const scenario = blok('oef.scenario');
+  d.vraag = element('div', undefined, 'oef');
+  scenario.append(d.vraag);
+
+  /* Storingzoeken */
+  const zoeken = blok('oef.zoeken');
+  const zoekRij = element('div', undefined, 'knoppenrij');
+  zoekRij.append(knop(t('oef.zoeken.knop'), probeerOefening, 'primair'));
+  zoeken.append(element('p', t('oef.zoeken.uitleg')), zoekRij);
+
+  oef.append(kop, reken, scenario, zoeken);
+  paneel.append(oef);
+
+  if (!OEF.opgave) nieuweOpgave();
+  if (!OEF.vragen.length) startVragen();
+  toonOpgave();
+  toonVraag();
+  toonScore();
+}
+
+function toonScore() {
+  const d = OEF.dom;
+  if (!d) return;
+  for (const n of ['A', 'B']) d.niveau[n].setAttribute('aria-pressed', String(OEF.niveau === n));
+  for (const [deel, s] of Object.entries(OEF.score)) d.score[deel].textContent = vul(t('oef.score.waarde'), s);
+}
+
+/* Rekenopgaven */
+
+function nieuweOpgave() {
+  const types = OPGAVEN.typesVoor(OEF.niveau);
+  let type = types[Math.floor(Math.random() * types.length)];
+  // Niet twee keer achter elkaar hetzelfde type.
+  while (OEF.opgave && types.length > 1 && type === OEF.opgave.type) type = types[Math.floor(Math.random() * types.length)];
+  OEF.opgave = OPGAVEN.maak(type, Math.random);
+  OEF.beantwoord = false;
+  OEF.invoer = null;
+  OEF.melding = null;
+  toonOpgave();
+}
+
+function antwoordTekst(o) {
+  return o.type === 'namur' ? t('opg.namur.' + o.antwoord) : getal(o.antwoord, o.decimalen);
+}
+
+function controleerOpgave(invoer) {
+  const o = OEF.opgave;
+  OEF.invoer = invoer;
+  OEF.goed = o.type === 'namur' ? invoer === o.antwoord : Math.abs(invoer - o.antwoord) <= o.tolerantie;
+  OEF.beantwoord = true;
+  telScore('rekenen', OEF.goed);
+  toonOpgave();
+}
+
+function toonOpgave() {
+  const d = OEF.dom;
+  if (!d || !OEF.opgave) return;
+  const o = OEF.opgave;
+  const def = OPGAVEN.TYPES[o.type];
+  const w = { ...o.waarden, antwoord: antwoordTekst(o) };
+  const delen = [metIndices(element('p', undefined, 'oef-vraag'), vul(t('opg.' + o.type + '.vraag'), w))];
+
+  const rij = element('div', undefined, 'knoppenrij');
+  if (def.keuzes) {
+    for (const k of def.keuzes) {
+      const b = knop(t('opg.namur.' + k), () => controleerOpgave(k));
+      b.disabled = OEF.beantwoord;
+      if (OEF.beantwoord) {
+        if (k === o.antwoord) b.classList.add('goed');
+        else if (k === OEF.invoer) b.classList.add('fout');
+      }
+      rij.append(b);
+    }
+  } else {
+    const invoer = document.createElement('input');
+    invoer.type = 'text';
+    invoer.inputMode = 'decimal';
+    invoer.className = 'oef-invoer';
+    invoer.setAttribute('aria-label', t('oef.antwoord'));
+    if (OEF.invoer !== null) invoer.value = opmaakGetal(OEF.invoer);
+    invoer.disabled = OEF.beantwoord;
+    const controleer = () => {
+      const waarde = parseFloat(invoer.value.replace(',', '.').replace('−', '-'));
+      if (!Number.isFinite(waarde)) {
+        OEF.melding = t('oef.ongeldig');
+        toonOpgave();
+        return;
+      }
+      controleerOpgave(waarde);
+    };
+    invoer.addEventListener('keydown', (e) => { if (e.key === 'Enter') controleer(); });
+    const knopControleer = knop(t('oef.controleer'), controleer, 'primair');
+    knopControleer.disabled = OEF.beantwoord;
+    rij.append(veld('oef.antwoord', invoer, def.eenheid));
+    rij.append(knopControleer);
+  }
+  delen.push(rij);
+  if (OEF.melding && !OEF.beantwoord) delen.push(element('p', OEF.melding, 'oef-oordeel fout'));
+
+  if (OEF.beantwoord) {
+    delen.push(element('p', OEF.goed ? t('oef.goed') : vul(t('oef.fout'), w), 'oef-oordeel ' + (OEF.goed ? 'goed' : 'fout')));
+    const wetblok = element('div', undefined, 'wetblok');
+    wetblok.append(formuleNaarDom(t('opg.' + o.type + '.wet')));
+    const stappenSleutel = o.type === 'namur' ? 'opg.namur.stappen.' + o.antwoord : 'opg.' + o.type + '.stappen';
+    const reken = element('div', undefined, 'lb-reken');
+    for (const r of regels(vul(t(stappenSleutel), w))) reken.append(metIndices(element('span', undefined, 'formuleregel'), r));
+    const volgende = element('div', undefined, 'knoppenrij');
+    volgende.append(knop(t('oef.nieuw'), nieuweOpgave, 'primair'), lesLink(def.les));
+    delen.push(element('h4', t('oef.wet')), wetblok, element('h4', t('oef.uitwerking')), reken, volgende);
+  }
+  d.opgave.replaceChildren(...delen);
+}
+
+/* Scenariovragen */
+
+function startVragen() {
+  OEF.vragen = husselen(SCENARIOVRAGEN.map((v, i) => i));
+  OEF.vraagIndex = 0;
+  zetVraag();
+}
+
+function zetVraag() {
+  const v = SCENARIOVRAGEN[OEF.vragen[OEF.vraagIndex]];
+  OEF.optieVolgorde = husselen(regels(t('sv.' + v.id + '.opties')).map((r, i) => i));
+  OEF.keuze = null;
+  OEF.vraagBeantwoord = false;
+  OEF.vraagMelding = null;
+  toonVraag();
+}
+
+function volgendeVraag() {
+  OEF.vraagIndex += 1;
+  if (OEF.vraagIndex >= OEF.vragen.length) startVragen();
+  else zetVraag();
+}
+
+function toonVraag() {
+  const d = OEF.dom;
+  if (!d || !OEF.vragen.length) return;
+  const v = SCENARIOVRAGEN[OEF.vragen[OEF.vraagIndex]];
+  const opties = regels(t('sv.' + v.id + '.opties'));
+  const delen = [
+    element('p', vul(t('oef.vraagNr'), { nr: OEF.vraagIndex + 1, totaal: OEF.vragen.length }), 'sim-hint'),
+    element('p', t('sv.' + v.id + '.vraag'), 'oef-vraag')
+  ];
+  const lijst = element('div', undefined, 'oef-opties');
+  lijst.setAttribute('role', 'radiogroup');
+  for (const i of OEF.optieVolgorde) {
+    const b = knop(opties[i], () => {
+      OEF.keuze = i;
+      OEF.vraagMelding = null;
+      toonVraag();
+    }, 'optie');
+    b.setAttribute('role', 'radio');
+    b.setAttribute('aria-checked', String(OEF.keuze === i));
+    b.disabled = OEF.vraagBeantwoord;
+    if (OEF.vraagBeantwoord) {
+      if (i === SV_JUIST) b.classList.add('goed');
+      else if (i === OEF.keuze) b.classList.add('fout');
+    }
+    lijst.append(b);
+  }
+  delen.push(lijst);
+
+  if (!OEF.vraagBeantwoord) {
+    const rij = element('div', undefined, 'knoppenrij');
+    rij.append(knop(t('oef.controleer'), () => {
+      if (OEF.keuze === null) {
+        OEF.vraagMelding = t('oef.kies');
+        toonVraag();
+        return;
+      }
+      OEF.vraagBeantwoord = true;
+      telScore('scenario', OEF.keuze === SV_JUIST);
+      toonVraag();
+    }, 'primair'));
+    delen.push(rij);
+    if (OEF.vraagMelding) delen.push(element('p', OEF.vraagMelding, 'oef-oordeel fout'));
+  } else {
+    const goed = OEF.keuze === SV_JUIST;
+    delen.push(element('p', t(goed ? 'oef.vraag.goed' : 'oef.vraag.fout'), 'oef-oordeel ' + (goed ? 'goed' : 'fout')));
+    delen.push(...tekstNaarAlineas(t('sv.' + v.id + '.uitleg')));
+    const rij = element('div', undefined, 'knoppenrij');
+    rij.append(knop(t('oef.volgende'), volgendeVraag, 'primair'), lesLink(v.les));
+    delen.push(rij);
+  }
+  d.vraag.replaceChildren(...delen);
+}
+
 /* ---------- Tabbladen ---------- */
 
 const TABS = ['schema', 'simulator', 'lesboek', 'oefenen'];
-const TABINHOUD = { schema: bouwSchema, simulator: bouwSimulator, lesboek: bouwLesboek };
+const TABINHOUD = { schema: bouwSchema, simulator: bouwSimulator, lesboek: bouwLesboek, oefenen: bouwOefenen };
 
 function kiesTab(id) {
   for (const knop of document.querySelectorAll('.tab')) {
@@ -2395,6 +3071,7 @@ document.getElementById('tabs').addEventListener('keydown', (e) => {
   document.getElementById('tab-' + volgende).focus();
 });
 
+laadOefenen();
 simOpnieuw();
 bouwScherm();
 
