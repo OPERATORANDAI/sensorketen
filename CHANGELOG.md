@@ -2,6 +2,18 @@
 
 Alle noemenswaardige wijzigingen in dit project. De stappen van de ontwikkeling (v0.0.1 tot en met v0.6.1) staan in de git-geschiedenis.
 
+## [1.1.3] - 2026-10-19
+
+### Toegevoegd
+
+- **Oefenen, onderdeel "Ventielblok bedienen"** (alleen bij LT-101): de knoppen "In bedrijf nemen" en "Uit bedrijf nemen" openen de simulator met de klepoefening gestart.
+- **Score**: de klepoefening telt mee als vierde onderdeel ("Ventielblok"); elke oefening telt één keer, goed of fout.
+
+### Gewijzigd
+
+- **Simulator**: de klepoefening staat in een eigen kader direct onder de kleppen, met een korte uitleg erboven.
+- **Na afloop van een klepoefening** (goed of fout): knop "Ventielblok terug in bedrijfsstand", zodat er geen klep ongemerkt dicht blijft.
+
 ## [1.1.2] - 2026-10-19
 
 ### Gewijzigd

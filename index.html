@@ -450,6 +450,16 @@ sub, sup { line-height: 0; }
 .kb-leiding { fill: none; stroke: var(--schema-lijn); stroke-width: 2; }
 .kb-poot-leeg { stroke-dasharray: 5 4; stroke: var(--storing); }
 .kb-poot-vol { fill: none; stroke: var(--meet); stroke-width: 6; }
+.kb-oefen {
+  margin: var(--ruimte) 0;
+  padding: calc(var(--ruimte) * 0.75) var(--ruimte);
+  border: var(--rand) solid var(--accent);
+  border-left-width: var(--rand-dik);
+  border-radius: var(--radius);
+  background: var(--accent-zacht);
+}
+.kb-oefen h4 { margin: 0 0 calc(var(--ruimte) / 4); }
+.kb-oefen .sim-hint { margin-top: 0; }
 .kb-klep { cursor: pointer; outline: none; }
 .kb-klep .kb-raak { fill: transparent; }
 .kb-klep polygon { fill: var(--vlak); stroke: var(--tekst); stroke-width: 1.5; }
@@ -458,7 +468,7 @@ sub, sup { line-height: 0; }
 
 /* Oefenen */
 .oef-kop { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--ruimte) calc(var(--ruimte) * 2); }
-.oef-score { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(var(--ruimte) / 2); margin-bottom: calc(var(--ruimte) / 2); }
+.oef-score { display: grid; grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr)); gap: calc(var(--ruimte) / 2); margin-bottom: calc(var(--ruimte) / 2); }
 .oef-tegel {
   display: grid;
   gap: 2px;
@@ -1806,6 +1816,9 @@ const TEKST = {
     'kb.reden.eenzijdig': 'De meetcel krijgt nu aan één kant de volle procesdruk, terwijl de andere kant dicht zit. Dat kan het membraan overbelasten of het nulpunt laten verlopen. Zet eerst de egalisatieklep open: dan komt de druk aan beide kanten tegelijk op de cel.',
     'kb.reden.volgorde.inBedrijf': 'Dit is niet de volgende stap. In bedrijf nemen: egalisatieklep open, HP-blokklep open, egalisatieklep dicht, LP-blokklep open.',
     'kb.reden.volgorde.uitBedrijf': 'Dit is niet de volgende stap. Uit bedrijf nemen: LP-blokklep dicht, egalisatieklep open, HP-blokklep dicht. Daarna de egalisatieklep dicht, of open volgens de afspraken.',
+    'kb.oefen.kop': 'Oefening: ventielblok bedienen',
+    'kb.oefen.uitleg': 'Kies een oefening. De kleppen gaan naar de beginstand; klik ze daarna in de goede volgorde, in de tekening of met de knoppen hierboven. Bij een fout zie je meteen wat er misgaat. Het resultaat telt mee in de score van Oefenen.',
+    'kb.oefen.terug': 'Ventielblok terug in bedrijfsstand',
     'kb.oefen.opnieuw': 'Opnieuw',
     'kb.oefen.stop': 'Stoppen',
 
@@ -1990,6 +2003,11 @@ const TEKST = {
     'oef.score.rekenen': 'Rekenopgaven',
     'oef.score.scenario': 'Scenariovragen',
     'oef.score.zoeken': 'Storingzoeken',
+    'oef.score.ventiel': 'Ventielblok',
+    'oef.ventiel': 'Ventielblok bedienen',
+    'oef.ventiel.uitleg': 'Oefen het in en uit bedrijf nemen van LT-101 met het 3-ventielblok. De simulator opent met de kleppen in de beginstand; klik ze daar in de goede volgorde. Bij een fout zie je meteen wat er misgaat. Het resultaat telt mee in je score.',
+    'oef.ventiel.inBedrijf': 'In bedrijf nemen',
+    'oef.ventiel.uitBedrijf': 'Uit bedrijf nemen',
     'oef.score.waarde': '{{goed}} van {{totaal}} goed',
     'oef.reset': 'Score wissen',
     'oef.rekenen': 'Rekenopgaven',
@@ -3520,8 +3538,10 @@ function bouwVentielblok(d) {
   kb.melding.setAttribute('role', 'status');
   kb.oefen = element('div', undefined, 'oef');
   kb.oefenSleutel = null;
-  sectie.append(element('p', t('kb.uitleg'), 'sim-hint'), tekening, knoppen, kb.poottoestand, herstelRij,
-    element('p', t('kb.veilig'), 'sim-hint'), kb.melding, kb.oefen);
+  const oefenKader = element('div', undefined, 'kb-oefen');
+  oefenKader.append(element('h4', t('kb.oefen.kop')), element('p', t('kb.oefen.uitleg'), 'sim-hint'), kb.oefen);
+  sectie.append(element('p', t('kb.uitleg'), 'sim-hint'), tekening, knoppen, oefenKader, kb.poottoestand, herstelRij,
+    element('p', t('kb.veilig'), 'sim-hint'), kb.melding);
   return sectie;
 }
 
@@ -3540,7 +3560,10 @@ function zetKlep(klep) {
   if (o && !o.uitslag) {
     o.handelingen.push({ klep, open });
     const uitslag = MODEL.ventielVolgorde(o.procedure, o.handelingen);
-    if (uitslag.fout || uitslag.klaar) o.uitslag = uitslag;
+    if (uitslag.fout || uitslag.klaar) {
+      o.uitslag = uitslag;
+      telScore('ventiel', !uitslag.fout);
+    }
   }
   SIM.cfg = simConfig(true);
   toonSimulator();
@@ -3632,7 +3655,12 @@ function toonVentielblok(d) {
     delen.push(element('p', t(o.procedure === 'uitBedrijf' ? 'kb.oefen.goed.uitBedrijf' : 'kb.oefen.goed'), 'oef-oordeel goed'));
   }
   const rij = element('div', undefined, 'knoppenrij');
-  rij.append(knop(t('kb.oefen.opnieuw'), () => startVentielOefening(o.procedure)), knop(t('kb.oefen.stop'), stopVentielOefening));
+  if (o.uitslag) {
+    // Na afloop: terug in bedrijfsstand, zodat er geen klep ongemerkt dicht blijft.
+    rij.append(knop(t('kb.oefen.terug'), stopVentielOefening, 'primair'), knop(t('kb.oefen.opnieuw'), () => startVentielOefening(o.procedure)));
+  } else {
+    rij.append(knop(t('kb.oefen.opnieuw'), () => startVentielOefening(o.procedure)), knop(t('kb.oefen.stop'), stopVentielOefening));
+  }
   delen.push(rij);
   kb.oefen.replaceChildren(...delen);
 }
@@ -4214,7 +4242,8 @@ const OEF = {
   score: {
     rekenen: { goed: 0, totaal: 0 },
     scenario: { goed: 0, totaal: 0 },
-    zoeken: { goed: 0, totaal: 0 }
+    zoeken: { goed: 0, totaal: 0 },
+    ventiel: { goed: 0, totaal: 0 }
   },
   opgave: null,
   invoer: null,
@@ -4350,6 +4379,14 @@ function bouwOefenen(paneel) {
   zoeken.append(element('p', t('oef.zoeken.uitleg')), zoekRij);
 
   oef.append(kop, reken, scenario, zoeken);
+  if (KEUZE.meting === 'dp') {
+    const ventiel = blok('oef.ventiel');
+    const ventielRij = element('div', undefined, 'knoppenrij');
+    ventielRij.append(knop(t('oef.ventiel.inBedrijf'), () => probeerVentielblok('inBedrijf'), 'primair'),
+      knop(t('oef.ventiel.uitBedrijf'), () => probeerVentielblok('uitBedrijf'), 'primair'));
+    ventiel.append(element('p', t('oef.ventiel.uitleg')), ventielRij);
+    oef.append(ventiel);
+  }
   paneel.append(oef);
 
   if (!OEF.opgave) nieuweOpgave();
