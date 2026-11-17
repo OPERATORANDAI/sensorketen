@@ -2,6 +2,8 @@
 
 Trainingsmodule over de meetketen van een procesmeting: van de sensor in het veld tot de faceplate op het operatorscherm. Twee voorbeeldmetingen: een temperatuurmeting met een Pt100 (TT-201) en een niveaumeting met drukverschil (LT-101).
 
+![Het tabblad Schema met de meetketen van TT-201](docs/schermafbeelding.png)
+
 ## Wat het is
 
 De module is bedoeld voor procesoperators in opleiding op VaPro A- en B-niveau. Je volgt één meting, TT-201 (een Pt100 met een bereik van 0 tot 150 °C), door de hele keten:
@@ -69,8 +71,7 @@ Alle tekst, code en opbouw in deze repository is nieuw geschreven voor dit proje
 
 ## Licenties
 
-- **Code**: MIT, zie [LICENSE](LICENSE).
-- **Inhoud** (lesteksten, uitleg, oefeningen, schema’s): CC BY-SA 4.0, zie [LICENSE-CONTENT.md](LICENSE-CONTENT.md).
+MIT, © 2026 Wouter de Weerd, zie [LICENSE](LICENSE). Dit geldt voor code én inhoud.
 
 ## Documentatie
 

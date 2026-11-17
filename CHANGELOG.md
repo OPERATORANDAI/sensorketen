@@ -2,6 +2,25 @@
 
 Alle noemenswaardige wijzigingen in dit project. De stappen van de ontwikkeling (v0.0.1 tot en met v0.6.1) staan in de git-geschiedenis.
 
+## [1.1.6] - 2026-11-17
+
+Licentie MIT en schermafbeelding, als voorbereiding op publiceren. De inhoud, `MODEL`, `OPGAVEN` en `ZOEKEN` zijn niet veranderd.
+
+### Gewijzigd
+
+- **Licentie**: code én inhoud (lesteksten, uitleg, oefeningen, schema’s) vallen nu allebei onder MIT. De aparte inhoudslicentie (CC BY-SA 4.0, `LICENSE-CONTENT.md`) is vervallen.
+- `LICENSE`: copyrightregel is nu "Copyright (c) 2026 Wouter de Weerd".
+- README: de kop Licenties is één regel; de schermafbeelding staat onder de inleiding.
+- `index.html`: commentaarregel met copyright en licentie direct onder `<!doctype html>`; `<title>` bevat "Sensorketen" als terugval voor GitHub en zoekmachines (`document.title = t('app.titel')` blijft).
+
+### Toegevoegd
+
+- `docs/schermafbeelding.png`: het tabblad Schema met TT-201 (1400 × 900).
+
+### Verwijderd
+
+- `LICENSE-CONTENT.md`.
+
 ## [1.1.5] - 2026-10-19
 
 Naamgeving AI: AI is in deze module altijd Analog Input (analoge ingang), nooit kunstmatige intelligentie.
